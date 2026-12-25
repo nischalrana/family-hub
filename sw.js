@@ -1,5 +1,5 @@
 // Saves the hub and Math Quest for offline use. Newer files are used whenever there is a connection.
-const C = 'familyhub-v3', FILES = ['./', 'index.html', 'hub.css', 'hub.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'math/', 'math/index.html', 'math/game.css', 'math/game.js', 'math/art.js', 'math/skills.js', 'chess/', 'chess/index.html', 'chess/engine.js', 'chess/levels.js', 'chess/app.js',
+const C = 'familyhub-v4', FILES = ['./', 'index.html', 'hub.css', 'hub.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'math/', 'math/index.html', 'math/game.css', 'math/game.js', 'math/art.js', 'math/skills.js', 'chess/', 'chess/index.html', 'chess/engine.js', 'chess/levels.js', 'chess/app.js',
   ...['base.css', 'store.js', 'cloud.js', 'config.js', 'firebase-bundle.js', 'qrcode.js', 'fonts/andika-latin-400-normal.woff2', 'fonts/andika-latin-700-normal.woff2', 'fonts/baloo-2-latin-600-normal.woff2', 'fonts/baloo-2-latin-800-normal.woff2'].map(f => 'shared/' + f)];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 // Only this app's old caches are removed. Other apps at the same web address keep theirs.
