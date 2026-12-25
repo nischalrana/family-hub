@@ -1,0 +1,51 @@
+/* Keeps store.js matched with the family's Cloud Firestore database, live. */
+import {store, local} from './store.js';
+import {firebaseConfig} from './config.js';
+let api, db, auth, stop, uid = null, timer, sending = new Set(); const subs = new Set();
+export const cloud = {state: firebaseConfig ? 'starting' : 'off', error: '', email: '', on(f) { subs.add(f); f(cloud); }};
+const set = (state, error = '') => { cloud.state = state; cloud.error = error; subs.forEach(f => f(cloud)); };
+const col = () => api.collection(db, 'families', uid, 'docs');
+
+export async function startCloud() {
+  if (!firebaseConfig) return;
+  try { api = await import('./firebase-bundle.js'); } catch { return set('offline'); }
+  try {
+    const app = api.initializeApp(firebaseConfig);
+    auth = api.initializeAuth(app, {persistence: [api.indexedDBLocalPersistence, api.browserLocalPersistence]});
+    db = api.initializeFirestore(app, {});
+  } catch (e) { return set('error', 'The database settings in shared/config.js are not working.'); }
+  api.onAuthStateChanged(auth, u => { stop?.(); stop = null; if (!u) { uid = null; return set('signed-out'); } uid = u.uid; cloud.email = u.email || ''; begin(); });
+  store.on(why => { if (why === 'local' || why === 'tab') queue(); });
+  addEventListener('online', () => { queue(0); }); addEventListener('offline', () => uid && set('offline'));
+  document.addEventListener('visibilitychange', () => document.hidden && flush());
+}
+function begin() {
+  const was = local.get('fam:uid');
+  if (was && was !== uid) store.wipe();                    // another family's data never mixes with this one
+  if (was !== uid) { for (const [id, r] of store._raw) store._put(id, {...r, n: 1}); local.set('fam:uid', uid); }
+  set('syncing');
+  stop = api.onSnapshot(col(), {includeMetadataChanges: true}, snap => {
+    const seen = new Set(); let changed = false;
+    snap.forEach(s => { seen.add(s.id); if (s.metadata.hasPendingWrites) return; const v = s.data(), l = store._raw.get(s.id); if (l && l.u >= v.u) { if (l.u > v.u && !l.n) store._put(s.id, {...l, n: 1}); return; } // online copy is older: send ours again
+      let d; try { d = JSON.parse(v.d); } catch { return; } store._put(s.id, {k: v.k, d, u: v.u, ...(v.x ? {x: 1} : {})}); changed = true; });
+    if (!snap.metadata.fromCache) { for (const [id, r] of store._raw) if (!r.n && !seen.has(id)) { store._drop(id); changed = true; }
+      set(pending() ? 'syncing' : 'live'); tidy(snap); }
+    if (changed) store._tell('cloud'); flush();
+  }, e => set('error', e.code === 'permission-denied' ? 'The database refused access. Check that the security rules are published.' : 'Lost the connection to the database.'));
+}
+export const pending = () => { let n = 0; for (const r of store._raw.values()) if (r.n) n++; return n; };
+const queue = (ms = 1500) => { clearTimeout(timer); timer = setTimeout(flush, ms); };
+function flush() {
+  if (!uid) return;
+  for (const [id, r] of store._raw) { if (!r.n || sending.has(id)) continue; sending.add(id); const me = uid; // one at a time, so saves stay in order
+    if (cloud.state === 'live') set('syncing');
+    api.setDoc(api.doc(db, 'families', me, 'docs', id), {k: r.k, d: JSON.stringify(r.d), u: r.u, x: !!r.x})
+      .then(() => { const now = store._raw.get(id); if (now && now.u === r.u) { const {n, ...rest} = now; store._put(id, rest); } if (!pending() && navigator.onLine && uid) set('live'); }, e => set('error', 'Some changes could not be saved online. They are safe on this device.')).finally(() => { sending.delete(id); if (store._raw.get(id)?.n && cloud.state !== 'error') queue(300); }); }
+}
+// Clear out old deletions and messages once a day, so the free database stays small.
+function tidy(snap) { const day = String(Math.floor(Date.now() / 864e5)); if (local.get('fam:tidy') === day) return; local.set('fam:tidy', day);
+  snap.forEach(s => { const v = s.data(), age = (Date.now() - v.u) / 864e5; if ((v.x && age > 60 && v.k !== 'kid') || (v.k === 'msg' && age > 90)) api.deleteDoc(s.ref).catch(() => {}); }); }
+
+const WHY = {'auth/invalid-credential': 'That email or password is not right.', 'auth/wrong-password': 'That email or password is not right.', 'auth/user-not-found': 'That email or password is not right.', 'auth/invalid-email': 'That email address is not complete.', 'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.', 'auth/network-request-failed': 'No internet connection.', 'auth/operation-not-allowed': 'Email sign-in is not turned on in Firebase yet.'};
+export async function signIn(email, password) { if (!api) throw Error('No internet connection. Try again when you are online.'); try { await api.signInWithEmailAndPassword(auth, email, password); } catch (e) { throw Error(WHY[e.code] || 'Sign-in did not work. Try again.'); } }
+export async function signOut() { stop?.(); stop = null; await api.signOut(auth); store.wipe(); local.del('fam:uid'); }

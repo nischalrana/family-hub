@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each signed-in family account can reach only its own family folder.
+    match /families/{uid}/docs/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['k', 'd', 'u', 'x'])
+        && request.resource.data.k is string && request.resource.data.k.size() < 20
+        && request.resource.data.d is string && request.resource.data.d.size() < 100000
+        && request.resource.data.u is number && request.resource.data.x is bool;
+    }
+    // Everything else stays closed, because nothing else is allowed.
+  }
+}

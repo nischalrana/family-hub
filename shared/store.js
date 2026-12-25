@@ -1,0 +1,64 @@
+/* Saves everything on this device first, so the apps work offline and before a database is set up.
+   cloud.js then keeps these documents matched across the family's devices.
+   Each document: {k: kind, d: data, u: time of last change, x: deleted?, n: still needs sending?} */
+const PRE = 'fam:doc:', mem = new Map(), subs = new Set();
+const ls = {get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem(k); } catch {} }};
+try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) try { mem.set(k.slice(PRE.length), JSON.parse(localStorage.getItem(k))); } catch {} } } catch {}
+const tell = why => subs.forEach(f => f(why));
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+export const device = ls.get('fam:device') || (() => { const d = newId(); ls.set('fam:device', d); return d; })();
+export const local = ls;
+
+export const store = {
+  get(id) { const r = mem.get(id); return r && !r.x ? r.d : undefined; },
+  all(kind) { const o = []; for (const [id, r] of mem) if (r.k === kind && !r.x) o.push({id, u: r.u, ...r.d}); return o; },
+  set(id, k, d) { this._put(id, {k, d, u: Math.max(Date.now(), (mem.get(id)?.u || 0) + 1), n: 1}); tell('local'); },
+  del(id) { const r = mem.get(id); if (r) { this._put(id, {k: r.k, d: {}, u: Math.max(Date.now(), r.u + 1), x: 1, n: 1}); tell('local'); } },
+  on(f) { subs.add(f); return () => subs.delete(f); },
+  // used by cloud.js
+  _put(id, r) { mem.set(id, r); ls.set(PRE + id, JSON.stringify(r)); },
+  _drop(id) { mem.delete(id); ls.del(PRE + id); },
+  _raw: mem, _tell: tell,
+  wipe() { for (const id of [...mem.keys()]) this._drop(id); tell('wipe'); },
+  exportAll() { return {app: 'family-hub', v: 1, saved: new Date().toISOString(), docs: [...mem].filter(([, r]) => !r.x).map(([id, r]) => ({id, k: r.k, d: r.d, u: r.u}))}; },
+  importAll(j) { // adds what is missing or newer; never removes anything
+    if (j?.app !== 'family-hub' || !Array.isArray(j.docs)) throw Error('This is not a Family Hub backup.');
+    let n = 0; for (const r of j.docs) if (typeof r.id === 'string' && typeof r.k === 'string' && r.d && typeof r.d === 'object' && Number.isFinite(r.u) && !(mem.get(r.id)?.u >= r.u)) { this._put(r.id, {k: r.k, d: r.d, u: r.u, n: 1}); n++; }
+    tell('local'); return n;
+  },
+};
+// Another tab on this device changed something.
+addEventListener('storage', e => { if (!e.key?.startsWith(PRE)) return; const id = e.key.slice(PRE.length); if (e.newValue) try { mem.set(id, JSON.parse(e.newValue)); } catch { return; } else mem.delete(id); tell('tab'); });
+
+/* ---------- family data ---------- */
+const DEF_KIDS = [{id: 'kid1', name: 'Big Explorer', start: 'first', ord: 1}, {id: 'kid2', name: 'Little Explorer', start: 'early', ord: 2}];
+export const kids = () => { const m = new Map(DEF_KIDS.map(k => [k.id, k])); for (const r of store._raw) if (r[1].k === 'kid') { const id = r[0].slice(4); r[1].x ? m.delete(id) : m.set(id, {id, ...r[1].d}); } return [...m.values()].sort((a, b) => (a.ord || 9) - (b.ord || 9)); };
+export const saveKid = k => { const {id, u, ...d} = k; store.set('kid.' + id, 'kid', d); };
+export const dropKid = id => { if (!store._raw.has('kid.' + id)) store.set('kid.' + id, 'kid', {}); store.del('kid.' + id); };
+export const settings = () => ({cal: '', limit: 0, target: .8, grownups: ['Mom', 'Dad'], links: [], ...store.get('settings')});
+export const saveSettings = p => store.set('settings', 'settings', {...settings(), ...p});
+export const prefs = kid => ({theme: 'dino', sound: true, music: false, read: true, ...store.get('pref.' + kid)});
+export const savePrefs = (kid, p) => store.set('pref.' + kid, 'pref', {...prefs(kid), ...p});
+export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/* ---------- progress ----------
+   Every device writes only its own slice for each child and game. Reading adds the slices together,
+   so two devices used offline at the same time can never overwrite each other. */
+const sid = (game, kid) => `prog.${game}.${kid}.${device}`;
+export const slice = (game, kid) => structuredClone(store.get(sid(game, kid)) || {kid, game, c: {}, best: {}, days: {}, skills: {}, badges: {}, cr: {}, map: {}, hats: {}});
+export const saveSlice = (game, kid, s) => store.set(sid(game, kid), 'prog', s);
+export function progress(game, kid) {
+  const o = {c: {}, best: {}, days: {}, skills: {}, badges: {}, cr: {}, map: {}, hats: {}}, add = (t, k, v) => t[k] = (t[k] || 0) + v;
+  for (const s of store.all('prog')) { if (s.kid !== kid || s.game !== game) continue;
+    for (const k in s.c) add(o.c, k, s.c[k]);
+    for (const k in s.best) o.best[k] = Math.max(o.best[k] || 0, s.best[k]);
+    for (const d in s.days) { const t = o.days[d] ||= {}; for (const k in s.days[d]) add(t, k, s.days[d][k]); }
+    for (const k in s.badges) o.badges[k] = Math.min(o.badges[k] || Infinity, s.badges[k]);
+    for (const k in s.hats) o.hats[k] = 1;
+    for (const k in s.map) add(o.map, k, s.map[k]);
+    for (const k in s.cr) { const t = o.cr[k] ||= {g: 0, at: Infinity}; t.g += s.cr[k].g || 0; t.at = Math.min(t.at, s.cr[k].at || Infinity); }
+    for (const k in s.skills) { const a = s.skills[k], t = o.skills[k] ||= {r: 0, t: 0, best: 0, at: -1}; t.r += a.r; t.t += a.t; t.best = Math.max(t.best, a.best || 0); if (a.at > t.at) { t.at = a.at; t.rate = a.rate; } }
+  }
+  o.coins = Math.max(0, (o.c.coins || 0) - (o.c.spent || 0));
+  return o;
+}

@@ -1,0 +1,15 @@
+@font-face{font-family:"Baloo 2";font-weight:600;src:url(fonts/baloo-2-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Baloo 2";font-weight:800;src:url(fonts/baloo-2-latin-800-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Andika;font-weight:400;src:url(fonts/andika-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Andika;font-weight:700;src:url(fonts/andika-latin-700-normal.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+:root{color-scheme:light}
+body{font:17px/1.5 Andika,"Trebuchet MS",sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+h1,h2,h3,button,.t{font-family:"Baloo 2","Trebuchet MS",sans-serif;line-height:1.1}
+h1,h2,h3,p{margin:0}
+button,input,select{font-size:17px}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid #1d2136;outline-offset:3px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
