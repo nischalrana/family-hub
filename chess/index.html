@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kingdom of 64: chess for kids</title>
+<meta name="claude:search" content="A chess tutorial game for young children. Kids meet friendly characters for each chess piece, collect stars to learn how pieces move, practice capturing, solve check and checkmate puzzles, then play pawn races and full games against a computer opponent named Grumble. Bright storybook look with a wooden board, read-aloud instructions, hints, undo and star rewards.">
+<meta name="theme-color" content="#d62839">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg">
+<style>
+@font-face{font-family:"Baloo 2";font-weight:400 600;src:url(../shared/fonts/baloo-2-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Baloo 2";font-weight:700;src:url(../shared/fonts/baloo-2-latin-800-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff6e5,#1b1424);--ink:light-dark(#2b1d14,#f6eadb);--card:light-dark(#ffffff,#2a2033);--muted:light-dark(#7a6656,#c4b2a2);--line:light-dark(#f0dcc0,#3d3048);--red:#d62839;--sun:#ffc93c;--teal:#2a9d8f;--lsq:#f6e2bb;--dsq:#c58b55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Baloo 2","Trebuchet MS",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--red);color:#fff;padding:28px 16px 34px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:22px;background:repeating-linear-gradient(90deg,#fff6e5 0 22px,transparent 22px 44px);opacity:.18}
+.wrap{max-width:1100px;margin:0 auto}
+.hero h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0 0 6px;font-weight:700}
+.hero p{margin:0 0 18px;font-size:18px;opacity:.95;max-width:34em}
+.cast{display:flex;flex-wrap:wrap;gap:10px}
+.cast div{background:#fff6e5;color:#2b1d14;border-radius:18px;padding:8px 12px 6px;text-align:center;width:104px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.cast b{display:block;font-size:44px;line-height:1.1;font-weight:400}
+.cast span{font-size:13px;line-height:1.2;display:block}
+.glyph{font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans","Arial Unicode MS",serif}
+.wg{color:#fff;-webkit-text-stroke:.035em #3a2414;paint-order:stroke fill;text-shadow:0 .05em 0 rgba(0,0,0,.25)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:16px;max-width:1100px;margin:0 auto}
+.total{font-size:22px;font-weight:600}.total i{color:var(--sun);font-style:normal;text-shadow:0 2px 0 #c77d00}
+.badges{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.badge{font-size:14px;padding:5px 12px;border-radius:99px;background:var(--card);border:2px dashed var(--line);color:var(--muted)}
+.badge.on{background:var(--sun);border:2px solid #e0a400;color:#2b1d14;font-weight:600}
+.tog{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:44px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+</style>
+<style>
+#who{min-height:100dvh;background:var(--red);color:#fff;display:grid;align-content:center;justify-items:center;gap:22px;padding:24px 16px;text-align:center}
+#who h1{font-size:clamp(38px,8vw,64px);line-height:1;margin:0}#who p{margin:0;font-size:20px}
+.pl{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.pl button{width:clamp(140px,38vw,210px);border:0;border-radius:24px;background:#fff6e5;color:#2b1d14;padding:12px;box-shadow:0 7px 0 rgba(0,0,0,.25);font-size:22px;font-weight:700;line-height:1.15}
+.pl svg{display:block;width:100%;height:150px}.pl small{display:block;font-size:15px;font-weight:400}
+a.chip{color:inherit;text-decoration:none;display:inline-flex;align-items:center}
+#who a.chip{background:#fff6e5;color:#2b1d14;border-color:#fff6e5}
+</style>
+<main id="who"><h1>Kingdom of 64</h1><p>Who is playing chess?</p><div class="pl" id="players"></div><a class="chip" href="../index.html">Family Hub</a></main>
+<main id="home" class="hide">
+  <header class="hero"><div class="wrap">
+    <h1>Kingdom of 64</h1>
+    <p><span id="hello"></span> Learn chess with King Kip and friends. Collect stars, capture Grumble&rsquo;s pieces, and become a checkmate champ.</p>
+    <div class="cast" id="cast"></div>
+  </div></header>
+  <div class="bar">
+    <div class="total" id="total"></div>
+    <div class="badges" id="badges"></div>
+    <div class="tog">
+      <button class="chip" id="tVoice" aria-pressed="true">Read aloud</button>
+      <button class="chip" id="tVoiceSet">Choose voice</button>
+      <button class="chip" id="tMoves" aria-pressed="true">Show moves</button>
+      <button class="chip" id="swap">Change player</button>
+      <a class="chip" href="../index.html">Family Hub</a>
+    </div>
+  </div>
+<style>
+.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;padding:0 16px 40px;max-width:1100px;margin:0 auto}
+.world{background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 5px 0 var(--line)}
+.world h2{margin:0;padding:14px 18px 10px;color:#2b1d14;font-size:24px;line-height:1.1}
+.world h2 small{display:block;font-size:15px;font-weight:500;opacity:.8}
+.lvls{display:flex;flex-wrap:wrap;gap:10px;padding:16px}
+.lv{width:74px;min-height:88px;border-radius:18px;border:3px solid var(--line);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:4px;position:relative}
+.lv:hover{transform:translateY(-2px)}
+.lv b{font-size:34px;line-height:1;font-weight:400}
+.lv span{font-size:12px;color:var(--muted)}
+.lv em{font-style:normal;font-size:15px;letter-spacing:1px;color:var(--line)}
+.lv em .f{color:var(--sun);text-shadow:0 1px 0 #c77d00}
+.lv.ch{border-color:var(--red)}
+.lv.ch::before{content:"Challenge";position:absolute;top:-9px;font-size:10px;background:var(--red);color:#fff;border-radius:99px;padding:0 6px}
+.lv.wide{width:142px}
+</style>
+  <section class="worlds" id="worlds"></section>
+</main>
+
+<style>
+#play{max-width:1180px;margin:0 auto;padding:10px 12px 24px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.top h2{margin:0;font-size:22px;flex:1;line-height:1.1}
+.btn{border:0;border-radius:16px;min-height:48px;padding:8px 16px;font-size:17px;font-weight:600;background:var(--card);box-shadow:0 4px 0 var(--line)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn.go{background:var(--teal);color:#fff;box-shadow:0 4px 0 #1d6f65}
+.btn.sun{background:var(--sun);color:#2b1d14;box-shadow:0 4px 0 #c99300}
+.btn:disabled{opacity:.45}
+.stage{display:grid;gap:14px;justify-items:center;--bs:min(94vw,max(280px,calc(100dvh - 330px)),600px)}
+@media(min-width:900px){.stage{grid-template-columns:auto minmax(0,1fr);align-items:start;justify-items:stretch;--bs:min(58vw,calc(100dvh - 120px),640px)}}
+.side{display:grid;gap:12px;width:100%;max-width:600px;justify-self:center}
+.who{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:20px;padding:12px 14px;box-shadow:0 4px 0 var(--line)}
+.who .pic{flex:none;width:64px;height:64px;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-size:46px;line-height:1}
+.who h3{margin:0;font-size:20px;line-height:1.1}
+.who p{margin:2px 0 0;font-size:14px;color:var(--muted);line-height:1.35}
+.msg{border-radius:20px;padding:14px 16px;font-size:19px;line-height:1.35;background:#e7f6f3;color:#12463f;border:3px solid #9fd8cf;min-height:76px}
+.msg.bad{background:#fde7e9;color:#7a1220;border-color:#f3a6ae}
+.msg.good{background:#fff3cc;color:#5c4100;border-color:#ffd65c}
+.stats{display:flex;gap:14px;flex-wrap:wrap;font-size:15px;color:var(--muted)}
+.stats b{color:var(--ink)}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap}
+.ctrl .btn{flex:1 1 30%}
+</style>
+<main id="play" class="hide">
+  <div class="top">
+    <button class="btn" id="back">&larr; Map</button>
+    <h2 id="ltitle"></h2>
+    <button class="btn" id="pVoice">Voice</button>
+    <button class="btn sun" id="hear">Hear again</button>
+  </div>
+  <div class="stage">
+<style>
+.board{width:var(--bs);height:var(--bs);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:8px solid #7a4a26;border-radius:16px;overflow:hidden;box-shadow:0 8px 0 #4e2d14,0 14px 30px rgba(0,0,0,.2);touch-action:manipulation}
+.sq{position:relative;border:0;padding:0;margin:0;display:grid;place-items:center;font-size:calc(var(--bs) / 8 * .8);line-height:1;background-color:var(--lsq);border-radius:0}
+.sq.d{background-color:var(--dsq)}
+.sq.last{background-image:linear-gradient(rgba(255,214,10,.42),rgba(255,214,10,.42))}
+.sq.sel{box-shadow:inset 0 0 0 5px var(--sun)}
+.sq.chk{background-image:radial-gradient(circle,#ff3b3b 0,rgba(255,59,59,.6) 40%,transparent 72%)}
+.sq.hint{animation:glow 1s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:inset 0 0 0 6px #3fa7ff}}
+.pc{position:relative;z-index:2;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans","Arial Unicode MS",serif}
+.pc.w{color:#fff;-webkit-text-stroke:.035em #3a2414;paint-order:stroke fill;text-shadow:0 .05em 0 rgba(0,0,0,.3)}
+.pc.b{color:#2a2131;-webkit-text-stroke:.02em #000;text-shadow:0 .05em 0 rgba(0,0,0,.3)}
+.pop{animation:pop .3s ease-out}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.star{position:absolute;z-index:1;font-size:.72em;color:var(--sun);text-shadow:0 .04em 0 #c77d00,0 0 .2em #fff;animation:tw 1.6s ease-in-out infinite}
+@keyframes tw{50%{transform:scale(1.15) rotate(8deg)}}
+.rock{width:68%;height:60%;background:radial-gradient(circle at 35% 30%,#c9c3b8,#6f6a62);border-radius:45% 52% 40% 55%;box-shadow:inset -.06em -.08em 0 rgba(0,0,0,.25)}
+.dot{position:absolute;z-index:3;width:30%;height:30%;border-radius:50%;background:rgba(42,157,143,.75);box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+.ring{position:absolute;z-index:3;inset:5%;border-radius:50%;border:.08em solid rgba(214,40,57,.85)}
+.rk,.fl{position:absolute;font-size:clamp(9px,calc(var(--bs) / 50),13px);font-weight:600;color:rgba(60,30,10,.55);z-index:1}
+.rk{top:2px;left:4px}.fl{bottom:1px;right:4px}
+</style>
+    <div class="board" id="board" role="grid" aria-label="Chess board"></div>
+    <div class="side">
+      <div class="who"><div class="pic glyph wg" id="pic"></div><div><h3 id="wname"></h3><p id="wsay"></p></div></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="stats" id="stats"></div>
+      <div class="ctrl">
+        <button class="btn sun" id="hint">Hint</button>
+        <button class="btn" id="undo">Undo</button>
+        <button class="btn" id="restart">Start over</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(30,15,10,.55);display:grid;place-items:center;z-index:50;padding:16px}
+.ovc{background:var(--card);border-radius:28px;padding:26px 22px;text-align:center;max-width:420px;width:100%;box-shadow:0 10px 0 var(--line);position:relative;z-index:2}
+.ovc h2{margin:0 0 6px;font-size:34px;line-height:1.05}
+.ovc p{margin:6px 0 14px;font-size:18px}
+.big{font-size:54px;letter-spacing:6px;color:var(--line);line-height:1.1}
+.big .f{color:var(--sun);text-shadow:0 3px 0 #c77d00;display:inline-block;animation:pop .5s ease-out both}
+.nb{background:var(--sun);color:#2b1d14;border-radius:14px;padding:8px;font-weight:600;margin-bottom:12px}
+.ovb{display:grid;gap:10px}
+.conf{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;z-index:1;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+<style>
+.vpc{max-width:560px;text-align:left;max-height:calc(100dvh - 32px);overflow:auto}
+.vpc h2{text-align:center}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:12px 0}
+.vc{display:flex;border:3px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg)}
+.vc.on{border-color:var(--teal);background:light-dark(#e7f6f3,#17322f)}
+.vpick{flex:1;border:0;background:none;text-align:left;padding:10px 12px;min-height:64px}
+.vpick b{display:block;font-size:17px}.vpick span{font-size:13px;color:var(--muted);line-height:1.3;display:block}
+.vtry{border:0;border-left:3px solid var(--line);background:var(--sun);color:#2b1d14;font-weight:600;padding:0 14px;min-width:60px}
+.vrow{display:grid;gap:4px;margin:10px 0;font-size:15px;font-weight:600}
+.vrow select,.vrow input{font:inherit;font-size:16px;font-weight:400;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;width:100%}
+.vrow input{padding:0;accent-color:var(--teal)}
+.vtip{font-size:14px;color:var(--muted);line-height:1.4;margin:8px 0 14px}
+</style>
+<div class="ov hide" id="vpanel" role="dialog" aria-modal="true" aria-labelledby="vtitle"><div class="ovc vpc">
+  <h2 id="vtitle">Who should read to you?</h2>
+  <div class="vgrid" id="vchars"></div>
+  <label class="vrow" for="vlist">Device voice<select id="vlist"></select></label>
+  <label class="vrow" for="vrate">Talking speed<input type="range" id="vrate" min="0.7" max="1.3" step="0.05" value="1"></label>
+  <p class="vtip" id="vtip"></p>
+  <button class="btn go" id="vdone" style="width:100%">Done</button>
+</div></div>
+<div class="ov hide" id="ov"><div class="ovc">
+  <h2 id="ovt"></h2><div class="big" id="ovs"></div><p id="ovp"></p><div id="ovbadge"></div>
+  <div class="ovb" id="ovb"></div>
+</div></div>
+<script src="engine.js"></script>
+<script src="levels.js"></script>
+<script type="module" src="app.js"></script>
+</body></html>

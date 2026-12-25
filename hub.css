@@ -5,11 +5,14 @@ body{color:var(--ink);background:#fff}
 #hero .scene{position:absolute;inset:0;width:100%;height:100%}
 .hill{position:absolute;left:-6%;right:-6%;bottom:0;height:36%;background:#4f9149;border-radius:50% 50% 0 0/44% 44% 0 0}.htop{position:absolute;inset:14px 0 auto;z-index:2}.htop .wrap{display:flex;justify-content:space-between;align-items:start;gap:12px}
 h1{font-size:clamp(32px,5.5vw,54px);font-weight:800}.htop p{font-weight:700}
-.players{position:relative;display:flex;gap:16px;justify-content:center;flex-wrap:wrap;padding:96px 16px 0}
+.players{position:relative;display:flex;gap:16px;justify-content:flex-start;align-items:flex-end;flex-wrap:wrap;padding:96px max(16px,calc((100% - 1180px)/2 + 24px)) 0}
 .player{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:2px 10px;text-align:left}
 .player .cr{width:clamp(120px,19vw,190px);height:clamp(120px,19vw,190px)}
 .player div{background:#fff;border-radius:16px;padding:8px 14px;margin-bottom:24px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
 .player b{font:800 21px/1.1 "Baloo 2",sans-serif;display:block}
+.parents{display:flex;gap:4px;margin-left:auto}
+.parent{border:0;background:none;padding:0;color:var(--ink);display:grid;justify-items:center}.parent .cr{width:clamp(104px,14vw,160px);height:clamp(104px,14vw,160px);transition:transform .15s}.parent:hover .cr{transform:translateY(-5px)}
+.parent span{background:#fff;border-radius:14px;padding:4px 16px;margin:-4px 0 14px;font-weight:800;font-size:19px;box-shadow:0 5px 0 rgba(0,0,0,.18);z-index:1}
 .sync{border:0;border-radius:14px;background:#fff;color:var(--ink);min-height:44px;padding:6px 14px;font-weight:600;display:flex;gap:8px;align-items:center;flex:none}.sync i{width:12px;height:12px;border-radius:50%;background:#a8b2bc}.sync.live i{background:#27a35a}.sync.warn i{background:var(--hot)}.sync.syncing i{background:var(--sun)}
 .games{background:var(--main);padding-block:22px}.games .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 .game{display:flex;align-items:center;gap:12px;background:#fff;color:var(--ink);text-decoration:none;border-radius:22px;padding:10px 16px;min-height:92px;box-shadow:0 6px 0 rgba(0,0,0,.28)}.game svg{width:66px;height:66px;flex:none}.game b{font:800 23px/1.1 "Baloo 2",sans-serif;display:block}.game.soon{background:#8dbad8;box-shadow:none}
@@ -35,5 +38,6 @@ dialog{border:0;border-radius:24px;color:var(--ink);padding:22px;width:min(480px
 .days{display:flex;gap:8px;align-items:end;height:150px;margin-block:8px 24px}.days div{flex:1;text-align:center;font-size:14px;display:flex;flex-direction:column;justify-content:end;height:100%}.days i{display:block;background:var(--main);border-radius:7px 7px 0 0;min-height:2px}
 .set{display:grid;gap:14px;max-width:560px;margin-bottom:30px}.kidrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
 #qr svg{width:220px;height:220px;display:block}
-@media(max-width:560px){.player{grid-template-columns:1fr;justify-items:center;text-align:center}.player .cr{width:min(40vw,150px);height:min(40vw,150px)}.players{gap:6px;flex-wrap:nowrap}.player div{margin-bottom:14px;padding:6px 10px}.kidrow{grid-template-columns:1fr auto}.kidrow label:first-child{grid-column:1/3}.sk{grid-template-columns:1fr auto}.sk .track{grid-column:1/3;grid-row:2}.sk small{grid-column:1/3}}
+@media(min-width:561px) and (max-width:1020px){.player{grid-template-columns:1fr;justify-items:center;text-align:center}.player .cr{width:15vw;height:15vw}.player div{padding:6px 10px;margin-bottom:14px}.players{gap:10px;flex-wrap:nowrap}.parent .cr{width:14vw;height:14vw}}
+@media(max-width:560px){.player{grid-template-columns:1fr;justify-items:center;text-align:center}.player .cr{width:min(40vw,150px);height:min(40vw,150px)}.players{gap:0 6px;justify-content:center}.players>.player{width:calc(50% - 3px)}.parents{gap:10px}.parent .cr{width:88px;height:88px}.parent span{font-size:16px;margin-bottom:10px}.player div{margin-bottom:14px;padding:6px 10px}.kidrow{grid-template-columns:1fr auto}.kidrow label:first-child{grid-column:1/3}.sk{grid-template-columns:1fr auto}.sk .track{grid-column:1/3;grid-row:2}.sk small{grid-column:1/3}}
 @media print{body>*:not(#main),#main>*:not(#printqr){display:none!important}}

@@ -18,12 +18,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check the math questions
-        run: node test/engine.mjs
+      - name: Check the math questions and chess levels
+        run: node test/engine.mjs && node test/chess.cjs
       - name: Collect site files
         run: |
           mkdir -p _site
-          cp -r index.html hub.css hub.js sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png .nojekyll math shared _site/
+          cp -r index.html hub.css hub.js sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png .nojekyll math chess shared _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

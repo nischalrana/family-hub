@@ -1,8 +1,8 @@
-# Family Hub and Math Quest
+# Family Hub, Math Quest and Kingdom of 64
 
 One page for the family: to-dos, messages, calendar and links, plus the kids' games and their progress.
 
-- **Family Hub** is `index.html`. **Math Quest** is `math/`.
+- **Family Hub** is `index.html`. **Math Quest** is `math/`. **Kingdom of 64** (chess) is `chess/`.
 - Works offline. Everything is saved on the device first, then matched with your other devices.
 - Until you do the setup below, it works on one device with no syncing.
 
@@ -40,11 +40,12 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `math/skills.js` | Questions and the difficulty engine |
 | `math/art.js` | Creatures, hats and worlds |
 | `math/game.js` | Map, battles, rewards |
+| `chess/engine.js`, `levels.js`, `app.js` | Chess rules and computer opponent, the 29 levels, and the screens |
 | `hub.js` | Dashboard, reports and settings |
 | `shared/store.js` | Saving on the device, and adding up progress from all devices |
 | `shared/cloud.js` | Syncing with Firestore |
 | `shared/firebase-bundle.js` | Firebase 13.5.1, bundled so the app works offline |
 
-Check the questions after changing `skills.js`: `node test/engine.mjs`
+Check the questions after changing `skills.js`: `node test/engine.mjs`. Check the chess levels after changing them: `node test/chess.cjs`
 
 When you change any file, raise the number in `familyhub-v1` in `sw.js`.
