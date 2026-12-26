@@ -22,16 +22,18 @@ You need a Firebase project. The no-cost Spark plan does not ask for a card.
    ```
 
    These values are not secret, so they can sit in a public repository. The rules and your password protect the data. Never put the password in a file.
-5. **Sign in once on each device** with the *Sign in to sync* button. Then check that a to-do added on one device shows up on another.
+5. **Sign in once on each device** with the *Sign in to sync* button. The first time, choose a PIN or pattern for the Parents tab. Then check that a to-do added on one device shows up on another.
 
 Menu names in Firebase change from time to time, so look for the closest match.
 
 ## Good to know
 
-- **Who can see what:** anyone with the address can open the page, but they see an empty hub. Your data appears only after the family sign-in. Anyone holding a signed-in device can read the messages, and the multiplication question only keeps small children out of settings.
-- **Parents' messages:** they sit behind the same multiplication question. That keeps small children out, but every device uses one family sign-in, so it is not real security.
+- **Who can see what:** anyone with the address can open the page, but they see an empty hub. Your data appears only after the family sign-in. Anyone holding a signed-in device can read the family messages.
+- **PIN or pattern:** it opens the whole Parents tab, and it is the same on every device. It locks again when you go back to the Kids tab, after two minutes away from the app, or after five minutes untouched. Five wrong tries start a wait. It keeps children out, but it is not strong security: someone skilled who holds a signed-in device could get around it.
+- **When the email and password are needed:** once on each device, to replace a forgotten PIN or pattern, and again if you sign out, clear the browser's data or change the password. On an iPhone or iPad, add the hub to the Home Screen first and sign in there, because Safari can clear sites you have not opened for a week.
 - **Lost device:** change the family password in Firebase, then sign in again on the devices you still have.
 - **Backups:** the free plan has no automatic backups. Use *Parents > Links, sync and backup* now and then.
+- **More families:** each email account has its own separate data. To let other families join this copy, set `openSignups` to `true` in `shared/config.js` and turn on *Enable create (sign-up)* in Firebase. Their data would then sit in your Firebase project, so leave both off until you are ready to look after it.
 - **Clean-up:** messages are removed after 90 days.
 
 ## Files
@@ -45,6 +47,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `hub.js` | Dashboard, reports and settings |
 | `shared/store.js` | Saving on the device, and adding up progress from all devices |
 | `shared/cloud.js` | Syncing with Firestore |
+| `shared/lock.js` | The PIN and pattern lock |
 | `shared/firebase-bundle.js` | Firebase 13.5.1, bundled so the app works offline |
 
 Check the questions after changing `skills.js`: `node test/engine.mjs`. Check the chess levels after changing them: `node test/chess.cjs`

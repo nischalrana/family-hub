@@ -20,10 +20,11 @@ export const store = {
   _drop(id) { mem.delete(id); ls.del(PRE + id); },
   _raw: mem, _tell: tell,
   wipe() { for (const id of [...mem.keys()]) this._drop(id); tell('wipe'); },
-  exportAll() { return {app: 'family-hub', v: 1, saved: new Date().toISOString(), docs: [...mem].filter(([, r]) => !r.x).map(([id, r]) => ({id, k: r.k, d: r.d, u: r.u}))}; },
+  // The parents' lock stays out of backups, both ways.
+  exportAll() { return {app: 'family-hub', v: 1, saved: new Date().toISOString(), docs: [...mem].filter(([, r]) => !r.x && r.k !== 'lock').map(([id, r]) => ({id, k: r.k, d: r.d, u: r.u}))}; },
   importAll(j) { // adds what is missing or newer; never removes anything
     if (j?.app !== 'family-hub' || !Array.isArray(j.docs)) throw Error('This is not a Family Hub backup.');
-    let n = 0; for (const r of j.docs) if (typeof r.id === 'string' && typeof r.k === 'string' && r.d && typeof r.d === 'object' && Number.isFinite(r.u) && !(mem.get(r.id)?.u >= r.u)) { this._put(r.id, {k: r.k, d: r.d, u: r.u, n: 1}); n++; }
+    let n = 0; for (const r of j.docs) if (typeof r.id === 'string' && typeof r.k === 'string' && r.k !== 'lock' && r.d && typeof r.d === 'object' && Number.isFinite(r.u) && !(mem.get(r.id)?.u >= r.u)) { this._put(r.id, {k: r.k, d: r.d, u: r.u, n: 1}); n++; }
     tell('local'); return n;
   },
 };
