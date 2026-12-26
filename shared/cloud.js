@@ -44,7 +44,7 @@ function flush() {
 }
 // Clear out old deletions and messages once a day, so the free database stays small.
 function tidy(snap) { const day = String(Math.floor(Date.now() / 864e5)); if (local.get('fam:tidy') === day) return; local.set('fam:tidy', day);
-  snap.forEach(s => { const v = s.data(), age = (Date.now() - v.u) / 864e5; if ((v.x && age > 60 && v.k !== 'kid') || (v.k === 'msg' && age > 90)) api.deleteDoc(s.ref).catch(() => {}); }); }
+  snap.forEach(s => { const v = s.data(), age = (Date.now() - v.u) / 864e5; if ((v.x && age > 60 && v.k !== 'kid') || ((v.k === 'msg' || v.k === 'pmsg') && age > 90)) api.deleteDoc(s.ref).catch(() => {}); }); }
 
 const WHY = {'auth/invalid-credential': 'That email or password is not right.', 'auth/wrong-password': 'That email or password is not right.', 'auth/user-not-found': 'That email or password is not right.', 'auth/invalid-email': 'That email address is not complete.', 'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.', 'auth/network-request-failed': 'No internet connection.', 'auth/operation-not-allowed': 'Email sign-in is not turned on in Firebase yet.'};
 export async function signIn(email, password) { if (!api) throw Error('No internet connection. Try again when you are online.'); try { await api.signInWithEmailAndPassword(auth, email, password); } catch (e) { throw Error(WHY[e.code] || 'Sign-in did not work. Try again.'); } }

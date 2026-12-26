@@ -6,16 +6,19 @@ body{color:var(--ink);background:#fff}
 .pageicon{display:block;width:84px;height:84px;border-radius:20px;margin-top:-46px;position:relative;box-shadow:0 0 0 5px #fff}
 h1{font-size:clamp(34px,5vw,46px);font-weight:800;margin-top:14px}.date{color:var(--soft)}
 .sync{position:absolute;right:calc(max(0px,50% - 540px) + max(18px,4vw));top:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:44px;padding:6px 14px;font-weight:600;font-size:16px;display:flex;gap:8px;align-items:center}.sync i{width:10px;height:10px;border-radius:50%;background:#a8b2bc}.sync.live i{background:#27a35a}.sync.warn i{background:var(--hot)}.sync.syncing i{background:var(--sun)}
-.players{display:flex;align-items:flex-end;gap:12px 28px;margin-top:14px;border-bottom:1px solid var(--line)}
+.views{display:flex;gap:6px;margin:18px 0 26px;border-bottom:1px solid var(--line)}.views button{display:flex;align-items:center;gap:6px;min-height:56px;padding:4px 20px 4px 10px;border:0;background:none;color:var(--soft);font-weight:800;font-size:20px;border-radius:10px 10px 0 0;margin-bottom:-1px;border-bottom:3px solid transparent}.views .cr{width:46px;height:42px}.views button:hover{background:var(--wash)}.views [aria-current]{color:var(--ink);border-bottom-color:var(--main)}
+.players{display:flex;align-items:flex-end;gap:12px 28px;margin-bottom:26px;border-bottom:1px solid var(--line)}
 .player{display:flex;align-items:center;gap:6px;line-height:1.35;color:var(--soft)}
 .player .cr,.parent .cr{width:112px;height:104px;flex:none;display:block}
 .player:first-child{margin-left:-24px}
 .player b{font:800 20px/1.2 "Baloo 2",sans-serif;display:block;color:var(--ink)}
 .parents{display:flex;gap:4px;margin-left:auto}
 .parent{border:0;background:none;padding:4px 0 0;border-radius:12px 12px 0 0;color:var(--ink);display:grid;justify-items:center;font-weight:800;font-size:18px}.parent .cr{height:92px}.parent:hover{background:var(--wash)}
-.games{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding-block:22px 34px}
+.games{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding-block:4px 34px}
 .game{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;border-radius:14px;padding:12px 16px;min-height:96px;line-height:1.35;transition:filter .15s}.game:hover{filter:brightness(.965)}.game svg{width:64px;height:64px;flex:none}.game b{font:800 22px/1.15 "Baloo 2",sans-serif;display:block}
 .g1{background:#e6f3e7}.g2{background:#fdf3d3}.g3{background:#e4eef7}
+.talk{max-width:640px;padding-bottom:44px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--soft);font:400 16px/1.35 Andika,"Trebuchet MS",sans-serif;text-align:left}.opt:hover{background:var(--wash)}.opt b{display:block;font-size:17px;color:var(--ink)}.opt i{font-style:normal;font-size:26px}.locked{color:var(--soft);margin-bottom:12px}
 .cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:34px 52px;padding-bottom:44px}.side{display:grid;gap:34px;align-content:start}
 h2{font-size:25px;font-weight:800;margin-bottom:8px}h3{font-size:18px;font-weight:800}
 .row{display:flex;align-items:flex-start;border-bottom:1px solid var(--line);min-height:49px}
@@ -40,7 +43,6 @@ ul{list-style:none;margin:0;padding:0}
 .msgs{max-height:380px;overflow:auto}
 .none{color:var(--soft);padding-block:8px}
 .quick{display:flex;gap:10px;flex-wrap:wrap}
-footer{color:var(--soft);border-top:1px solid var(--line)}footer .wrap{padding-block:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 dialog{border:0;border-radius:16px;color:var(--ink);padding:22px;width:min(480px,calc(100% - 24px));max-height:90dvh}dialog::backdrop{background:rgba(10,25,45,.6)}dialog form,.stackf{display:grid;gap:12px}dialog label{font-weight:700;display:grid;gap:4px}
 .err{color:#b3001b;font-weight:700}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-block:18px}.tabs [aria-pressed=true]{background:var(--main);color:#fff}

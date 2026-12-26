@@ -29,8 +29,9 @@ Menu names in Firebase change from time to time, so look for the closest match.
 ## Good to know
 
 - **Who can see what:** anyone with the address can open the page, but they see an empty hub. Your data appears only after the family sign-in. Anyone holding a signed-in device can read the messages, and the multiplication question only keeps small children out of settings.
+- **Parents' messages:** they sit behind the same multiplication question. That keeps small children out, but every device uses one family sign-in, so it is not real security.
 - **Lost device:** change the family password in Firebase, then sign in again on the devices you still have.
-- **Backups:** the free plan has no automatic backups. Use *Grown-ups > Links, sync and backup* now and then.
+- **Backups:** the free plan has no automatic backups. Use *Parents > Links, sync and backup* now and then.
 - **Clean-up:** messages are removed after 90 days.
 
 ## Files
