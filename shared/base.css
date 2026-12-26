@@ -4,7 +4,7 @@
 @font-face{font-family:Andika;font-weight:700;src:url(fonts/andika-latin-700-normal.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-:root{color-scheme:light}
+:root{color-scheme:only light}
 body{font:17px/1.5 Andika,"Trebuchet MS",sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
 h1,h2,h3,button,.t{font-family:"Baloo 2","Trebuchet MS",sans-serif;line-height:1.1}
 h1,h2,h3,p{margin:0}
