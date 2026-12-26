@@ -42,11 +42,12 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `math/art.js` | Creatures, hats and worlds |
 | `math/game.js` | Map, battles, rewards |
 | `chess/engine.js`, `levels.js`, `app.js` | Chess rules and computer opponent, the 29 levels, and the screens |
+| `chores/logic.js`, `themes.js`, `chores.js` | Chore rules and common chores, the chart themes, and the screens |
 | `hub.js` | Dashboard, reports and settings |
 | `shared/store.js` | Saving on the device, and adding up progress from all devices |
 | `shared/cloud.js` | Syncing with Firestore |
 | `shared/firebase-bundle.js` | Firebase 13.5.1, bundled so the app works offline |
 
-Check the questions after changing `skills.js`: `node test/engine.mjs`. Check the chess levels after changing them: `node test/chess.cjs`
+Check the questions after changing `skills.js`: `node test/engine.mjs`. Check the chess levels after changing them: `node test/chess.cjs`. Check the chore rules: `node test/chores.mjs`
 
 When you change any file, raise the number in `familyhub-v1` in `sw.js`.
