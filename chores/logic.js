@@ -1,0 +1,98 @@
+/* Chore chart rules: what is due, points, weekly goals and rewards. No screens here.
+
+   Saved documents
+   chore.<id>            {text, icon, how, pts, when, days: [0-6] or 'once', kids: {<kid>: <date it started>}, at}
+   chset.<kid>           {theme, label, goal, rewards}
+   chw.<kid>.<monday>.<device>   {kid, week, m: {<key>: {v, at}}}
+   Each device writes only its own week document. Reading keeps the newest entry for each key,
+   so two devices used offline at the same time never overwrite each other's ticks. */
+import {store, today, device, newId} from '../shared/store.js';
+
+const at = (s, n = 0) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d + n, 12); };
+export const plus = (s, n) => today(at(s, n));
+export const dow = s => at(s).getDay();
+export const monday = (s = today()) => plus(s, -((dow(s) + 6) % 7));
+export const weekDays = w => [0, 1, 2, 3, 4, 5, 6].map(n => plus(w, n));
+export const label = (s, o) => at(s).toLocaleDateString('en-US', o);
+
+/* ---------- settings for each child ---------- */
+export const REWARDS = ['Pick the family movie', 'Choose what is for dinner', 'Stay up 15 minutes later', 'One-on-one time with a grown-up', 'Family game night', 'Extra trip to the park'];
+export const GOALS = [[.6, 'Gentle: 60% of the points'], [.75, 'Balanced: 75% of the points'], [.9, 'Stretch: 90% of the points']];
+export const setOf = kid => ({theme: 'race', label: '', goal: .75, rewards: REWARDS, ...store.get('chset.' + kid)});
+export const saveSet = (kid, p) => { store.set('chset.' + kid, 'chset', {...setOf(kid), ...p}); settle(kid); };
+
+/* ---------- chores ---------- */
+export const WHEN = [['am', 'Morning'], ['pm', 'After school'], ['eve', 'Evening'], ['any', 'Any time']];
+export const all = () => store.all('chore').sort((a, b) => a.at - b.at);
+export const choresOf = kid => all().filter(c => c.kids?.[kid]);
+export function saveChore(id, d) { // d.kids is a list of child ids; children already on the chore keep their start date
+  const old = store.get(id), kids = Object.fromEntries(d.kids.map(k => [k, old?.kids?.[k] || today()]));
+  store.set(id || 'chore.' + newId(), 'chore', {at: Date.now(), ...old, ...d, kids}); new Set([...Object.keys(old?.kids || {}), ...d.kids]).forEach(settle); }
+export function dropChore(id, kid) { const c = store.get(id); if (!c) return; const kids = {...c.kids}; delete kids[kid]; if (Object.keys(kids).length) store.set(id, 'chore', {...c, kids}); else store.del(id); settle(kid); }
+export const dueOn = (c, kid, day) => c.days === 'once' || (c.days.includes(dow(day)) && day >= c.kids[kid]);
+export const slot = (c, day) => c.days === 'once' ? 'week' : day;
+
+/* ---------- a child's week ---------- */
+const sid = (kid, week) => `chw.${kid}.${week}.${device}`;
+export function entries(kid, week) { const m = {};
+  for (const s of store.all('chw')) if (s.kid === kid && s.week === week) for (const k in s.m) { const a = s.m[k], b = m[k]; if (!b || a.at > b.at || (a.at === b.at && JSON.stringify(a.v) > JSON.stringify(b.v))) m[k] = a; }
+  return m; }
+export function put(kid, week, key, v) { const s = store.get(sid(kid, week)) || {kid, week, m: {}}, last = entries(kid, week)[key]?.at || 0;
+  store.set(sid(kid, week), 'chw', {...s, m: {...s.m, [key]: {v, at: Math.max(Date.now(), last + 1)}}}); }
+const tkey = (id, slot) => `t.${id}.${slot}`;
+export function week(kid, w = monday()) {
+  const m = entries(kid, w), days = weekDays(w), cs = choresOf(kid), val = k => m[k]?.v ?? null; let pts = 0, max = 0, count = 0; const perDay = {};
+  for (const k in m) if (k.startsWith('t.') && m[k].v?.on) { pts += m[k].v.p; count++; }
+  for (const c of cs) max += c.pts * (c.days === 'once' ? 1 : days.filter(d => dueOn(c, kid, d)).length);
+  for (const d of days) { const due = cs.filter(c => c.days !== 'once' && dueOn(c, kid, d)); perDay[d] = {due: due.length, done: due.filter(c => val(tkey(c.id, d))?.on).length}; }
+  const live = w === monday(), won = val('won'), need = won?.need ?? (live ? (max ? Math.max(1, Math.ceil(max * setOf(kid).goal)) : 0) : val('need') || 0);
+  return {week: w, m, pts, max, count, perDay, need, won: !!won || (need > 0 && pts >= need), pick: val('pick') || '', given: !!val('given'), say: d => val('say.' + d) || '', tick: (c, d) => val(tkey(c.id, slot(c, d)))};
+}
+// Locks in a goal once it is reached, so adding chores later in the week cannot take it away.
+function settle(kid) { const w = monday(), x = week(kid, w), won = x.m.won?.v; if (won) { if (x.pts < won.need && !x.given) put(kid, w, 'won', null); } else if (x.won) put(kid, w, 'won', {need: x.need}); }
+export function toggle(kid, c, day, on) { const w = monday(day), before = week(kid, w).won;
+  put(kid, w, tkey(c.id, slot(c, day)), on ? {on: 1, p: c.pts, n: c.text, d: day} : null); const x = week(kid, w); if (x.m.need?.v !== x.need) put(kid, w, 'need', x.need); settle(kid); return !before && week(kid, w).won; }
+// A grown-up asks for another go. The child sees "Nearly there", and nothing earned elsewhere changes.
+export const again = (kid, w, key) => { put(kid, w, key, {again: 1}); settle(kid); };
+export const weeksOf = kid => [...new Set(store.all('chw').filter(s => s.kid === kid).map(s => s.week))].sort().reverse();
+export const owed = kid => weeksOf(kid).map(w => week(kid, w)).filter(x => x.won && !x.given);
+// Done at least 8 times in 10 over four weeks: probably a habit, so the points can fade out.
+export function habits(kid) { const now = today(), out = []; for (const c of choresOf(kid)) { if (!c.pts || c.days === 'once' || c.kids[kid] > plus(now, -28)) continue; let due = 0, done = 0; for (let i = 1; i <= 28; i++) { const d = plus(now, -i); if (dueOn(c, kid, d)) { due++; if (entriesFor(kid, monday(d))[tkey(c.id, d)]?.v?.on) done++; } } if (due >= 4 && done / due >= .8) out.push(c); } memo = {}; return out; }
+let memo = {}; const entriesFor = (kid, w) => memo[kid + w] ||= entries(kid, w);
+
+/* ---------- common chores ----------
+   [icon, chore, youngest usual age, what finished looks like, time of day, days, points]
+   Ages follow the American Academy of Child and Adolescent Psychiatry's chore list where it covers the job. */
+const D = [0, 1, 2, 3, 4, 5, 6], S = [1, 2, 3, 4, 5], once = 'once';
+export const COMMON = {
+  'Taking care of myself': [
+    ['🛏️', 'Make my bed', 4, 'Blanket pulled up, pillow on top', 'am', D, 1],
+    ['👕', 'Get dressed by myself', 4, 'Clean clothes on, pajamas put away', 'am', S, 1],
+    ['🧸', 'Put my toys away', 3, 'Floor is clear, toys in their bins', 'eve', D, 1],
+    ['🧺', 'Put dirty clothes in the hamper', 3, 'Nothing left on the floor', 'eve', D, 1],
+    ['🎒', 'Pack my school bag', 6, 'Folder, homework and water bottle inside', 'eve', [0, 1, 2, 3, 4], 1],
+    ['👟', 'Put my shoes and coat away', 4, 'Shoes on the rack, coat on its hook', 'pm', S, 1],
+    ['👚', 'Put my clean laundry away', 6, 'Everything in its drawer', 'any', once, 2],
+    ['🥪', 'Pack my own lunch', 7, 'Main, fruit and a drink, then wipe the counter', 'eve', [0, 1, 2, 3, 4], 2],
+    ['📚', 'Tidy my desk', 6, 'Books stacked, trash gone', 'any', once, 1],
+    ['🛌', 'Change my sheets', 10, 'Old sheets in the wash, clean ones on', 'any', once, 3]],
+  'Helping the family': [
+    ['🍽️', 'Set the table', 5, 'A plate, fork, spoon and cup for everyone', 'eve', D, 1],
+    ['🥣', 'Clear my plate', 4, 'Scraps in the bin, plate by the sink', 'eve', D, 1],
+    ['🧽', 'Wipe the table', 6, 'No crumbs or sticky spots', 'eve', D, 1],
+    ['🧹', 'Sweep the kitchen floor', 6, 'Crumbs in the dustpan, then in the trash', 'eve', once, 2],
+    ['🧦', 'Match the socks', 5, 'Every sock has its pair', 'any', once, 1],
+    ['🛒', 'Help put groceries away', 3, 'Bags empty and folded', 'any', once, 1],
+    ['🥕', 'Help make a meal', 7, 'Wash hands, do my part, help clean up', 'eve', once, 2],
+    ['🍴', 'Empty the dishwasher', 7, 'Everything in its place', 'any', [1, 3, 5], 2],
+    ['🗑️', 'Take out the trash', 8, 'Bag to the bin, new bag in', 'eve', once, 2],
+    ['♻️', 'Sort the recycling', 6, 'Paper, cans and bottles in the right bin', 'any', once, 1],
+    ['🪣', 'Vacuum one room', 8, 'Floor picked up first, then every corner', 'any', once, 3],
+    ['🍂', 'Help in the yard', 8, 'Tools back where they live', 'any', once, 3],
+    ['🛁', 'Clean the bathroom sink', 10, 'Sink and mirror wiped, towel straight', 'any', once, 3]],
+  'Pets and plants': [
+    ['🐶', 'Feed the pet', 5, 'Right amount of food, fresh water', 'am', D, 1],
+    ['🪴', 'Water the plants', 4, 'Soil is damp, no puddles', 'any', once, 1],
+    ['🐾', 'Brush the pet', 7, 'Gentle strokes, brush put away', 'any', once, 2]],
+};
+export const ICONS = [...new Set(['⭐', ...Object.values(COMMON).flat().map(c => c[0]), '🎹', '📖', '🦷', '🚿', '🚗', '💌'])];
