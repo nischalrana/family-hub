@@ -2,7 +2,7 @@
 
    Saved documents
    chore.<id>            {text, icon, how, pts, when, days: [0-6] or 'once', kids: {<kid>: <date it started>}, at}
-   chset.<kid>           {theme, label, goal, rewards}
+   chset.<kid>           {theme, label, goal, rewards, order: [chore ids]}
    chw.<kid>.<monday>.<device>   {kid, week, m: {<key>: {v, at}}}
    Each device writes only its own week document. Reading keeps the newest entry for each key,
    so two devices used offline at the same time never overwrite each other's ticks. */
@@ -24,7 +24,12 @@ export const saveSet = (kid, p) => { store.set('chset.' + kid, 'chset', {...setO
 /* ---------- chores ---------- */
 export const WHEN = [['am', 'Morning'], ['pm', 'After school'], ['eve', 'Evening'], ['any', 'Any time']];
 export const all = () => store.all('chore').sort((a, b) => a.at - b.at);
-export const choresOf = kid => all().filter(c => c.kids?.[kid]);
+// Each child's chores in the order a grown-up chose. Newly added chores go last.
+export function choresOf(kid) { const o = setOf(kid).order || [], at = c => { const i = o.indexOf(c.id); return i < 0 ? o.length : i; }; return all().filter(c => c.kids?.[kid]).sort((a, b) => at(a) - at(b)); }
+// The chart shows chores by time of day, so a chore moves within its own group.
+export const groupsOf = (cs) => [...WHEN.map(([id, n]) => [n, cs.filter(c => c.days !== 'once' && c.when === id)]), ['Any day this week', cs.filter(c => c.days === 'once')]].filter(g => g[1].length);
+export function move(kid, id, by) { const gs = groupsOf(choresOf(kid)).map(g => g[1].map(c => c.id)), g = gs.find(g => g.includes(id)), i = g ? g.indexOf(id) : -1, j = i + by; if (!g || j < 0 || j >= g.length) return false;
+  [g[i], g[j]] = [g[j], g[i]]; store.set('chset.' + kid, 'chset', {...setOf(kid), order: gs.flat()}); return true; }
 export function saveChore(id, d) { // d.kids is a list of child ids; children already on the chore keep their start date
   const old = store.get(id), kids = Object.fromEntries(d.kids.map(k => [k, old?.kids?.[k] || today()]));
   store.set(id || 'chore.' + newId(), 'chore', {at: Date.now(), ...old, ...d, kids}); new Set([...Object.keys(old?.kids || {}), ...d.kids]).forEach(settle); }

@@ -19,6 +19,7 @@
 .chwonpic{background:var(--ts);border-radius:14px;padding:18px;display:grid;place-items:center}.chwonpic svg,.chwonpic img{width:170px;border-radius:14px}
 .chset{padding-top:4px}.chset h2{margin-top:28px}.chcols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 52px}.chcols>div>h2:first-child{margin-top:0}.chset label{font-weight:700}
 .chrow{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:56px;padding-block:6px}.chrow .chi{font-size:26px;width:34px}.chrow .cht b{font-size:17px}
+.chpart{color:var(--soft);margin-top:14px}.chacts{display:flex;align-items:center;gap:6px;flex:none}.chacts .btn{padding-inline:14px;font-size:16px;min-height:44px}.charr{width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--main);display:grid;place-items:center;padding:0}.charr svg{width:24px}.charr:hover{background:var(--wash)}.charr[aria-disabled=true]{color:#b9c4ce;cursor:default;background:none}
 .chadd{margin-top:16px}.chtip{background:#fdf3d3;border-radius:12px;padding:12px 14px;margin-top:12px;display:grid;gap:10px;justify-items:start}
 .chowe{background:#e6f3e7;border-radius:14px;padding:14px 16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
 .chthemes{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px;margin-block:8px 18px}.chthemes label{cursor:pointer;font-weight:400;display:block;position:relative}.chthemes input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.chthumb{display:block;position:relative;height:84px;border-radius:12px;overflow:hidden;margin-bottom:4px}.chthumb>span{position:absolute;left:50%;bottom:8px;width:74px;transform:translateX(-50%)}.chthumb>span.tall{width:80px;bottom:2px}.chthumb>span svg{display:block;width:100%;height:auto}.chthemes :checked+.chthumb{outline:3px solid var(--ink);outline-offset:2px}.chthemes :focus-visible+.chthumb{outline:4px solid var(--main);outline-offset:2px}.chthemes label:has(:checked){font-weight:700}
@@ -29,3 +30,4 @@
 .chstick{position:sticky;bottom:-22px;background:#fff;padding-block:12px}
 @media(max-width:760px){.chcols{grid-template-columns:minmax(0,1fr)}.chcols>div+div>h2:first-child{margin-top:28px}}
 @media(max-width:480px){.chore{gap:8px;padding-inline:8px}.chi{font-size:28px;width:34px}.chdays button{font-size:14px}.chc{width:36px;height:36px}}
+@media(max-width:1000px){.chedits{flex-wrap:wrap}.chacts{width:100%;padding-left:44px}}

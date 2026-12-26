@@ -22,4 +22,9 @@ L.dropChore(bed.id, 'a'); is([L.week('a').pts, !!get('bed').kids.b], [18, true],
 L.put('a', W, 'pick', 'movie'); now += 7 * 864e5; is([L.week('a').pts, L.owed('a').map(x => x.pick)], [0, ['movie']], 'new week starts fresh, reward still owed'); L.put('a', W, 'given', 1); is(L.owed('a').length, 0, 'reward given');
 L.again('b', L.monday(), 't.x.y'); is(L.week('b').pts, 0, 'asking for another go never goes below zero');
 now += 40 * 864e5; const b = get('bed'); for (let i = 1; i <= 28; i++) if (i % 6) { const d = L.plus('2027-04-26', -i); L.put('b', L.monday(d), `t.${b.id}.${d}`, {on: 1, p: 1, n: 'bed'}); } is(L.habits('b').map(c => c.text), ['bed'], 'habit spotted');
+// changing the order
+for (const t of ['one', 'two', 'three']) { now += 5; L.saveChore('', {...base, text: t, when: 'am', pts: 1, days: D, kids: ['m', 'n']}); } now += 5; L.saveChore('', {...base, text: 'night', when: 'eve', pts: 1, days: D, kids: ['m']});
+const order = k => L.choresOf(k).map(c => c.text).join(' '); is(L.move('m', get('three').id, -1), true, 'moves up'); is([order('m'), order('n')], ['one three two night', 'one two three'], 'each child has their own order');
+is([L.move('m', get('one').id, -1), L.move('m', get('two').id, 1), order('m')], [false, false, 'one three two night'], 'stays inside its time of day');
+now += 5; L.saveChore('', {...base, text: 'new', when: 'am', pts: 1, days: D, kids: ['m']}); is(L.groupsOf(L.choresOf('m'))[0][1].map(c => c.text).join(' '), 'one three two new', 'new chores go last'); L.dropChore(get('three').id, 'm'); L.move('m', get('new').id, -1); is(L.groupsOf(L.choresOf('m'))[0][1].map(c => c.text).join(' '), 'one new two', 'order survives a deletion');
 console.log(bad ? bad + ' problems' : 'Chore rules all fine'); if (bad) process.exitCode = 1;
