@@ -1,7 +1,7 @@
 // Saves the hub and Math Quest for offline use. Newer files are used whenever there is a connection.
-const C = 'familyhub-v9', FILES = ['./', 'index.html', 'hub.css', 'hub.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'math/', 'math/index.html', 'math/game.css', 'math/game.js', 'math/art.js', 'math/skills.js', 'chess/', 'chess/index.html', 'chess/engine.js', 'chess/levels.js', 'chess/app.js',
+const C = 'familyhub-v10', FILES = ['./', 'index.html', 'hub.css', 'hub.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'math/', 'math/index.html', 'math/game.css', 'math/game.js', 'math/art.js', 'math/skills.js', 'chess/', 'chess/index.html', 'chess/engine.js', 'chess/levels.js', 'chess/app.js',
   ...['base.css', 'store.js', 'cloud.js', 'lock.js', 'config.js', 'firebase-bundle.js', 'qrcode.js', 'fonts/andika-latin-400-normal.woff2', 'fonts/andika-latin-700-normal.woff2', 'fonts/baloo-2-latin-600-normal.woff2', 'fonts/baloo-2-latin-800-normal.woff2'].map(f => 'shared/' + f)];
-self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'}))))); self.skipWaiting(); });
 // Only this app's old caches are removed. Other apps at the same web address keep theirs.
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('familyhub-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => { const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;

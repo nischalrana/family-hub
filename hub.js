@@ -32,15 +32,17 @@ const COVER = `<svg class="cover" viewBox="0 0 1600 260" preserveAspectRatio="xM
 const pic = k => { const v = store.get('img.' + k)?.src; return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v || '') ? v : ''; };
 // Each family names its own hub. Until someone signs in or sets a name, it is just Family Hub.
 const hubName = () => settings().title || 'Family Hub';
+let named = ''; // shown next to Save name
 const PICS = {icon: {n: 'Icon', w: 320, h: 320}, banner: {n: 'Banner', w: 1600, h: 400}};
 let shown = '', photo = null;
-function look() { return `<div class="set"><h2>Name</h2><label>Name at the top of the page<input id="hubname" data-c="title" value="${esc(settings().title || '')}" placeholder="Family Hub" maxlength="40" autocomplete="off"></label>${Object.entries(PICS).map(([k, P]) => `<h2>${P.n}</h2>${pic(k) ? `<img class="now ${k}" src="${pic(k)}" alt="Current ${k}">` : `<p class="none">Using the mountain ${k}.</p>`}<div class="quick"><label class="btn blue">Choose a picture<input type="file" id="f-${k}" data-c="photo" data-k="${k}" accept="image/*" class="sr"></label>${pic(k) ? `<button class="btn alt" data-a="nopic" data-k="${k}">Use the mountain ${k}</button>` : ''}</div>`).join('')}<p class="none">The name and pictures are saved with your family's private data and appear on every signed-in device. On a home screen or app launcher, the hub keeps its standard name and mountain icon.</p></div>`; }
+function look() { return `<div class="set"><h2>Name</h2><form class="stackf" data-f="title"><label>Name at the top of the page<input id="hubname" data-c="title" enterkeyhint="done" value="${esc(settings().title || '')}" placeholder="Family Hub" maxlength="40" autocomplete="off"></label><div class="quick"><button class="btn blue">Save name</button><p class="saved" role="status">${named}</p></div></form>${Object.entries(PICS).map(([k, P]) => `<h2>${P.n}</h2>${pic(k) ? `<img class="now ${k}" src="${pic(k)}" alt="Current ${k}">` : `<p class="none">Using the mountain ${k}.</p>`}<div class="quick"><label class="btn blue">Choose a picture<input type="file" id="f-${k}" data-c="photo" data-k="${k}" accept="image/*" class="sr"></label>${pic(k) ? `<button class="btn alt" data-a="nopic" data-k="${k}">Use the mountain ${k}</button>` : ''}</div>`).join('')}<p class="none">The name and pictures are saved with your family's private data and appear on every signed-in device. On a home screen or app launcher, the hub keeps its standard name and mountain icon.</p></div>`; }
 function drawPhoto() { const {img, k} = photo, {w, h} = PICS[k], c = $('#crop'), g = c.getContext('2d'), z = Math.max(w / img.naturalWidth, h / img.naturalHeight) * $('#zoom').value, iw = img.naturalWidth * z, ih = img.naturalHeight * z; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high'; g.drawImage(img, (w - iw) * $('#px').value, (h - ih) * $('#py').value, iw, ih); }
 // The database takes up to 100,000 characters for each item, so shrink the picture until it fits.
 function squeeze(c) { for (let k = 1; k > .2; k *= .8) { const t = document.createElement('canvas'); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); const g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, t.width, t.height); for (const q of [.88, .8, .7, .6, .5]) { const u = t.toDataURL('image/jpeg', q); if (u.length < 95000) return u; } } return ''; }
 function hero() { const [c, t] = SYNC[cloud.state], d = new Date();
   const art = `${pic('banner') ? `<img class="cover photo" src="${pic('banner')}" alt="">` : COVER}<div class="wrap"><img class="pageicon" src="${pic('icon') || 'icon.svg'}" alt="" width="84" height="84"></div>`;
   document.title = hubName();
+  if (!$('#art')) $('#hero').innerHTML = '<div id="art"></div><div id="head"></div>'; // an older saved page may not have these yet
   if (art !== shown) { shown = art; $('#art').innerHTML = art; $('link[rel=icon]').href = pic('icon') || 'icon.svg'; } // redrawn only when changed, so photos never flicker
   $('#head').innerHTML = `<div class="wrap"><button class="sync ${c}" data-a="sync"><i></i>${t}</button><h1>${esc(hubName())}</h1><p class="date">${d.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}</p><nav class="views" aria-label="Dashboards">${[['kids', 'Kids', creature('tashi', 0, {label: false})], ['parents', 'Parents', person('mom')]].map(([k, n, pic]) => `<button id="v-${k}" data-a="view" data-t="${k}" ${dash() === k ? 'aria-current="page"' : ''}>${pic}${n}</button>`).join('')}</nav></div>`; }
 // Mom and Dad open the Parents tab.
@@ -93,17 +95,18 @@ function setup() { const s = settings();
   <h2>Sync</h2><p>${{off: 'The database is not set up yet, so everything is saved on this device only.', 'signed-out': 'Sign in with the family account to match this device with the others.', live: `Signed in as ${esc(cloud.email)}. Everything is up to date.`, offline: 'Offline. Changes will be sent when the connection is back.', syncing: 'Sending and receiving changes.', starting: 'Starting.', error: esc(cloud.error)}[cloud.state]}</p><div class="quick">${cloud.state === 'signed-out' ? '<button class="btn" data-a="sync">Sign in</button>' : ''}${cloud.email && cloud.state !== 'signed-out' ? '<button class="btn alt" data-a="out">Sign out of this device</button>' : ''}</div>
   ${install() && `<h2>Install the app</h2>${install()}`}
   <h2>QR code for this page</h2><div id="printqr"><div id="qr"></div></div><p>This code only opens the page. It holds no family data, so it never changes. Print it or scan it to bookmark the hub.</p><div><button class="btn alt" data-a="print">Print the code</button></div>
+  <h2>Version</h2><p id="ver">Checking.</p><p class="none">Every device should show the same number. If one is behind, close the hub there and open it again.</p>
   <h2>Backup</h2><p>Save a copy now and then. Restoring adds anything missing and keeps newer changes.</p><div class="quick"><button class="btn blue" data-a="backup">Save a backup</button><label class="btn alt">Restore<input type="file" id="restore" data-c="restore" accept=".json,application/json" class="sr"></label></div><p id="bmsg" role="status"></p></div>`; }
 async function drawQR() { const el = $('#qr'); if (!el) return; const {default: qr} = await import('./shared/qrcode.js'); const q = qr(0, 'M'); q.addData(location.href.split(/[?#]/)[0].replace(/index\.html$/, '')); q.make(); el.innerHTML = q.createSvgTag({cellSize: 4, margin: 8, scalable: true}); }
 let drawing = false;
 function render() { // keep what someone is typing when an update arrives from another device
   const keep = {}, f = document.activeElement?.id, sel = [document.activeElement?.selectionStart, document.activeElement?.selectionEnd]; document.querySelectorAll('#main input:not([type=checkbox]):not([type=file]),#main select,#main textarea').forEach(e => { if (e.id && (/^[tmlp]-/.test(e.id) || e.id === f)) keep[e.id] = e.value; });
   const top = $('.msgs')?.scrollTop; drawing = true; hero(); $('#hero').hidden = page !== 'home'; $('#main').innerHTML = page === 'home' ? home() : grown();
-  for (const id in keep) { const e = document.getElementById(id); if (e) e.value = keep[id]; } fit(); if (f) { const e = document.getElementById(f); e?.focus({preventScroll: true}); try { e.setSelectionRange(...sel); } catch {} } if (top) $('.msgs').scrollTop = top; drawing = false; if (page === 'grown' && tab === 'setup') drawQR(); }
+  for (const id in keep) { const e = document.getElementById(id); if (e) e.value = keep[id]; } fit(); if (f) { const e = document.getElementById(f); e?.focus({preventScroll: true}); try { e.setSelectionRange(...sel); } catch {} } if (top) $('.msgs').scrollTop = top; drawing = false; if (page === 'grown' && tab === 'setup') { drawQR(); globalThis.caches?.keys().then(k => { const v = k.filter(x => x.startsWith('familyhub-v')).map(x => +x.slice(11)); if ($('#ver')) $('#ver').textContent = v.length ? `Version ${Math.max(...v)}` : 'Not saved for offline use yet.'; }).catch(() => {}); } }
 // To-do rows grow with their text. Newer browsers do this in CSS.
 const fit = () => { if (!CSS.supports('field-sizing', 'content')) document.querySelectorAll('.row textarea').forEach(e => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 'px'; }); };
 const open = h => { dlg.innerHTML = h; if (!dlg.open) dlg.showModal(); };
-const show = p => { page = p; render(); scrollTo(0, 0); };
+const show = p => { page = p; named = ''; render(); scrollTo(0, 0); };
 // The PIN or pattern opens the Parents tab until this device goes back to the Kids tab, is put away for two minutes or sits untouched for five.
 let unlocked = false, away = 0, used = Date.now(), next = '';
 const relock = () => { unlocked = false; next = ''; page = 'home'; lock.reset(); dlg.close(); render(); };
@@ -139,6 +142,7 @@ async function account(f, call, how) { const b = f.querySelector('.btn'), e = f.
 const FORM = {
   todo: () => { const t = $('#t-text').value.trim(); $('#t-text').value = ''; if (!t) return; const {who = '', due = '', type = ''} = draft; draft = {}; store.set('todo.' + newId(), 'todo', {text: t, who, due, type, done: false, at: Date.now()}); $('#t-text').focus(); },
   tags: () => dlg.close(),
+  title: () => { CHG.title($('#hubname')); named = ['live', 'syncing'].includes(cloud.state) ? 'Saved. Your other signed-in devices will show it.' : 'Saved on this device. It reaches your other devices once this one is signed in and online.'; $('.saved').textContent = named; },
   photo: () => { const src = squeeze($('#crop')); if (src) store.set('img.' + photo.k, 'img', {src}); dlg.close(); },
   msg: f => { const {k, p} = f.dataset, i = $(`#${p}-text`), t = i.value.trim(), w = $(`#${p}-who`).value; i.value = ''; local.set(`fam:me.${p}`, w); if (t) store.set(`${k}.${newId()}`, k, {text: t, from: w, at: Date.now()}); },
   link: () => { const t = $('#l-t').value.trim(), u = web($('#l-u').value.trim()); if (!u) { $('#l-u').setCustomValidity('Use an address that starts with https://'); $('#l-u').reportValidity(); $('#l-u').setCustomValidity(''); return; } $('#l-t').value = $('#l-u').value = ''; saveSettings({links: [...settings().links, {t, u}]}); },
@@ -152,7 +156,7 @@ const CHG = {
     const p = {who: f.querySelector('[name=who]:checked')?.value || '', due: date.value, type: f.querySelector('[name=type]:checked')?.value || ''}; if (id === 'new') { draft = p; soon(); } else { const t = store.get(id); if (t) store.set(id, 'todo', {...t, ...p}); } },
   name: e => { const n = e.value.trim(), k = kids().find(k => k.id === e.dataset.k); if (n) saveKid({...k, name: n}); }, start: e => saveKid({...kids().find(k => k.id === e.dataset.k), start: e.value}),
   limit: e => saveSettings({limit: +e.value}), target: e => saveSettings({target: +e.value}), grownups: e => { const g = e.value.split(',').map(x => x.trim()).filter(Boolean); if (g.length) saveSettings({grownups: g}); },
-  title: e => saveSettings({title: e.value.trim()}),
+  title: e => { const t = e.value.trim(); if (t !== (settings().title || '')) saveSettings({title: t}); },
   cal: e => { const u = e.value.trim(); if (!u || web(u)) saveSettings({cal: u}); else { e.setCustomValidity('Use an address that starts with https://'); e.reportValidity(); e.setCustomValidity(''); } },
   photo: async e => { const k = e.dataset.k, P = PICS[k], img = new Image(), url = URL.createObjectURL(e.files[0]); e.value = '';
     try { img.src = url; await img.decode(); } catch { open('<div class="stackf"><h2>That picture could not be opened</h2><p>Try a JPG or PNG instead.</p><div><button class="btn" data-a="close">OK</button></div></div>'); return; } finally { URL.revokeObjectURL(url); }
@@ -171,7 +175,10 @@ dlg.addEventListener('close', () => { const id = dlg.querySelector('.tagform')?.
 // Redraw on the next frame, but never between pressing and releasing, or the tap would miss its button.
 let raf, held = false; const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!held) render(); }); };
 addEventListener('pointerdown', () => { held = true; }, true); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { held = false; setTimeout(soon); }, true);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { away = Date.now(); return; } held = false; if (away && Date.now() - away > 12e4) return relock(); render(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { away = Date.now(); const e = document.activeElement; if (e?.matches('#main input[data-c]')) CHG[e.dataset.c]?.(e); renew(); return; } reg?.update().catch(() => {}); held = false; if (away && Date.now() - away > 12e4) return relock(); render(); });
 readPiano(); render(); store.on(soon); cloud.on(soon); startCloud();
 addEventListener('pageshow', e => { if (e.persisted) { readPiano(); render(); } });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// A new version of the hub replaces an open page by itself, as soon as nobody is in the middle of something.
+let reg, fresh = false; const idle = () => !dlg.open && !lock.active() && (!unlocked || document.hidden) && (page === 'home' || document.hidden) && !document.querySelector('#main :is(input:not([type=checkbox]),textarea):focus') && ['t-text', 'm-text', 'p-text'].every(i => !document.getElementById(i)?.value);
+const renew = () => { if (fresh && idle()) { fresh = false; location.reload(); } };
+if ('serviceWorker' in navigator) { const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(r => { reg = r; }, () => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { fresh = true; renew(); } }); setInterval(() => { reg?.update().catch(() => {}); renew(); }, 6e5); }

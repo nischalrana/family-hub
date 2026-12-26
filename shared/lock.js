@@ -10,6 +10,7 @@ let ctx, step = 'pick', kind = 'pin', buf = [], first = '', msg = '', busy = fal
 let proof = ''; // how a grown-up was checked: first (new lock), reset (family password) or change (old code)
 const rec = () => { const l = store.get('lock'); return NAME[l?.kind] && l.salt && l.hash ? l : null; };
 export const has = () => !!rec();
+export const active = () => !!proof || !!buf.length; // someone is typing a code or choosing a new one
 export const setUp = c => { ctx = c; };
 export const prove = how => { proof = how; step = 'pick'; clear(); };
 export const reset = () => { proof = ''; step = 'pick'; clear(); };
