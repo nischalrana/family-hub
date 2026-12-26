@@ -27,4 +27,8 @@ for (const t of ['one', 'two', 'three']) { now += 5; L.saveChore('', {...base, t
 const order = k => L.choresOf(k).map(c => c.text).join(' '); is(L.move('m', get('three').id, -1), true, 'moves up'); is([order('m'), order('n')], ['one three two night', 'one two three'], 'each child has their own order');
 is([L.move('m', get('one').id, -1), L.move('m', get('two').id, 1), order('m')], [false, false, 'one three two night'], 'stays inside its time of day');
 now += 5; L.saveChore('', {...base, text: 'new', when: 'am', pts: 1, days: D, kids: ['m']}); is(L.groupsOf(L.choresOf('m'))[0][1].map(c => c.text).join(' '), 'one three two new', 'new chores go last'); L.dropChore(get('three').id, 'm'); L.move('m', get('new').id, -1); is(L.groupsOf(L.choresOf('m'))[0][1].map(c => c.text).join(' '), 'one new two', 'order survives a deletion');
+// a paper chart from last week, entered late
+now += 7 * 864e5; const last = L.plus(L.monday(), -7); is(L.week('n', last).need > 0, true, 'a week with no ticks yet still has a goal'); for (const d of L.weekDays(last)) for (const c of L.choresOf('n')) if (L.dueOn(c, 'n', d)) L.toggle('n', c, d, true);
+is([L.week('n', last).won, L.owed('n').map(x => x.week), L.week('n').pts], [true, [last], 0], 'late ticks count for their own week'); const goal = L.week('n', last).need;
+L.saveChore('', {...base, text: 'later', pts: 3, days: 'once', kids: ['n']}); is(L.week('n', last).need, goal, 'new chores do not change an earlier week');
 console.log(bad ? bad + ' problems' : 'Chore rules all fine'); if (bad) process.exitCode = 1;
