@@ -2,7 +2,7 @@
 
    Saved documents
    chore.<id>            {text, icon, how, pts, when, days: [0-6] or 'once', kids: {<kid>: <date it started>}, at}
-   chset.<kid>           {theme, label, goal, rewards, order: [chore ids]}
+   chset.<kid>           {theme, label, goal, rewards, order: [chore ids], sheet: 'pics' or 'words'}
    chw.<kid>.<monday>.<device>   {kid, week, m: {<key>: {v, at}}}
    Each device writes only its own week document. Reading keeps the newest entry for each key,
    so two devices used offline at the same time never overwrite each other's ticks. */
@@ -48,9 +48,10 @@ const tkey = (id, slot) => `t.${id}.${slot}`;
 export function week(kid, w = monday()) {
   const m = entries(kid, w), days = weekDays(w), cs = choresOf(kid), val = k => m[k]?.v ?? null; let pts = 0, max = 0, count = 0; const perDay = {};
   for (const k in m) if (k.startsWith('t.') && m[k].v?.on) { pts += m[k].v.p; count++; }
-  for (const c of cs) max += c.pts * (c.days === 'once' ? 1 : days.filter(d => dueOn(c, kid, d)).length);
+  for (const c of cs) max += c.pts * (c.days === 'once' ? +(c.kids[kid] <= days[6]) : days.filter(d => dueOn(c, kid, d)).length);
   for (const d of days) { const due = cs.filter(c => c.days !== 'once' && dueOn(c, kid, d)); perDay[d] = {due: due.length, done: due.filter(c => val(tkey(c.id, d))?.on).length}; }
-  const live = w === monday(), won = val('won'), need = won?.need ?? (live ? (max ? Math.max(1, Math.ceil(max * setOf(kid).goal)) : 0) : val('need') || 0);
+  // An earlier week keeps the goal it had. If nothing was ticked until now, as with a paper chart entered late, it is worked out here.
+  const live = w >= monday(), won = val('won'), goal = max ? Math.max(1, Math.ceil(max * setOf(kid).goal)) : 0, need = won?.need ?? (live ? goal : val('need') ?? goal);
   return {week: w, m, pts, max, count, perDay, need, won: !!won || (need > 0 && pts >= need), pick: val('pick') || '', given: !!val('given'), say: d => val('say.' + d) || '', tick: (c, d) => val(tkey(c.id, slot(c, d)))};
 }
 // Locks in a goal once it is reached, so adding chores later in the week cannot take it away.

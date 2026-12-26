@@ -31,6 +31,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 - **Who can see what:** anyone with the address can open the page, but they see an empty hub. Your data appears only after the family sign-in. Anyone holding a signed-in device can read the family messages.
 - **PIN or pattern:** it opens the whole Parents tab, and it is the same on every device. It locks again when you go back to the Kids tab, after two minutes away from the app, or after five minutes untouched. Five wrong tries start a wait. It keeps children out, but it is not strong security: someone skilled who holds a signed-in device could get around it.
 - **When the email and password are needed:** once on each device, to replace a forgotten PIN or pattern, and again if you sign out, clear the browser's data or change the password. On an iPhone or iPad, add the hub to the Home Screen first and sign in there, because Safari can clear sites you have not opened for a week.
+- **Fridge sheets:** *Parents > Fridge sheets* prints a daily or weekly chore sheet for each child. Print on Letter paper at 100% scale and cut along the dashed lines to fit an 8 x 10 inch frame. Copy the ticks back under *Parents > Enter ticks*, for this week or last week.
 - **Lost device:** change the family password in Firebase, then sign in again on the devices you still have.
 - **Backups:** the free plan has no automatic backups. Use *Parents > Links, sync and backup* now and then.
 - **More families:** each email account has its own separate data. To let other families join this copy, set `openSignups` to `true` in `shared/config.js` and turn on *Enable create (sign-up)* in Firebase. Their data would then sit in your Firebase project, so leave both off until you are ready to look after it.
@@ -45,6 +46,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `math/game.js` | Map, battles, rewards |
 | `chess/engine.js`, `levels.js`, `app.js` | Chess rules and computer opponent, the 29 levels, and the screens |
 | `chores/logic.js`, `themes.js`, `chores.js` | Chore rules and common chores, the chart themes, and the screens |
+| `chores/sheets.js`, `sheets.css` | The printed fridge sheets, and entering ticks from paper |
 | `hub.js` | Dashboard, reports and settings |
 | `shared/store.js` | Saving on the device, and adding up progress from all devices |
 | `shared/unlock.js`, `lock.css` | Asking for the PIN or pattern inside a game, and its look |
