@@ -1,6 +1,7 @@
 // Kingdom of 64: screens, play and voices. The chess rules are in engine.js and the levels in levels.js.
 import {store,kids,settings,prefs,progress,slice,saveSlice,today,local} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
+import {askParent} from '../shared/unlock.js';
 import {creature,stageOf} from '../math/art.js';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const $=id=>document.getElementById(id);
@@ -150,10 +151,7 @@ let more=0;
 const timeUp=()=>{const m=settings().limitChess;return !!m&&(progress('chess',kid).days[today()]?.s||0)/60>=m+more;};
 function rest(){home();const t='Great playing today! King Kip and his friends are resting too. See you next time.';
   overlay('Time for a break',null,t,null,[['All done',home,'go'],['Grown-up: 10 more minutes',askMore]]);speak(t);}
-function askMore(){const a=12+Math.floor(Math.random()*7),b=6+Math.floor(Math.random()*3);
-  const go=()=>{const i=$('gate');if(i.value.trim()===String(a*b)){more+=10;home();}else{i.value='';i.focus();}};
-  overlay('Grown-ups only',null,'',null,[['OK',go,'go'],['Back',home]]);
-  $('ovp').innerHTML=`<label>What is ${a} × ${b}?<input id="gate" inputmode="numeric" autocomplete="off" data-x="${a*b}"></label>`;$('gate').onkeydown=e=>{if(e.key==='Enter')go();};$('gate').focus();}
+async function askMore(){if(await askParent()){more+=10;home();}}
 function openLevel(id){
   const L=LEVELS.find(l=>l.id===id);if(!L)return home();
   bank();if((!G||G.over)&&timeUp())return rest();

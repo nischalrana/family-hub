@@ -47,6 +47,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `chores/logic.js`, `themes.js`, `chores.js` | Chore rules and common chores, the chart themes, and the screens |
 | `hub.js` | Dashboard, reports and settings |
 | `shared/store.js` | Saving on the device, and adding up progress from all devices |
+| `shared/unlock.js`, `lock.css` | Asking for the PIN or pattern inside a game, and its look |
 | `shared/cloud.js` | Syncing with Firestore |
 | `shared/lock.js` | The PIN and pattern lock |
 | `shared/firebase-bundle.js` | Firebase 13.5.1, bundled so the app works offline |

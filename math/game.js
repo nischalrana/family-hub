@@ -2,6 +2,7 @@ import {SKILLS, openRatings, cap, nextRating, pickSkill, makeQuestion} from './s
 import {CREATURES, HATS, STAGES, GROW, stageOf, creature, THEMES, scene} from './art.js';
 import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, today} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
+import {askParent} from '../shared/unlock.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), over = $('#over'), G = 'math';
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -135,13 +136,12 @@ const ACT = {
   speak: () => speakQ(true), ans: d => answer(d.v), next: () => nextTurn(), enter: () => answer(B.typed),
   key: d => { if (B.lock) return; B.typed = d.n === 'x' ? B.typed.slice(0, -1) : (B.typed + d.n).slice(0, 4); $('.slot').textContent = B.typed || '\u00a0'; },
   quit: () => sheet(`<h2>Leave this battle?</h2><p>You keep the coins you earned.</p><div class="row">${btn('close', 'Keep playing')}${btn('leave', 'Leave', 'alt')}</div>`), leave: () => { const t = B?.ids.length > 1; B = null; try { speechSynthesis.cancel(); } catch {} t ? ACT.home() : go('map'); },
-  more: () => { const a = 12 + Math.floor(Math.random() * 7), b = 6 + Math.floor(Math.random() * 3); sheet(`<h2>Grown-ups only</h2><label for="gate">What is ${a} × ${b}?</label><input id="gate" inputmode="numeric" autocomplete="off" style="width:120px;min-height:52px;text-align:center" data-x="${a * b}"><div class="row">${btn('gate', 'OK')}${btn('home', 'Back', 'alt')}</div>`); $('#gate').focus(); },
-  gate: () => { const g = $('#gate'); if (g.value.trim() === g.dataset.x) { extra += 10; go(kid ? 'map' : 'who'); } else { g.value = ''; g.focus(); } },
+  more: async () => { if (await askParent()) { extra += 10; go(kid ? 'map' : 'who'); } },
 };
 function teamGo(ids) { const th = pf(ids[0]).theme; ids.forEach(id => { if (!buddyOf(id)) { const t = pf(id).theme, c = STOPS[t][ids.indexOf(id)][1]; edit(id, s => s.cr[c] = {g: 0, at: Date.now()}); savePrefs(id, {['b_' + t]: c}); } }); const mine = ids.map(id => buddyOf(id)), foe = PETS(th).filter(k => !mine.includes(k)); fight({ids, focus: 'mix', foe: foe[Math.floor(Math.random() * foe.length)]}); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; audio(); if (!['ans', 'enter'].includes(b.dataset.a)) sfx('tap'); ACT[b.dataset.a](b.dataset); });
 document.addEventListener('change', e => { const k = e.target.dataset.pref; if (k) { savePrefs(kid, {[k]: e.target.checked}); music(); } });
-document.addEventListener('keydown', e => { if (e.target.id === 'gate') { if (e.key === 'Enter') ACT.gate(); return; } if (view !== 'battle' || !B || B.q?.type !== 'pad' || !over.hidden || !$('.pad')) return; if (/^\d$/.test(e.key)) ACT.key({n: e.key}); else if (e.key === 'Backspace') ACT.key({n: 'x'}); else if (e.key === 'Enter' && !e.target.dataset?.a) ACT.enter(); });
+document.addEventListener('keydown', e => { if (view !== 'battle' || !B || B.q?.type !== 'pad' || !over.hidden || !$('.pad')) return; if (/^\d$/.test(e.key)) ACT.key({n: e.key}); else if (e.key === 'Backspace') ACT.key({n: 'x'}); else if (e.key === 'Enter' && !e.target.dataset?.a) ACT.enter(); });
 // Progress arriving from another device refreshes the screen, but never interrupts a battle or an open card.
 store.on(why => { if (why !== 'local' && view !== 'battle' && over.hidden) render(); });
 render(); startCloud();
