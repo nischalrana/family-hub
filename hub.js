@@ -148,7 +148,9 @@ function ask() { const a = 12 + Math.floor(Math.random() * 7), b = 6 + Math.floo
 const ACT = {
   ...lock.ACT, home: () => { lock.reset(); show('home'); }, tab: d => { lock.reset(); tab = d.t; render(); }, rep: d => { rep = d.k; render(); }, close: () => dlg.close(), nopic: d => store.del('img.' + d.k),
   where: () => open(`${where()}<div><button class="btn" data-a="close">Close</button></div>`),
-  tags: d => pickTags(d.id), del: d => store.del(d.id), cleardone: () => store.all('todo').filter(t => t.done).forEach(t => store.del(t.id)),
+  tags: d => pickTags(d.id), del: d => { const m = store.get(d.id); if (!m || !/^p?msg\./.test(d.id)) return store.del(d.id); // a stray tap must not lose a message
+    open(`<div class="stackf"><h2>Delete this message?</h2><p><b>${esc(m.from)}:</b> ${esc(m.text)}</p><p>${demo.on ? 'It cannot be brought back.' : 'It disappears from every device and cannot be brought back.'}</p><div class="quick"><button class="btn" data-a="delmsg" data-id="${esc(d.id)}">Delete</button><button class="btn alt" data-a="close">Keep it</button></div></div>`); }, delmsg: d => { dlg.close(); store.del(d.id); $('#live').textContent = 'Message deleted.'; },
+  cleardone: () => store.all('todo').filter(t => t.done).forEach(t => store.del(t.id)),
   view: d => { if (d.t === 'kids') { next = ''; lock.reset(); } local.set('fam:dash', d.t); render(); },
   locknow: () => { relock(); $('#live').textContent = 'Locked.'; }, ask: () => ask(), grown: d => { lock.reset(); if (lock.isOpen()) { tab = d.t; show('grown'); } else { next = d.t; local.set('fam:dash', 'parents'); show('home'); } },
   join: () => signForm('join', 'Create a family profile', 'One email for the whole family. You type it once on each device.', 'Create', '', 'new-password'),
