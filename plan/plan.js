@@ -41,25 +41,29 @@ function sheet(mon) {
   <section class="wnotes"><h3>Notes</h3>${'<i></i>'.repeat(30)}</section></aside></div></article>`; }
 
 /* ---------- the screen ---------- */
+// The preview and its choices, also shown under Printables.
+export function printing() { const mon = monday();
+  const tick = (k, n) => `<label class="plopt"><input type="checkbox" id="plo-${k}" data-c="plopt" data-n="${k}" ${opt[k] ? 'checked' : ''}>${n}</label>`;
+  return `<div class="tkday plnav"><button class="btn alt" id="plback" data-a="plgo" data-by="-1" aria-label="Week before">‹</button><b role="status">${shift() === 0 ? 'This week' : shift() === 1 ? 'Next week' : 'Week'} of ${date(mon, {month: 'long', day: 'numeric'})}</b><button class="btn alt" id="plfwd" data-a="plgo" data-by="1" aria-label="Week after">›</button></div>
+  ${tick('todos', 'To-dos')}${tick('chores', "The kids' points and screen time")}${tick('secret', 'Parents-only events')}
+  <div class="wfit">${sheet(mon)}</div><p class="wfull" role="status" hidden>This week holds more than one page can show. Turn off a section above, or shorten some notes.</p>
+  <button class="btn" id="plprint" data-a="print">Print this page</button><p class="none">Fills one sheet of Letter paper. Set the scale to 100% or Default.</p>`; }
 export function view() {
   const {esc} = H, mon = monday(), now = today(), list = E.all().map(e => [E.next(e, now), e]), up = list.filter(x => x[0]).sort((a, b) => a[0].localeCompare(b[0]) || a[1].time.localeCompare(b[1].time)), old = list.filter(x => !x[0]).sort((a, b) => b[1].date.localeCompare(a[1].date));
   const row = ([d, e]) => `<li class="plrow"><button id="pl-${esc(e.id)}" data-a="pledit" data-id="${esc(e.id)}"><span><b>${esc(e.text)}</b><small>${esc(plan(e))}${E.span(e) ? ', ' + E.span(e) : ''}${e.repeat && d ? `. Next: ${d === now ? 'today' : date(d, {weekday: 'short', month: 'short', day: 'numeric'})}` : ''}</small></span><span class="pltags">${whoOf(e) ? tag(whoOf(e), 'blue') : ''}${e.secret ? tag('Parents only', 'gray') : ''}</span></button></li>`;
-  const tick = (k, n) => `<label class="plopt"><input type="checkbox" id="plo-${k}" data-c="plopt" data-n="${k}" ${opt[k] ? 'checked' : ''}>${n}</label>`;
   return `<div class="plpage"><section><div class="plhead"><h2>Appointments, dates and activities</h2><button class="btn" id="pladd" data-a="pledit">Add</button></div>
   ${up.length ? `<ul>${up.map(row).join('')}</ul>` : '<p class="none">Nothing yet. Add a dentist visit, a birthday or a weekly practice.</p>'}
   ${old.length ? `<details id="plold"><summary>Finished (${old.length})</summary><ul>${old.map(row).join('')}</ul></details>` : ''}
   <p class="none">These are saved with your family's private data. They are separate from your linked calendar.</p></section>
-  <section><h2>Print the week</h2><div class="tkday plnav"><button class="btn alt" id="plback" data-a="plgo" data-by="-1" aria-label="Week before">‹</button><b role="status">${shift() === 0 ? 'This week' : shift() === 1 ? 'Next week' : 'Week'} of ${date(mon, {month: 'long', day: 'numeric'})}</b><button class="btn alt" id="plfwd" data-a="plgo" data-by="1" aria-label="Week after">›</button></div>
-  ${tick('todos', 'To-dos')}${tick('chores', "The kids' points and screen time")}${tick('secret', 'Parents-only events')}
-  <div class="wfit">${sheet(mon)}</div><p class="wfull" role="status" hidden>This week holds more than one page can show. Turn off a section above, or shorten some notes.</p>
-  <button class="btn" id="plprint" data-a="print">Print this page</button><p class="none">Fills one sheet of Letter paper. Set the scale to 100% or Default.</p></section></div>`; }
-// Shrinks the text until the week fits one page, then copies the page to the printer's version.
-function fit() { const f = $('.wfit'); if (!f) return; const s = f.firstElementChild; s.style.transform = 'none'; const over = () => s.scrollHeight > s.clientHeight + 1 || [...s.querySelectorAll('.wdays,aside')].some(e => e.scrollHeight > e.clientHeight + 1);
+  <section><h2>Print the week</h2>${printing()}</section></div>`; }
+// Shrinks the text until each page fits, then copies the pages to the printer's version.
+function fit() { const all = document.querySelectorAll('.wfit'); if (!all.length) return; all.forEach(fitOne); H.paper([...all].map(f => `<div class="ppage">${f.innerHTML}</div>`).join('')); }
+function fitOne(f) { const s = f.firstElementChild; s.style.transform = 'none'; const over = () => s.scrollHeight > s.clientHeight + 1 || [...s.querySelectorAll('.wdays,aside')].some(e => e.scrollHeight > e.clientHeight + 1);
   const size = tight => { let k = 1.15; s.classList.toggle('tight', tight); do s.style.setProperty('--k', k); while (over() && (k = Math.round(k * 100 - 3) / 100) >= .68); return k; };
   let k = size(false); if (k < .9) k = size(true); // a busy week puts the details on the same line
-  $('.wfull').hidden = k >= .68; s.style.transform = `scale(${f.clientWidth / s.offsetWidth})`; H.paper(`<div class="ppage">${f.innerHTML}</div>`); }
+  f.parentElement.querySelector('.wfull').hidden = k >= .68; s.style.transform = `scale(${f.clientWidth / s.offsetWidth})`; }
 let fonts;
-export function after() { fit(); fonts ||= Promise.all(['600 20px "Baloo 2"', '800 20px "Baloo 2"', '400 20px Andika', '700 20px Andika'].map(f => document.fonts.load(f))).then(fit, () => {}); }
+export function after() { if (!$('.wfit')) return; fit(); fonts ||= Promise.all(['600 20px "Baloo 2"', '800 20px "Baloo 2"', '400 20px Andika', '700 20px Andika'].map(f => document.fonts.load(f))).then(fit, () => {}); }
 addEventListener('resize', fit);
 
 /* ---------- adding and editing ---------- */

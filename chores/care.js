@@ -4,7 +4,6 @@ import {store, kids, today} from '../shared/store.js';
 import * as L from './logic.js';
 import {themeOf} from './themes.js';
 import {changes} from './today.js';
-import {after as fitSheets} from './sheets.js';
 
 let H; export const setUp = h => { H = h; };
 const $ = s => document.querySelector(s);
@@ -43,12 +42,12 @@ export function screen() { const {esc} = H, ks = kids(), k = ks.find(k => k.id =
     : kind === 'first' ? `<p class="none">Shows what happens now and what comes next. Slip it in a frame or carry it with you.</p>${choose('first', 'First')}${choose('then', 'Then')}`
     : steps.length ? `<label>Chore<select id="ca-chore" data-c="care" data-n="chore">${steps.map(x => `<option value="${esc(x.id)}" ${x.id === chore ? 'selected' : ''}>${esc(x.text)}</option>`).join('')}</select></label><p class="none">Put it where the chore happens, such as by the wardrobe.</p><div><button type="button" class="btn alt" data-a="chsteps" data-id="${esc((steps.find(x => x.id === chore) || steps[0]).id)}">Change steps and photos</button></div>` : `<p>No chores have small steps yet. In the chore chart, choose <b>Steps</b> beside a chore.</p><div><button type="button" class="btn alt" data-a="chsetup" data-k="${esc(k.id)}">Open the chore chart</button></div>`;
   const view = kind === 'helper' ? helper(k) : kind === 'first' ? firstThen(k) : stepCard(k);
-  return `<div class="shpage"><form class="shopts caopts">${picks('kind', 'Print', [['helper', 'Helper sheet'], ['first', 'First, then card'], ['steps', 'Step card']], kind)}${ks.length > 1 ? picks('who', 'Who', ks.map(x => [x.id, x.name]), k.id) : ''}${options}${view ? '<div><button type="button" class="btn" id="caprint" data-a="print">Print</button></div><p class="none">Use Letter paper at 100% scale, then cut along the dashed lines for an 8 x 10 frame.</p>' : ''}</form>
+  return `<div class="shpage"><form class="shopts caopts">${ks.length > 1 ? picks('who', 'Who', ks.map(x => [x.id, x.name]), k.id) : ''}${options}${view ? '<div><button type="button" class="btn" id="caprint" data-a="print">Print</button></div><p class="none">Use Letter paper at 100% scale, then cut along the dashed lines for an 8 x 10 frame.</p>' : ''}</form>
   <div class="shviews">${view ? `<div class="shview"><div class="shfit">${view}</div><p class="shfull" role="status" hidden>${cut}</p></div>` : ''}</div></div>`; }
-export const after = () => fitSheets();
+export const choose = k => { kind = k; }; // which one to show, picked in prints/prints.js
 export const forget = kid => store.del('care.' + kid);
 export const CHG = {
-  care: e => { const v = e.value; ({kind: () => { kind = v; }, who: () => { who = v; }, when: () => { when = +v; }, chore: () => { chore = v; }})[e.dataset.n](); H.render(); },
+  care: e => { const v = e.value; ({who: () => { who = v; }, when: () => { when = +v; }, chore: () => { chore = v; }})[e.dataset.n](); H.render(); },
   carenote: e => save(e.dataset.k, {[e.dataset.n]: e.value.trim()}), carecalls: e => save('family', {calls: e.value.trim()}),
   careft: e => { const {k, n, p} = e.dataset; save(k, {[n]: {...part({id: k}, n), [p]: e.value.trim()}}); },
 };
