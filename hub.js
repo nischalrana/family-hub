@@ -241,6 +241,8 @@ Object.assign(ACT, begin.ACT, guest.ACT, chores.ACT, sheets.ACT, plan.ACT, print
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) ACT[b.dataset.a](b.dataset); });
 document.addEventListener('submit', e => { const f = e.target.dataset.f; if (f) { e.preventDefault(); FORM[f](e.target); } });
 document.addEventListener('change', e => { const f = e.target.closest('[data-c]'); if (f) CHG[f.dataset.c](e.target, f); });
+// Coming back from a phone's file picker draws the page again, so the file can arrive at a box that is no longer on it.
+document.addEventListener('click', e => { const f = e.target; if (f.matches('input[type=file][data-c]')) f.onchange = () => { if (!f.isConnected) CHG[f.dataset.c](f, f); }; });
 // To-do text saves when you press Enter or leave the row. An empty row goes back to what it said.
 document.addEventListener('focusout', e => { const id = e.target.dataset?.e; if (!id || drawing) return; const t = store.get(id), v = e.target.value.replace(/\s+/g, ' ').trim(); if (t && v && v !== t.text) store.set(id, 'todo', {...t, text: v}); else if (t) e.target.value = t.text; });
 document.addEventListener('keydown', e => { const id = e.target.dataset?.e; if (!id || e.isComposing) return; if (e.key === 'Escape') e.target.value = store.get(id)?.text ?? ''; if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.target.blur(); } });
