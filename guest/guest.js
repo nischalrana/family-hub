@@ -8,9 +8,10 @@ import {GAMES, fullName, limitsOf} from '../shared/games.js';
 import * as lock from '../shared/lock.js';
 import * as screen from '../shared/screen.js';
 import {creature} from '../math/art.js';
+import {START_NAMES} from '../math/skills.js';
 
 export const MOST = 4;
-const MINUTES = [0, 10, 15, 20, 30, 45, 60], STARTS = {early: 'Counting', first: '1st grade'};
+const MINUTES = [0, 10, 15, 20, 30, 45, 60];
 const blank = n => ({id: 'guest' + n, name: '', start: 'first'}), fresh = () => ({guests: [blank(1)], games: GAMES.map(g => g.id), limit: 0, pin: ''});
 let H, form = fresh(), err = '', note = '';
 export const setUp = h => { H = h; };
@@ -35,7 +36,7 @@ const games = () => { const l = demo.now()?.setup.games; return Array.isArray(l)
 const live = () => ({guests: kids(), games: games(), limit: settings().limit || 0});
 const opts = (l, v) => l.map(([k, n]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${n}</option>`).join('');
 function fields(f) { const {esc} = H, n = f.guests.length;
-  return `<h2>Who is playing</h2>${f.guests.map((g, i) => `<div class="kidrow"><label>Name<input id="gu-name-${i}" data-c="gu" data-p="name.${i}" value="${esc(g.name)}" placeholder="${n > 1 ? `Guest ${i + 1}` : 'Guest'}" maxlength="20" autocomplete="off"></label><label>Starts at<select id="gu-start-${i}" data-c="gu" data-p="start.${i}">${opts(Object.entries(STARTS), g.start)}</select></label>${n > 1 ? `<button type="button" class="btn alt" data-a="gudrop" data-k="${esc(g.id)}" aria-label="Remove ${esc(nameOf(f.guests, i))}">Remove</button>` : ''}</div>`).join('')}${n < MOST ? '<div><button type="button" class="btn alt" data-a="guadd">Add another guest</button></div>' : ''}
+  return `<h2>Who is playing</h2>${f.guests.map((g, i) => `<div class="kidrow"><label>Name<input id="gu-name-${i}" data-c="gu" data-p="name.${i}" value="${esc(g.name)}" placeholder="${n > 1 ? `Guest ${i + 1}` : 'Guest'}" maxlength="20" autocomplete="off"></label><label>Starts at<select id="gu-start-${i}" data-c="gu" data-p="start.${i}">${opts(Object.entries(START_NAMES), g.start)}</select></label>${n > 1 ? `<button type="button" class="btn alt" data-a="gudrop" data-k="${esc(g.id)}" aria-label="Remove ${esc(nameOf(f.guests, i))}">Remove</button>` : ''}</div>`).join('')}${n < MOST ? '<div><button type="button" class="btn alt" data-a="guadd">Add another guest</button></div>' : ''}
   <p class="none">A first name or nickname is enough. The level sets where math, maps and stories begin, and they adjust from there.</p>
   <h2>Games</h2><div class="gugames">${GAMES.map(g => `<label><input type="checkbox" id="gu-game-${g.id}" data-c="gu" data-p="game.${g.id}" ${f.games.includes(g.id) ? 'checked' : ''}><span>${esc(fullName(g))}</span></label>`).join('')}</div>
   <label>Time limit for each game<select id="gu-limit" data-c="gu" data-p="limit">${opts(MINUTES.map(m => [m, m ? `${m} minutes` : 'No limit']), f.limit)}</select></label>`; }

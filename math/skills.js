@@ -1,4 +1,7 @@
 // Question maker and difficulty engine. No page code in here, so it can be tested on its own.
+// The skills here go up to about 2nd grade. upper.js has the ones for 3rd to 5th grade.
+import {UPPER, UPPER_OPENS, NEEDS, upperQuestion} from './upper.js';
+export {sameAnswer, spoken} from './upper.js';
 export const SKILLS = {
   count:   {n:'Counting',          max:5, levels:['Count to 5','Count to 10','Count to 20','Missing numbers','Skip counting']},
   compare: {n:'Comparing',         max:5, levels:['Which has more','Numbers to 10','Numbers to 20','Numbers to 100','Numbers to 1,000']},
@@ -9,17 +12,24 @@ export const SKILLS = {
   shapes:  {n:'Shapes and parts',  max:4, levels:['Name the shape','Count the sides','Halves and fourths','Solid shapes']},
   time:    {n:'Telling time',      max:4, levels:["O'clock",'Half past','Quarter hours','Five minutes']},
   money:   {n:'Money',             max:4, levels:['Coin values','Counting one kind','Mixed coins','Making change']},
+  ...UPPER,
 };
 export const STARTS = {
   early: {count:1,compare:1,add:1,shapes:1},
   first: {count:4,compare:4,add:4,sub:3,place:2,story:2,shapes:2,time:1,money:1},
   second: {count:5,compare:4,add:7,sub:5,place:3,story:4,shapes:3,time:3,money:2},
-  third: {count:5,compare:5,add:9,sub:8,place:5,story:5,shapes:4,time:4,money:4}, // the hardest questions there are, so far
+  // From here on, .95 means an early skill is finished: it only comes back now and then.
+  third: {count:5.95,compare:5.95,add:9.4,sub:8.4,place:5.6,story:5.6,shapes:4.95,time:4.3,money:4.3,mul:1,big:1,area:1,frac:1,word:1},
+  fourth: {count:5.95,compare:5.95,add:9.95,sub:8.95,place:5.95,story:5.95,shapes:4.95,time:4.95,money:4.6,mul:5,div:4,big:4,frac:3,area:3,word:2},
+  fifth: {count:5.95,compare:5.95,add:9.95,sub:8.95,place:5.95,story:5.95,shapes:4.95,time:4.95,money:4.95,mul:8,div:6,big:7,frac:6,dec:2,area:5,word:4},
 };
+// The names of the starting points, for every menu that offers them.
+export const START_NAMES = {early: 'Counting', first: '1st grade', second: '2nd grade', third: '3rd grade', fourth: '4th grade', fifth: '5th grade'};
 // When a skill opens up for a child who started without it.
 const OPENS = {
   sub:   r => (r.add||0) >= 1.8, story: r => (r.add||0) >= 2, place: r => (r.count||0) >= 3.5 && (r.add||0) >= 2,
   time:  r => (r.count||0) >= 3.5, money: r => (r.count||0) >= 4,
+  ...UPPER_OPENS,
 };
 
 /* ---------- difficulty ---------- */
@@ -30,9 +40,14 @@ export function openRatings(saved, start) {
   for (const k in OPENS) if (!(k in r) && OPENS[k](r)) r[k] = 1;
   return r;
 }
-// Two-digit work waits until tens and ones are understood.
+/* An early skill is finished once its last level is solid and the harder skills have opened. One missed review brings it back. */
+export const finished = (skill, r) => !UPPER[skill] && !!r.mul && (r[skill] || 0) >= SKILLS[skill].max + .9;
+// The skills worth listing in a report. The harder ones stay out until the first of them opens.
+export const listed = r => Object.keys(SKILLS).filter(k => !UPPER[k] || Object.keys(UPPER).some(u => r[u]));
+// The highest a rating may go for now. Two-digit work waits until tens and ones are understood, and some harder levels wait for each other.
 export function cap(skill, r) {
-  const m = SKILLS[skill].max + .99;
+  const m = SKILLS[skill].max + .99, waits = (NEEDS[skill] || []).find(([, other, least]) => (r[other] || 0) < least);
+  if (UPPER[skill]) return waits ? waits[0] - .01 : m;
   if ((r.place || 0) >= 2.6) return m;
   return skill === 'add' ? 5.99 : skill === 'sub' ? 4.99 : skill === 'story' ? 4.99 : m;
 }
@@ -43,7 +58,7 @@ export function nextRating(rate, {right, ms, seen = 99, streak = 0, target = .8,
   if (right) {
     if (ms < 700) return rate;            // too fast to have read it
     if (streak >= 4) up *= 1.4;
-    return Math.min(max, +(rate + up).toFixed(3));
+    return Math.max(rate, Math.min(max, +(rate + up).toFixed(3))); // a right answer never lowers it
   }
   return Math.max(1, +(rate - down).toFixed(3));
 }
@@ -51,7 +66,8 @@ export function nextRating(rate, {right, ms, seen = 99, streak = 0, target = .8,
 export function pickSkill(focus, ratings, lastAt, rnd = Math.random) {
   const open = Object.keys(ratings);
   if (focus !== 'mix' && ratings[focus] && rnd() < .7) return focus;
-  const others = open.filter(k => k !== focus).sort((a, b) => (lastAt[a] || 0) - (lastAt[b] || 0));
+  const review = open.filter(k => finished(k, ratings)), going = open.filter(k => k !== focus && !review.includes(k)), old = review.length && (!going.length || rnd() < .12);
+  const others = (old ? review : going).sort((a, b) => (lastAt[a] || 0) - (lastAt[b] || 0));
   return others[Math.floor(rnd() * Math.min(3, others.length))] || open[0];
 }
 
@@ -121,7 +137,7 @@ export function makeQuestion(skill, rate, rnd = Math.random) {
   const near = (n, big) => { const s = new Set([n]), d = big ? [1, -1, 10, -10, 2, -2, 9, 11] : [1, -1, 2, -2, 3, -3, 4]; for (const x of shuf(d.slice(0, 4)).concat(d.slice(4))) { if (s.size === 4) break; if (n + x >= 0) s.add(n + x); } let k = 1; while (s.size < 4) s.add(n + 4 + k++); return [...s].sort((a, b) => a - b); };
   // num(): a number answer. Later in a level it becomes a type-it-in question.
   const num = (o, big) => ({type: frac >= .66 && lv > 1 ? 'pad' : 'pick', choices: near(o.answer, big), ...o});
-  const q = GEN[skill]({lv, R, one, shuf, num});
+  const q = UPPER[skill] ? upperQuestion(skill, lv, frac, R) : GEN[skill]({lv, R, one, shuf, num});
   q.choices = q.choices.map(String); q.answer = String(q.answer);
   return {skill, level: lv, showHint: frac < .34 && !!q.hint && !q.noEarly, ...q};
 }
