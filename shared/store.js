@@ -1,11 +1,47 @@
 /* Saves everything on this device first, so the apps work offline and before a database is set up.
    cloud.js then keeps these documents matched across the family's devices.
    Each document: {k: kind, d: data, u: time of last change, x: deleted?, n: still needs sending?} */
-const PRE = 'fam:doc:', mem = new Map(), subs = new Set();
-const ls = {get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem(k); } catch {} }};
+const PRE0 = 'fam:doc:', mem = new Map(), subs = new Set();
+const disk = {get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem(k); } catch {} }};
+
+/* ---------- demo families ----------
+   A demo is a made-up family on this device only. While one is running, every page reads and writes keys that
+   start with "demo:", and cloud.js never starts. The family's own data is not loaded, changed or sent.
+   Key Steps (its own repository) reads the same FLAG and uses the same "demo:" keys.
+   FLAG       {id, at, until, setup}: the demo that is running
+   FLAG.sets  saved setups: the choices made in the form, without what was done during a demo */
+const FLAG = 'hubdemo', SETS = 'hubdemo.sets', DEMO = 'demo:', DAY = 864e5;
+const parse = (k, or) => { try { return JSON.parse(disk.get(k)) ?? or; } catch { return or; } };
+const running = () => { const d = parse(FLAG, null); return d?.id && d.setup && d.until > Date.now() ? d : null; };
+function sweep() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(DEMO)) out.push(k); } } catch {} out.forEach(disk.del); }
+const mine = running(), was = mine?.id || '', moved = () => (running()?.id || '') !== was;
+if (!mine) { if (disk.get(FLAG)) disk.del(FLAG); sweep(); }   // a finished or day-old demo leaves nothing behind
+// Every open page of the hub and the games changes over together when a demo starts or ends.
+const follow = () => { if (moved()) { location.reload(); return true; } };
+if (globalThis.document) {
+  addEventListener('storage', e => { if (e.key === FLAG || e.key === null) follow(); }); addEventListener('pageshow', e => { if (e.persisted) follow(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) follow(); }); setInterval(follow, 3e4);
+  // Key Steps must have opened the same family as this file, or a demo could mix with a child's real piano progress.
+  const piano = globalThis.KeySteps;
+  if (piano && (piano.demo || '') !== was) { if (piano.demo === undefined) location.replace(new URL('../#piano', import.meta.url)); else location.reload(); throw Error('Key Steps is not showing the same family.'); }
+  if (mine && !document.getElementById('hero')) { const b = document.createElement('div'); b.textContent = 'Demo'; b.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;background:#6a3fb0;color:#fff;font:700 13px/1.5 sans-serif;padding:0 12px;border-radius:0 0 9px 9px'; document.body.append(b); }
+}
+const write = (id, r) => disk.set(DEMO + PRE0 + id, JSON.stringify(r));
+export const demo = {
+  on: !!mine, now: () => (mine && running()) || null,
+  start(setup, docs) { sweep(); const at = Date.now(); if (!docs.every(([id, r]) => write(id, r)) || !disk.set(FLAG, JSON.stringify({id: newId(), at, until: at + DAY, setup}))) { disk.del(FLAG); sweep(); throw Error('This browser has no room left to save a demo.'); } },
+  update(setup) { const d = running(); if (mine && d) disk.set(FLAG, JSON.stringify({...d, setup})); },
+  end() { disk.del(FLAG); sweep(); },
+  sets: () => { const l = parse(SETS, []); return Array.isArray(l) ? l : []; },
+  keep(setup) { const l = demo.sets(), i = l.findIndex(s => s.id === setup.id), s = {...setup, saved: Date.now()}; if (i < 0) l.unshift(s); else l[i] = s; return disk.set(SETS, JSON.stringify(l)); },
+  forget(id) { const l = demo.sets().filter(s => s.id !== id); l.length ? disk.set(SETS, JSON.stringify(l)) : disk.del(SETS); },
+};
+// A page left over from before a demo started or ended may not save into it. In a demo, every key gets the "demo:" start.
+const key = k => mine ? DEMO + k : k, ls = {get: k => disk.get(key(k)), set: (k, v) => !(mine && moved()) && disk.set(key(k), v), del: k => disk.del(key(k))};
+const PRE = key(PRE0);
 try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) try { mem.set(k.slice(PRE.length), JSON.parse(localStorage.getItem(k))); } catch {} } } catch {}
 const tell = why => subs.forEach(f => f(why));
-export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+export function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 export const device = ls.get('fam:device') || (() => { const d = newId(); ls.set('fam:device', d); return d; })();
 export const local = ls;
 
@@ -17,8 +53,8 @@ export const store = {
   kept(id) { const r = mem.get(id); return !!r && ls.get(PRE + id) === JSON.stringify(r); }, // false when this browser has run out of room
   on(f) { subs.add(f); return () => subs.delete(f); },
   // used by cloud.js
-  _put(id, r) { mem.set(id, r); ls.set(PRE + id, JSON.stringify(r)); },
-  _drop(id) { mem.delete(id); ls.del(PRE + id); },
+  _put(id, r) { mem.set(id, r); ls.set(PRE0 + id, JSON.stringify(r)); },
+  _drop(id) { mem.delete(id); ls.del(PRE0 + id); },
   _raw: mem, _tell: tell,
   wipe() { for (const id of [...mem.keys()]) this._drop(id); tell('wipe'); },
   // The parents' lock stays out of backups, both ways.
