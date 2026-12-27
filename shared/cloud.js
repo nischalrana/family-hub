@@ -50,6 +50,12 @@ const WHY = {'auth/email-already-in-use': 'That email already has a family profi
 async function account(call, ...a) { if (!auth) throw Error('No internet connection. Try again when you are online.'); try { await api[call](auth, ...a); } catch (e) { throw Error(WHY[e.code] || 'That did not work. Try again.'); } }
 // Each family has one email and password. They are typed once per device, or to replace a forgotten PIN.
 export const signIn = (email, password) => account('signInWithEmailAndPassword', email, password);
+/* Checks the family's password while guest play keeps syncing off. True only for the family this device belongs to. */
+export async function isOurs(email, password) {
+  let r; try { r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${firebaseConfig.apiKey}`, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({email, password, returnSecureToken: true})}); } catch { throw Error(WHY['auth/network-request-failed']); }
+  if (!r.ok) throw Error(r.status === 400 && !/TOO_MANY/.test(await r.text()) ? WHY['auth/invalid-credential'] : WHY['auth/too-many-requests']);
+  let ours = ''; try { ours = localStorage.getItem('fam:uid'); } catch {} if ((await r.json()).localId !== ours) throw Error('That is a different family profile.');
+}
 export const signUp = (email, password) => account('createUserWithEmailAndPassword', email, password);
 export const resetPassword = email => account('sendPasswordResetEmail', email);
 export async function signOut() { stop?.(); stop = null; await api.signOut(auth); store.wipe(); local.del('fam:uid'); }

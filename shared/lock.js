@@ -8,7 +8,13 @@ import {firebaseConfig} from './config.js';
 const ROUNDS = 150000, MOST = 15 * 6e4, NAME = {pin: 'PIN', pattern: 'pattern'};
 let ctx, step = 'pick', kind = 'pin', buf = [], first = '', msg = '', busy = false, last = '', drag = null;
 let proof = ''; // how a grown-up was checked: first (new lock), reset (family password) or change (old code)
-const rec = () => { const l = store.get('lock'); return NAME[l?.kind] && l.salt && l.hash ? l : null; };
+/* Guest play can have a second code, the visiting grown-up's PIN. by is the one being asked for: 'lock' or 'glock'. */
+const usual = () => demo.guest && store.get('glock') ? 'glock' : 'lock';
+let by = usual(), only = false; // only: nothing but the parents' own code will do
+const TRIES = () => by === 'glock' ? 'fam:tries.g' : 'fam:tries';
+export const parentsOnly = () => { reset(); by = 'lock'; only = true; };
+export const guests = () => by === 'glock';
+const rec = () => { const l = store.get(by); return NAME[l?.kind] && l.salt && l.hash ? l : null; };
 /* One unlock lasts for the session: across both tabs and the games, until the hub is closed, someone taps Lock now,
    or nothing is touched for 30 minutes. It is kept only in this browser tab. */
 const IDLE = 30 * 6e4, REAL = 'fam:open', OPEN = REAL + (demo.now()?.id || ''), mark = v => { try { v ? sessionStorage.setItem(OPEN, v) : sessionStorage.removeItem(OPEN); } catch {} };
@@ -22,16 +28,18 @@ export const has = () => !!rec();
 export const active = () => !!proof || !!buf.length; // someone is typing a code or choosing a new one
 export const setUp = c => { ctx = c; };
 export const prove = how => { proof = how; step = 'pick'; clear(); };
-export const reset = () => { proof = ''; step = 'pick'; clear(); };
+export const reset = () => { proof = ''; step = 'pick'; by = usual(); only = false; clear(); };
 const clear = (m = '') => { buf = []; first = ''; msg = m; };
 
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 export async function scramble(code, salt, n = ROUNDS) { const t = new TextEncoder(), key = await crypto.subtle.importKey('raw', t.encode(code), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: t.encode(salt), iterations: n}, key, 256)); }
+export const matches = async (code, l) => await scramble(code, l.salt, l.rounds) === l.hash;
+export async function make(kind, code) { const salt = hex(crypto.getRandomValues(new Uint8Array(16))); return {kind, salt, hash: await scramble(code, salt), rounds: ROUNDS}; }
 // 1111, 1234 and 4321 are the first things a child tries.
 export const weak = pin => { const d = [...pin].map(Number), s = d.slice(1).map((x, i) => x - d[i]); return s.every(x => x === s[0]) && Math.abs(s[0]) < 2; };
 // Five wrong tries start a wait, which doubles each time up to 15 minutes.
 export const pause = n => n < 5 ? 0 : Math.min(MOST, 3e4 * 2 ** (n - 5));
-const tries = () => { try { return {n: 0, until: 0, ...JSON.parse(local.get('fam:tries'))}; } catch { return {n: 0, until: 0}; } };
+const tries = () => { try { return {n: 0, until: 0, ...JSON.parse(local.get(TRIES()))}; } catch { return {n: 0, until: 0}; } };
 const waiting = () => { const s = Math.min(MOST, tries().until - Date.now()) / 1000; return s <= 0 ? '' : `Too many tries. Wait ${s > 90 ? Math.ceil(s / 60) + ' minutes' : Math.ceil(s) + ' seconds'}, then try again.`; };
 
 function mode(change) {
@@ -58,7 +66,7 @@ export function view(change = false) {
   if (m === 'pick') return `<div class="lock"><h2>PIN or pattern?</h2><p>The same one opens the Parents tab ${demo.on ? 'until you change it' : "on all your family's devices"}.</p><div class="kinds"><button class="btn" data-a="lockkind" data-k="pin">4-digit PIN</button><button class="btn" data-a="lockkind" data-k="pattern">Pattern</button></div><p class="none">A PIN is quicker on a Chromebook keyboard. A pattern suits phones and tablets.</p></div>`;
   if (m === 'done') return `<div class="lock"><h2>Saved</h2><p>Use the new ${NAME[kind]} ${demo.on ? 'to open the Parents tab' : 'on all your devices'}.</p></div>`;
   const k = m === 'open' || m === 'old' ? rec()?.kind || 'pin' : kind, stop = m === 'open' || m === 'old' ? waiting() : '';
-  return `<div class="lock"><h2>${HEAD[m](k)}</h2><p class="err" role="alert">${stop || msg}</p>${k === 'pin' ? pinPad() : patPad()}${k === 'pattern' && m === 'new' ? '<p class="none">Join at least 4 dots.</p>' : ''}${m === 'open' || m === 'old' ? `<button type="button" class="quiet" data-a="forgot">Forgot the ${NAME[k]}?</button>` : '<button type="button" class="quiet" data-a="lockkind" data-k="">Choose the other kind</button>'}</div>`;
+  return `<div class="lock"><h2>${m === 'open' && by === 'glock' ? "Enter the visiting grown-up's PIN" : HEAD[m](k)}</h2><p class="err" role="alert">${stop || msg}</p>${k === 'pin' ? pinPad() : patPad()}${k === 'pattern' && m === 'new' ? '<p class="none">Join at least 4 dots.</p>' : ''}${m === 'open' || m === 'old' ? `<button type="button" class="quiet" data-a="forgot">Forgot the ${NAME[k]}?</button>${m === 'open' && !only && usual() === 'glock' ? `<button type="button" class="quiet" data-a="lockwho">${by === 'glock' ? 'I am a parent here' : 'I am visiting'}</button>` : ''}` : '<button type="button" class="quiet" data-a="lockkind" data-k="">Choose the other kind</button>'}</div>`;
 }
 
 async function done() {
@@ -68,12 +76,12 @@ async function done() {
   busy = true;
   try {
     if (asked) {
-      if (!waiting()) { const t = tries(), l = rec(); local.set('fam:tries', JSON.stringify({n: t.n + 1, until: pause(t.n + 1) && Date.now() + pause(t.n + 1)}));
-        if (await scramble(code, l.salt, l.rounds) === l.hash) { local.del('fam:tries'); if (m === 'open') return ctx.unlock(); prove('change'); } else msg = `That ${NAME[k]} is not right. Try again.`; }
+      if (!waiting()) { const t = tries(), l = rec(); local.set(TRIES(), JSON.stringify({n: t.n + 1, until: pause(t.n + 1) && Date.now() + pause(t.n + 1)}));
+        if (await matches(code, l)) { local.del(TRIES()); if (m === 'open') return ctx.unlock(); prove('change'); } else msg = `That ${NAME[k]} is not right. Try again.`; }
     } else if (m === 'new') { if (k === 'pin' && weak(code)) msg = 'That one is too easy to guess. Choose another.'; else { first = code; step = 'again'; } }
     else if (m === 'again') {
       if (code !== first) { step = 'new'; clear(`The two ${NAME[k]}s did not match. Start again.`); }
-      else { const salt = hex(crypto.getRandomValues(new Uint8Array(16))), hash = await scramble(code, salt); store.set('lock', 'lock', {kind: k, salt, hash, rounds: ROUNDS}); local.del('fam:tries'); navigator.storage?.persist?.().catch(() => {}); clear();
+      else { store.set('lock', 'lock', await make(k, code)); local.del('fam:tries'); navigator.storage?.persist?.().catch(() => {}); clear();
         if (changing) { proof = 'change'; step = 'done'; openUp(); } else { reset(); return ctx.unlock(); } }
     }
   } finally { busy = false; }
@@ -87,6 +95,7 @@ function paint(x, y) { const el = document.querySelector('.pat'); if (!el) retur
 
 export const ACT = {
   key: d => press(d.k), patdone: () => done(), patclear: () => { buf = []; msg = ''; ctx.render(); },
+  lockwho: () => { clear(); by = by === 'glock' ? 'lock' : 'glock'; ctx.render(); },
   lockkind: d => { clear(); if (d.k) { kind = d.k; step = 'new'; } else step = 'pick'; ctx.render(); },
 };
 /* A pattern can be drawn in one go, or built by tapping dots (or pressing Enter on them) and then Done. */
