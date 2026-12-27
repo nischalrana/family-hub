@@ -15,7 +15,8 @@ const answers = {help: 'screens', family: 'Test', g: ['', 'Nana Jo'], open: '', 
   {...F.newKid(1), name: 'Zuzu', age: '6', acts: [['dance', '24'], ['soccer', '6']], theme: '', jobs: null, off: ['chess']}, {...F.newKid(2), age: '4', acts: [], theme: 'space', jobs: ['Make my bed', 'Not a chore'], off: ['nothing']}]};
 const s = F.finish(answers); ok('finished answers pass every menu', same(F.clean(s), s)); const at = Date.now();
 for (const [id, r] of F.family(s, at)) store._put(id, r);
-ok('players', same(kids().map(k => [k.name, k.start]), [['Zuzu', 'first'], ['Explorer 2', 'early']]), kids()); ok('grown-ups', same(settings().grownups, ['Grown-up', 'Nana Jo']));
+ok('players', same(kids().map(k => [k.name, k.start]), [['Zuzu', 'first'], ['Explorer 2', 'early']]), kids()); { const R = await import('../reading/logic.js'); ok('stories start at the grade', R.levelOf('kid1') === 2 && R.levelOf('kid2') === 1); }
+ok('grown-ups', same(settings().grownups, ['Grown-up', 'Nana Jo']));
 ok('page name', settings().title === 'Test Family Hub'); ok('every game has the limit', GAMES.every(g => settings()[g.limit] === 10));
 ok('theme follows the activity', L.setOf('kid1').theme === 'dance' && L.setOf('kid2').theme === 'space'); ok('chosen chores only', same(L.choresOf('kid2').map(c => c.text), ['Make my bed']));
 ok('bags on activity days', same(L.choresOf('kid1').find(c => c.text === 'Pack my dance bag').days, [2, 4])); ok('activities are in the week with no made-up time or driver', E.all().length === 2 && E.all().every(e => !e.time && !e.by));

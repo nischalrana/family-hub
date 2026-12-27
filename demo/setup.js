@@ -3,6 +3,7 @@
 import {ALL} from '../world/logic.js';
 import {store, kids, settings, today} from '../shared/store.js';
 import {GAMES} from '../shared/games.js';
+import {STORIES} from '../reading/stories.js';
 import * as L from '../chores/logic.js';
 import {STARTS} from '../math/skills.js';
 import {ACTIVITIES, CLASS, LIMITS, MOST, TARGETS, blank, clean, event as saveEvent, kidName, labelOf, newKid, titleOf, write} from '../family/family.js';
@@ -79,9 +80,12 @@ function progress(put, k, sample, now, at, r) {
   const garden = {}, dug = {}; ['1-1', '1-2', '1-3', '1-4', ...(long ? ['1-5', '1-6', '1-7', '2-1', '2-2', '4-1'] : [])].forEach((l, i) => { garden['lv.' + l] = i % 3 === 2 ? 2 : 3; });
   for (let i = 3; i <= span; i += 4) dug[L.plus(now, -i)] = {s: 420};
   put(`prog.mancala.${k.id}.sample`, 'prog', {kid: k.id, game: 'mancala', c: {plays: long ? 13 : 5}, best: garden, days: dug, skills: {}, badges: {}, cr: {}, map: {}, hats: {}});
+  // Stories read: in order from the child's first level, one each time.
+  const first = k.start === 'early' ? 1 : 2, shelf = STORIES.filter(x => x.lv >= first).slice(0, long ? 7 : 3), read = {}; shelf.forEach((x, i) => { read[L.plus(now, -2 - Math.floor(i * (span - 2) / shelf.length))] = {s: 200, t: 1, r: 1}; });
+  put(`prog.reading.${k.id}.sample`, 'prog', {kid: k.id, game: 'reading', c: {done: shelf.length, points: 10 * shelf.length, clean: shelf.length}, best: {}, days: read, skills: {lv: {r: shelf.length, t: shelf.length, best: first, rate: first + .7, at: at - 1e8}}, badges: {first: t0, ...(long ? {s5: at - 2e8} : {})}, cr: {}, map: Object.fromEntries(shelf.map(x => [x.id, 1])), hats: {}});
   const les = {}, last = Object.keys(piano).sort().pop() || now; PIANO.slice(0, long ? 8 : 4).forEach((l, i) => { les[l] = {stars: i % 3 === 2 ? 2 : 3, best: i % 3 === 2 ? 84 : 96, plays: 2, last}; });
   // Screen time: a little more than the playing itself, for maps and menus. Today's is only here, so it does not use up a daily limit.
-  const time = {[now]: {math: 540, world: 260}}; for (const [g, ds] of Object.entries({math: days, piano, chess, world: trips, checkers: frogs, mancala: dug})) for (const d in ds) (time[d] ||= {})[g] = Math.round(ds[d].s * 1.15);
+  const time = {[now]: {math: 540, world: 260}}; for (const [g, ds] of Object.entries({math: days, piano, chess, world: trips, checkers: frogs, mancala: dug, reading: read})) for (const d in ds) (time[d] ||= {})[g] = Math.round(ds[d].s * 1.15);
   put(`time.${k.id}.sample`, 'time', {kid: k.id, days: time});
   put(`prog.piano.${k.id}.sample`, 'prog', {kid: k.id, game: 'piano', c: {}, best: {stars: Object.values(les).reduce((a, x) => a + x.stars, 0), badges: 0}, les, days: piano, miss: {}, bdg: [], log: [], skills: {}, badges: {}, cr: {}, map: {}, hats: {}});
 }

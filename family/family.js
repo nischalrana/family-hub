@@ -131,7 +131,7 @@ export function finish(d) { const play = playFor(d.help);
     kids: d.kids.map((k, i) => { const theme = k.theme || themeFor(k, i); return {...k, start: +k.age < 6 ? 'early' : 'first', set: 'none', jobs: k.jobs || suggested(+k.age, d.help), theme, world: ['space', 'dino'].includes(theme) ? theme : 'peak'}; })}); }
 /* A blank-slate family: what they chose, with no made-up messages, to-dos, scores or times. Returns [document id, record] pairs. */
 export function family(s, at) { const out = [], put = (id, k, d) => out.push([id, d ? {k, d, u: at} : {k, d: {}, u: at, x: 1}]);
-  write(put, s, at, today(new Date(at))); for (const k of s.kids) { put('pref.' + k.id, 'pref', {theme: k.world});
+  write(put, s, at, today(new Date(at))); for (const k of s.kids) { put('pref.' + k.id, 'pref', {theme: k.world, reading: {lv: Math.min(6, Math.max(1, k.age - 4)), auto: true, at}}); // stories start at the child's grade, then follow their reading
     // Key Steps keeps its own players and adds one for each child who has a piano record, so an empty one puts their name there.
     if (!k.off.includes('piano')) put(`prog.piano.${k.id}.setup`, 'prog', {kid: k.id, game: 'piano', c: {}, best: {stars: 0, badges: 0}, les: {}, days: {}, miss: {}, bdg: [], log: [], skills: {}, badges: {}, cr: {}, map: {}, hats: {}}); }
   return out; }

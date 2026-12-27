@@ -69,7 +69,7 @@ function check() { if (at === 1 && !d.help) return 'Choose one to go on.'; if (a
 const NEXT = { // the first thing to try, for each goal
   evenings: ['plan', 'Add times to your week', 'Your activities are in the family week. Add when they start and who drives.'],
   chores: ['chores', 'Look over the chore chart', 'Change the words, order, points and rewards.'],
-  learning: ['players', 'Check the starting levels', 'Math starts from each child\'s grade, then follows their answers.'],
+  learning: ['players', 'Check the starting levels', 'Math and stories start near each child\'s grade, then adjust.'],
   screens: ['chores', 'Check when games open', 'Any time or after chores, for each child.'],
   together: ['plan', 'Fill in your week', 'Appointments, dates and who takes whom, with a page to print.'],
 };

@@ -11,6 +11,7 @@ export const GAMES = [
   {id: 'world', name: 'Country Quest', about: 'Guess the country', for: 'Countries on a world map', href: 'world/', limit: 'limitWorld', kind: 'maps'},
   {id: 'checkers', name: 'Frog Pond', about: 'Checkers and puzzles', for: 'Checkers, with short lessons', href: 'checkers/', limit: 'limitCheckers', kind: 'checkers'},
   {id: 'mancala', name: 'Mancala Garden', about: 'Count and plant seeds', for: 'Counting and planning ahead', href: 'mancala/', limit: 'limitMancala', kind: ''},
+  {id: 'reading', name: 'Story Trail', about: 'Read out loud together', for: 'Reading aloud, kindergarten to 5th grade', href: 'reading/', limit: 'limitReading', kind: 'reading'},
 ];
 export const fullName = g => g.name + (g.kind ? ` (${g.kind})` : '');
 export const limitsOf = n => Object.fromEntries(GAMES.map(g => [g.limit, n]));
