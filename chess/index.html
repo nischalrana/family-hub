@@ -18,6 +18,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="../shared/tohub.css">
 </head>
 <body>
 <style>
@@ -50,9 +51,10 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 a.chip{color:inherit;text-decoration:none;display:inline-flex;align-items:center}
 #who a.chip{background:#fff6e5;color:#2b1d14;border-color:#fff6e5}
 </style>
-<main id="who"><h1>Kingdom of 64</h1><p>Who is playing chess?</p><div class="pl" id="players"></div><a class="chip" href="../index.html">Family Hub</a></main>
+<main id="who"><a class="tohub corner" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a><h1>Kingdom of 64</h1><p>Who is playing chess?</p><div class="pl" id="players"></div></main>
 <main id="home" class="hide">
   <header class="hero"><div class="wrap">
+    <a class="tohub" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a>
     <h1>Kingdom of 64</h1>
     <p><span id="hello"></span> Learn chess with King Kip and friends. Collect stars, capture Grumble&rsquo;s pieces, and become a checkmate champ.</p>
     <div class="cast" id="cast"></div>
@@ -65,7 +67,6 @@ a.chip{color:inherit;text-decoration:none;display:inline-flex;align-items:center
       <button class="chip" id="tVoiceSet">Choose voice</button>
       <button class="chip" id="tMoves" aria-pressed="true">Show moves</button>
       <button class="chip" id="swap">Change player</button>
-      <a class="chip" href="../index.html">Family Hub</a>
     </div>
   </div>
 <style>
@@ -114,6 +115,7 @@ a.chip{color:inherit;text-decoration:none;display:inline-flex;align-items:center
 </style>
 <main id="play" class="hide">
   <div class="top">
+    <a class="tohub" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a>
     <button class="btn" id="back">&larr; Map</button>
     <h2 id="ltitle"></h2>
     <button class="btn" id="pVoice">Voice</button>
