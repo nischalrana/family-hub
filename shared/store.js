@@ -50,6 +50,7 @@ export const store = {
   all(kind) { const o = []; for (const [id, r] of mem) if (r.k === kind && !r.x) o.push({id, u: r.u, ...r.d}); return o; },
   set(id, k, d) { this._put(id, {k, d, u: Math.max(Date.now(), (mem.get(id)?.u || 0) + 1), n: 1}); tell('local'); },
   del(id) { const r = mem.get(id); if (r) { this._put(id, {k: r.k, d: {}, u: Math.max(Date.now(), r.u + 1), x: 1, n: 1}); tell('local'); } },
+  kept(id) { const r = mem.get(id); return !!r && ls.get(PRE0 + id) === JSON.stringify(r); }, // false when this browser has run out of room
   on(f) { subs.add(f); return () => subs.delete(f); },
   // used by cloud.js
   _put(id, r) { mem.set(id, r); ls.set(PRE0 + id, JSON.stringify(r)); },

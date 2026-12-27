@@ -3,6 +3,7 @@ import {CREATURES, HATS, STAGES, GROW, stageOf, creature, THEMES, scene} from '.
 import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, today} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
+import {games} from '../chores/logic.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), over = $('#over'), G = 'math';
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -74,8 +75,11 @@ function stopSheet(i) { const th = pf().theme, [n, c, story] = STOPS[th][i], p =
 
 /* ---------- battle ---------- */
 function limitHit(ids) { const lim = settings().limit; if (!lim) return false; return ids.some(id => ((P(id).days[today()]?.s || 0) / 60) >= lim + extra); }
+// Some children's games wait for their chores. A grown-up can open them from here too.
+const waiting = ids => !extra && ids.map(games).find(g => !g.open);
+function choresFirst(g) { const t = g.hide ? 'Games are closed today.' : 'Chores first, then games.'; sheet(`<h2>${t}</h2><div class="big">${creature('rabi', 1)}</div><p>${g.left ? `${g.left} to go. ` : ''}Your friends will wait for you.</p><div class="row">${btn('home', 'OK')}${btn('more', 'Grown-up: open for now', 'alt')}</div>`); say(t); }
 function rest() { sheet(`<h2>Time for a break</h2><div class="big">${creature('rabi', 1)}</div><p>Great playing today! Your friends are resting too. They will be here next time.</p><div class="row">${btn('home', 'All done')}${btn('more', 'Grown-up: 10 more minutes', 'alt')}</div>`); say('Great playing today! Time for a break.'); }
-function fight(o) { const ids = o.ids || [kid]; if (limitHit(ids)) return rest();
+function fight(o) { const ids = o.ids || [kid]; const g = waiting(ids); if (g) return choresFirst(g); if (limitHit(ids)) return rest();
   const hp = o.ids ? 10 : (K().start === 'early' ? 5 : 7) + (o.guard ? 2 : 0);
   B = {ids, turn: 0, foe: o.foe, foeStage: o.guard || o.ids ? 1 : 0, hp, max: hp, hearts: 5, focus: o.focus, stop: o.stop, guard: o.guard, th: pf(ids[0]).theme, streak: {}, redo: [], n: 0, coins: 0, xp: 0, ups: [], before: Object.fromEntries(ids.map(id => [id, P(id)])), asked: new Set()};
   kid = ids[0]; view = 'battle'; shut(); render(); lastBeat = Date.now(); ask(); }
