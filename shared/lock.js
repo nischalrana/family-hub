@@ -17,7 +17,7 @@ if (demo.on) try { sessionStorage.removeItem(REAL); } catch {}
 export const isOpen = () => { if (demo.on && !has()) return true; let t = 0; try { t = +sessionStorage.getItem(OPEN); } catch {} return !!t && Math.abs(Date.now() - t) < IDLE; };
 export const openUp = () => mark(Date.now());
 export const shut = () => mark(0);
-for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { if (isOpen()) openUp(); }, {capture: true, passive: true});
+for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { if (has() && isOpen()) openUp(); }, {capture: true, passive: true});
 export const has = () => !!rec();
 export const active = () => !!proof || !!buf.length; // someone is typing a code or choosing a new one
 export const setUp = c => { ctx = c; };

@@ -10,3 +10,4 @@
 svg.cover{object-fit:cover}
 @media(max-width:620px){#demobar p span{display:none}#demobar .wrap{padding-block:4px}#demobar button{padding-inline:11px;font-size:15px}.dmform fieldset{padding-inline:12px}.dmgo{gap:7px}.dmgo .btn{padding-inline:11px;font-size:16px}.dmw{display:none}}
 @media print{#demobar{display:none}}
+body:has(#demobar:not([hidden])){height:auto;min-height:100%}
