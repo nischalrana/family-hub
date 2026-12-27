@@ -95,6 +95,7 @@ const PETS = {dino: ['trixi', 'necko', 'bonk', 'skye'], space: ['blip', 'gizmo',
 const PIANO = ['black', 'c', 'de', 'fg', 'mc', 'r5', 'walk', 'skip'];
 const luck = seed => { let n = 7; for (const c of seed) n = (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0; return () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 2 ** 32; }; };
 const actDays = v => [...String(v)].map(Number);
+const CLASS = d => /^[06]/.test(d) ? '10:30' : '17:30'; // weekends in the morning, school days after work
 const next = (day, days) => { for (let i = 0; i < 8; i++) if (days.includes(L.dow(L.plus(day, i)))) return L.plus(day, i); return day; };
 
 /* Returns [document id, record] pairs. The same setup and start time always give the same family, so changing one
@@ -105,7 +106,11 @@ export function build(s, at) {
   put('settings', 'settings', {title: titleOf(s), cal: '', links: [], grownups: s.g.filter(Boolean), limit: +s.limit, limitChess: +s.limit, limitPiano: +s.limit, target: +s.target, cover: s.cover, color: s.color, icon: s.icon});
   if (s.lock === 'pin') put('lock', 'lock', PIN);
   for (const id of ['kid1', 'kid2']) if (!s.kids.some(k => k.id === id)) out.set('kid.' + id, {k: 'kid', d: {}, u: at, x: 1}); // the hub's two placeholder players
+  // Activities also go in the family week, with a couple of ordinary appointments around them.
+  const by = s.g.filter(Boolean), event = (id, d) => put('event.' + id, 'event', {text: '', kind: 'appt', date: now, to: '', time: '', end: '', repeat: '', days: [], until: '', skip: {}, kids: [], folks: [], by: '', where: '', note: '', secret: false, at, ...d});
+  event('dentist', {text: `Dentist for ${names[0]}`, date: next(L.plus(now, 2), [1, 3]), time: '15:30', end: '16:15', kids: [s.kids[0].id], by: by[0]}); event('school', {text: 'School open house', kind: 'date', date: next(L.plus(now, 4), [4]), time: '18:30', end: '19:30'});
   s.kids.forEach((k, i) => {
+    k.acts.forEach(([a, d], n) => { if (a) event(`${k.id}-${n}`, {text: ACTIVITIES[a][0], kind: 'activity', date: begin, repeat: 'week', days: actDays(d), time: CLASS(d), end: CLASS(d).replace(/^\d+/, h => +h + 1), kids: [k.id], by: by[(i + n) % by.length]}); });
     put('kid.' + k.id, 'kid', {name: names[i], start: k.start, ord: i + 1});
     put('chset.' + k.id, 'chset', {theme: k.theme, label: labelOf(s, i), goal: +k.goal, rewards: [...new Set([k.reward, ...L.REWARDS])], ...(k.sheet ? {sheet: k.sheet} : {})});
     const jobs = [...SETS[k.set][1](), ...k.acts.filter(a => a[0]).map(([a, d]) => { const [, , icon, text, how] = ACTIVITIES[a]; return own(icon, text, how, 'pm', actDays(d), 1); })];
@@ -131,7 +136,7 @@ export function build(s, at) {
   busy.slice(0, 3).forEach((x, i) => { todo(`Drive ${x.kid} to ${x.name.toLowerCase()}`, i % 2 ? b : a, next(now, x.days), 'Activity'); if (i < 2) todo(x.todo, i % 2 ? a : b, L.plus(now, 3 + i), 'Activity'); });
   const GOAL = {evenings: ['Plan three quick dinners', 'Errand'], chores: ['Print the fridge sheet for next week', 'Chore'], learning: ['Look at the progress report together', 'School'], screens: ['Pick a board game for Friday', 'Activity'], together: ['Compare calendars for next week', 'Errand']}[s.help];
   todo(GOAL[0], a, next(now, [0]), GOAL[1]); todo('Return library books', b, L.plus(now, 1), 'Errand'); todo('Sign the school form', a, now, 'School', true);
-  if (first) msg('msg', `${first.name} is at 5:30 on ${L.label(next(now, first.days), {weekday: 'long'})}. Bag by the door, please!`, a, 95);
+  if (first) msg('msg', `${first.name} is at ${CLASS(first.days[0]) === '17:30' ? '5:30' : '10:30'} on ${L.label(next(now, first.days), {weekday: 'long'})}. Bag by the door, please!`, a, 95);
   msg('msg', s.sample === 'new' ? 'Welcome to our family hub!' : 'I ticked my chores before breakfast!', s.sample === 'new' ? a : one, 40); msg('msg', `So proud of you, ${one}.`, b, 25);
   msg('pmsg', {evenings: 'I can do pickup tonight if you start dinner.', chores: 'Mornings are going better with the chart.', learning: 'Ten minutes of math before dinner worked well.', screens: 'Let\'s keep tablets off until the sheet is done.', together: 'Can we go over the week on Sunday night?'}[s.help], b, 60);
   return [...out];
@@ -164,7 +169,7 @@ export function capture(setup, at) {
   s.kids = s.kids.filter(k => now.some(x => x.id === k.id)); for (const k of now) if (!s.kids.some(x => x.id === k.id) && s.kids.length < MOST) s.kids.push(newKid(1, {id: k.id, name: k.name, start: k.start, set: 'none', label: 'plain'}));
   if (!s.kids.length) s.kids = setup.kids;
   s.kids.forEach((k, i) => { const x = now.find(x => x.id === k.id); if (!x) return; if (x.name !== kidName(s, i)) k.name = x.name; k.start = x.start; const c = store.get('chset.' + k.id); if (!c) return; k.theme = c.theme; k.goal = String(c.goal); k.sheet = c.sheet || ''; if ((c.label || '') !== labelOf(s, i)) k.label = c.label || 'plain'; });
-  s.extra = {}; const base = new Map(build(s, at)), KINDS = ['chore', 'chset', 'settings', 'img'];
+  s.extra = {}; const base = new Map(build(s, at)), KINDS = ['chore', 'chset', 'settings', 'img', 'event'];
   for (const [id, r] of store._raw) { if (!KINDS.includes(r.k)) continue; const b = base.get(id); if (r.x) continue; if (!b) { s.extra[id] = {k: r.k, d: r.d}; continue; }
     const d = Object.fromEntries(Object.entries(r.d).filter(([f, v]) => !same(v, b.d[f]))); if (Object.keys(d).length) s.extra[id] = {d}; }
   for (const [id, r] of base) if (KINDS.includes(r.k) && !store.get(id)) s.extra[id] = 0; // deleted on another screen

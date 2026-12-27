@@ -33,6 +33,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 - **When the email and password are needed:** once on each device, to replace a forgotten PIN or pattern, and again if you sign out, clear the browser's data or change the password. On an iPhone or iPad, add the hub to the Home Screen first and sign in there, because Safari can clear sites you have not opened for a week.
 - **Fridge sheets:** *Parents > Fridge sheets* prints a daily or weekly chore sheet for each child. Print on Letter paper at 100% scale and cut along the dashed lines to fit an 8 x 10 inch frame. Copy the ticks back under *Parents > Enter ticks*, for this week or last week.
 - **Demo families:** *Parents > Demo families* shows the hub to friends with a made-up family. Fill in the form and choose *Start demo*. Use *Customize*, *Reset* and *End demo* in the bar at the top. Your own family's data is not opened, changed or synced while a demo runs. A demo lives only in that browser and erases itself after 24 hours, the next time the hub opens. Saved setups keep the names and choices, not what was done, and stay in that browser until you delete them. *Get a link* opens the same form on another device with no sign-in and no names in the link.
+- **Family week:** *Parents > Family week* holds appointments, important dates and activities, and prints a full Letter page for parents. These are private family data and are not read from your linked calendar.
 - **Lost device:** change the family password in Firebase, then sign in again on the devices you still have.
 - **Backups:** the free plan has no automatic backups. Use *Parents > Links, sync and backup* now and then.
 - **More families:** each email account has its own separate data. To let other families join this copy, set `openSignups` to `true` in `shared/config.js` and turn on *Enable create (sign-up)* in Firebase. Their data would then sit in your Firebase project, so leave both off until you are ready to look after it.
@@ -49,6 +50,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `chores/logic.js`, `themes.js`, `chores.js` | Chore rules and common chores, the chart themes, and the screens |
 | `chores/sheets.js`, `sheets.css` | The printed fridge sheets, and entering ticks from paper |
 | `demo/setup.js`, `demo.js` | Demo families: the menus and the made-up data, and the form |
+| `plan/events.js`, `plan.js`, `plan.css` | Appointments, dates and activities, and the parents' printed week |
 | `hub.js` | Dashboard, reports and settings |
 | `shared/store.js` | Saving on the device, and adding up progress from all devices |
 | `shared/unlock.js`, `lock.css` | Asking for the PIN or pattern inside a game, and its look |
@@ -56,6 +58,6 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `shared/lock.js` | The PIN and pattern lock |
 | `shared/firebase-bundle.js` | Firebase 13.5.1, bundled so the app works offline |
 
-Check the questions after changing `skills.js`: `node test/engine.mjs`. Check the chess levels after changing them: `node test/chess.cjs`. Check the chore rules: `node test/chores.mjs`. Check demo families: `node test/demo.mjs`
+Check the questions after changing `skills.js`: `node test/engine.mjs`. Check the chess levels after changing them: `node test/chess.cjs`. Check the chore rules: `node test/chores.mjs`. Check events and repeats: `node test/events.mjs`. Check demo families: `node test/demo.mjs`
 
 When you change any file, raise the number in `familyhub-v1` in `sw.js`.
