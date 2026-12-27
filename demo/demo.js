@@ -2,6 +2,7 @@
    The made-up family itself comes from setup.js, and shared/store.js keeps it apart from the real one. */
 import {demo, newId, today} from '../shared/store.js';
 import * as S from './setup.js';
+import {GAMES} from '../shared/games.js';
 import {REWARDS, GOALS, label} from '../chores/logic.js';
 
 let H, form = null, live = false, note = ''; // form: the setup being filled in; live: it belongs to the demo now running
@@ -13,7 +14,7 @@ const current = () => { const d = demo.now(); return d && S.capture(d.setup, d.a
 
 /* ---------- the bar ---------- */
 let drawn = '';
-export function bar() { const el = $('#demobar'); if (!el) return; const d = demo.now(), h = d ? `<div class="wrap"><p><b>Demo</b> <span>A made-up family, on this device only</span></p><div><button data-a="dmedit">Customize</button><button data-a="dmask" data-k="reset">Reset</button><button data-a="dmask" data-k="end">End demo</button></div></div>` : '';
+export function bar(trial) { const el = $('#demobar'); if (!el) return; const d = demo.now(), h = trial || (d ? `<div class="wrap"><p><b>Demo</b> <span>A made-up family, on this device only</span></p><div><button data-a="dmedit">Customize</button><button data-a="dmask" data-k="reset">Reset</button><button data-a="dmask" data-k="end">End demo</button></div></div>` : '');
   if (h !== drawn) { drawn = h; el.innerHTML = h; el.hidden = !h; } }
 
 /* ---------- the list of setups ---------- */
@@ -80,7 +81,7 @@ export const CHG = {
     if (keys[0] === 'count') { const n = +v; while (form.kids.length < n) { const i = [1, 2, 3, 4, 5, 6].find(i => !form.kids.some(k => k.id === 'kid' + i)); form.kids.push(S.newKid(i, {theme: ['race', 'dino', 'space', 'ocean', 'train', 'build'][form.kids.length % 6]})); } form.kids.length = n; return H.soon(); }
     let o = form; for (const k of keys.slice(0, -1)) o = o[k]; o[keys.at(-1)] = v;
     // A choice made here replaces an earlier change to the same thing on another screen.
-    const x = form.extra, kid = keys[0] === 'kids' && form.kids[keys[1]]; if (keys[0] === 'cover') delete x['img.banner']; if (keys[0] === 'icon') delete x['img.icon']; if (keys[0] === 'limit' && x.settings?.d) for (const l of ['limit', 'limitChess', 'limitPiano', 'limitWorld', 'limitCheckers', 'limitMancala']) delete x.settings.d[l];
+    const x = form.extra, kid = keys[0] === 'kids' && form.kids[keys[1]]; if (keys[0] === 'cover') delete x['img.banner']; if (keys[0] === 'icon') delete x['img.icon']; if (keys[0] === 'limit' && x.settings?.d) for (const g of GAMES) delete x.settings.d[g.limit];
     if (kid && keys[2] === 'reward' && x['chset.' + kid.id]?.d) delete x['chset.' + kid.id].d.rewards; if (kid && keys[2] === 'theme') delete x['img.chore-' + kid.id];
     if (kid && keys[2] === 'age') kid.start = +v < 6 ? 'early' : 'first';
     H.soon(); },
