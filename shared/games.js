@@ -15,3 +15,6 @@ export const GAMES = [
 ];
 export const fullName = g => g.name + (g.kind ? ` (${g.kind})` : '');
 export const limitsOf = n => Object.fromEntries(GAMES.map(g => [g.limit, n]));
+/* The button inside each game that goes back to the games on the Kids tab. shared/tohub.css draws it. */
+export const HOUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg>';
+export const toGames = (c = '', say = 'Games') => `<a class="tohub ${c}" href="../#games">${HOUSE}<span>${say}</span></a>`;

@@ -6,6 +6,7 @@ import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, tod
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
 import {track} from '../shared/screen.js';
+import {toGames} from '../shared/games.js';
 import {games} from '../chores/logic.js';
 import {creature, stageOf} from '../math/art.js';
 
@@ -55,7 +56,7 @@ new ResizeObserver(() => { if (view) { moveTo(Q && near ? close(Q.id) : world(),
 
 /* ---------- a question ---------- */
 const SPK = '<svg viewBox="0 0 24 24" width="28" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="#fff"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>';
-function top() { $('#top').innerHTML = kid ? `<button class="mini" data-a="who">Back</button><b>${esc(K().name)}</b><span>${found(P().skills)} of ${ALL.length}<i> found</i></span><button class="mini" data-a="read" aria-pressed="${!!pf().read}">${pf().read ? 'Reading on' : 'Reading off'}</button>` : ''; }
+function top() { $('#top').innerHTML = kid ? `${toGames()}<button class="mini" data-a="who">Back</button><b>${esc(K().name)}</b><span>${found(P().skills)} of ${ALL.length}<i> found</i></span><button class="mini" data-a="read" aria-pressed="${!!pf().read}">${pf().read ? 'Reading on' : 'Reading off'}</button>` : ''; }
 function panel() { const q = Q, line = q.done === 'tell' ? `<p>This is <b>${esc(COUNTRIES[q.id].name)}</b>. It is in ${partText(COUNTRIES[q.id].part)}. You will see it again soon.</p>` : q.done ? `<h1>Yes! ${esc(COUNTRIES[q.id].name)}!</h1>` : q.no ? `<p>Not quite. ${esc(q.clue.text)} Try again!</p>` : '<h1>Which country is this?</h1>';
   $('#ask').innerHTML = `<div class="say"><button class="spk" data-a="again" aria-label="Read it to me">${SPK}</button>${line}</div>` + (q.done === 'tell' ? '<div class="next"><button class="btn" data-a="next">Next country</button></div>' : `<div class="picks n${q.picks.length}">${q.picks.map(id => { const n = COUNTRIES[id].name, no = q.no === id; return `<div class="pick ${no ? 'no' : q.done ? (id === q.id ? 'yes' : 'dim') : ''}" data-id="${id}"><button class="go" data-a="pick" data-id="${id}" ${no || q.done ? 'disabled' : ''}>${esc(n)}</button><button class="hear" data-a="hear" data-id="${id}" aria-label="Hear ${esc(n)}">${SPK}</button></div>`; }).join('')}</div>`);
   fitNames(); }
@@ -89,7 +90,7 @@ const friend = k => { const f = prefs(k.id), b = f['b_' + f.theme], c = progress
 const sheet = h => { over.innerHTML = `<div class="card" role="dialog" aria-modal="true">${h}</div>`; over.hidden = false; $('#app').inert = true; };
 const shut = () => { over.hidden = true; over.innerHTML = ''; $('#app').inert = false; };
 const clear = () => { hush(); Q = null; labels = []; land.querySelector('.was')?.classList.remove('was'); paint(); $('#ask').innerHTML = ''; zoom.hidden = true; near = false; if (view) moveTo(world(), 0); };
-function who() { clear(); kid = null; top(); sheet(`<h1>Country Quest</h1><p>Who is exploring today?</p><div class="kids">${kids().map(k => `<button data-a="kid" data-k="${esc(k.id)}">${friend(k)}${esc(k.name)}<small>Countries found: ${found(P(k.id).skills)}</small></button>`).join('')}</div><a class="btn alt" href="../index.html">Family Hub</a>`); }
+function who() { clear(); kid = null; top(); sheet(`${toGames('corner')}<h1>Country Quest</h1><p>Who is exploring today?</p><div class="kids">${kids().map(k => `<button data-a="kid" data-k="${esc(k.id)}">${friend(k)}${esc(k.name)}<small>Countries found: ${found(P(k.id).skills)}</small></button>`).join('')}</div>`); }
 function stop(title, text, more) { clear(); sheet(`<h2>${title}</h2>${creature('rabi', 1, {label: false})}<p>${text}</p><div class="row"><button class="btn" data-a="who">OK</button><button class="btn alt" data-a="more">${more}</button></div>`); speak(title); }
 const ACT = {
   kid: d => { kid = d.k; recent = []; redo = []; asked = streak = 0; shut(); ask(); }, who, next: () => ask(), pick: d => answer(d.id), again: () => voiceQ(true), hear: d => say([[COUNTRIES[d.id].say, d.id]], true),

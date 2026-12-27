@@ -69,7 +69,7 @@ export const store = {
   // The parents' lock stays out of backups, both ways. gone: children who were removed, so the placeholder players stay away too.
   exportAll() { return {app: 'family-hub', v: 1, saved: new Date().toISOString(), gone: [...mem].filter(([, r]) => r.x && r.k === 'kid').map(([id]) => id), docs: [...mem].filter(([, r]) => !r.x && r.k !== 'lock').map(([id, r]) => ({id, k: r.k, d: r.d, u: r.u}))}; },
   readBackup(j) { // the usable documents in a backup file
-    if (j?.app !== 'family-hub' || !Array.isArray(j.docs)) throw Error('This is not a Family Hub backup.');
+    if (j?.app !== 'family-hub' || !Array.isArray(j.docs)) throw Error('This is not a FridgeFort backup.');
     return j.docs.filter(r => r && typeof r.id === 'string' && typeof r.k === 'string' && r.k !== 'lock' && r.d && typeof r.d === 'object' && Number.isFinite(r.u));
   },
   importAll(j) { // adds what is missing or newer; never removes anything
