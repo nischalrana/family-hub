@@ -1,7 +1,7 @@
 /* The parents' lock: one 4-digit PIN or one pattern for the whole family, matched on every signed-in device.
    It keeps children out of the Parents tab. The family's email and password are what protect the data online.
    Only a scrambled form of the code is saved, and it is left out of backups. */
-import {store, local} from './store.js';
+import {store, local, demo} from './store.js';
 import {cloud} from './cloud.js';
 import {firebaseConfig} from './config.js';
 
@@ -11,11 +11,13 @@ let proof = ''; // how a grown-up was checked: first (new lock), reset (family p
 const rec = () => { const l = store.get('lock'); return NAME[l?.kind] && l.salt && l.hash ? l : null; };
 /* One unlock lasts for the session: across both tabs and the games, until the hub is closed, someone taps Lock now,
    or nothing is touched for 30 minutes. It is kept only in this browser tab. */
-const IDLE = 30 * 6e4, OPEN = 'fam:open', mark = v => { try { v ? sessionStorage.setItem(OPEN, v) : sessionStorage.removeItem(OPEN); } catch {} };
-export const isOpen = () => { let t = 0; try { t = +sessionStorage.getItem(OPEN); } catch {} return !!t && Math.abs(Date.now() - t) < IDLE; };
+const IDLE = 30 * 6e4, REAL = 'fam:open', OPEN = REAL + (demo.now()?.id || ''), mark = v => { try { v ? sessionStorage.setItem(OPEN, v) : sessionStorage.removeItem(OPEN); } catch {} };
+// A demo keeps its own unlock and closes the real one, so ending a demo always comes back to a locked Parents tab.
+if (demo.on) try { sessionStorage.removeItem(REAL); } catch {}
+export const isOpen = () => { if (demo.on && !has()) return true; let t = 0; try { t = +sessionStorage.getItem(OPEN); } catch {} return !!t && Math.abs(Date.now() - t) < IDLE; };
 export const openUp = () => mark(Date.now());
 export const shut = () => mark(0);
-for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { if (isOpen()) openUp(); }, {capture: true, passive: true});
+for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { if (has() && isOpen()) openUp(); }, {capture: true, passive: true});
 export const has = () => !!rec();
 export const active = () => !!proof || !!buf.length; // someone is typing a code or choosing a new one
 export const setUp = c => { ctx = c; };
@@ -36,7 +38,7 @@ function mode(change) {
   if (change) return proof === 'change' ? step : 'old';
   if (has()) return proof === 'reset' ? step : 'open';
   if (firebaseConfig && cloud.state === 'signed-out') return 'welcome';
-  if (firebaseConfig && !cloud.synced) return 'wait'; // never make a second lock before seeing the family's own
+  if (firebaseConfig && !demo.on && !cloud.synced) return 'wait'; // never make a second lock before seeing the family's own
   return proof ? step : 'ask';
 }
 let changing = false;

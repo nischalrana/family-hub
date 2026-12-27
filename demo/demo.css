@@ -1,0 +1,13 @@
+#demobar{position:sticky;top:0;z-index:5;background:#43306e;color:#fff}
+#demobar .wrap{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;min-height:52px;flex-wrap:wrap}#demobar .wrap>div{display:flex;flex-wrap:wrap;gap:6px}
+#demobar b{font:800 19px/1 "Baloo 2",sans-serif;margin-right:8px}#demobar button{border:0;border-radius:9px;min-height:44px;padding:4px 14px;background:#6a55a0;color:#fff;font-weight:600;font-size:16px}#demobar button:hover{background:#7a66b0}#demobar button:focus-visible{outline-color:#fff;outline-offset:-4px}
+.dmlist{max-width:760px}.dmlist h3{margin-top:12px}.dmlist li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 0;border-bottom:1px solid var(--line)}.dmlist li>div:first-child{flex:1 1 200px;overflow-wrap:anywhere}.dmlist small{display:block;color:var(--soft);font-size:15px}
+.dmform{display:grid;gap:20px;max-width:860px;padding-block:22px 40px}.dmform fieldset{border:1px solid var(--line);border-radius:14px;padding:6px 18px 20px;margin:0}.dmform legend{font:800 22px/1.2 "Baloo 2",sans-serif;padding:0 6px;margin-left:-6px;overflow-wrap:anywhere}
+.dmform h4{font:800 17px/1.2 "Baloo 2",sans-serif;color:var(--soft);margin:18px 0 6px}.dmform label{font-weight:700;display:grid;gap:4px;align-content:start}.dmform select,.dmform input{font-weight:400;text-overflow:ellipsis}
+.dmgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px 18px}.dmact{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-bottom:10px}
+.dmgo .btn{display:inline-flex;align-items:center;white-space:pre}.dmgo{position:sticky;bottom:0;background:#fff;padding-block:12px;border-top:1px solid var(--line)}
+#dmqr svg{display:block;width:min(260px,100%);height:auto;margin:auto}
+svg.cover{object-fit:cover}
+@media(max-width:620px){#demobar p span{display:none}#demobar .wrap{padding-block:4px}#demobar button{padding-inline:11px;font-size:15px}.dmform fieldset{padding-inline:12px}.dmgo{gap:7px}.dmgo .btn{padding-inline:11px;font-size:16px}.dmw{display:none}}
+@media print{#demobar{display:none}}
+body:has(#demobar:not([hidden])){height:auto;min-height:100%}
