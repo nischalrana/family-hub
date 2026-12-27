@@ -11,7 +11,15 @@ const S = await import('../shared/store.js'), F = await import('../family/family
 ok('the trial is on', demo.trial()?.to === 'a@example.com' && demo.word === 'trial'); ok('the real family is not loaded', !kids().some(k => k.name === 'Real child'));
 const age = Object.fromEntries(Object.values(L.COMMON).flat().map(c => [c[1], c[2]]));
 for (const a of Object.keys(F.GRADES)) for (const h of Object.keys(F.HELP)) { const l = F.suggested(+a, h); ok(`suggestions suit age ${a}, ${h}`, l.length === 3 && l.every(t => age[t] <= a), l); if (h === 'screens') ok('games really wait at age ' + a, F.waits({jobs: l})); }
-const answers = {help: 'screens', family: 'Test', g: ['', 'Nana Jo'], open: '', limit: '', kids: [
+// Every mix of goals at every grade
+const ALLGOALS = Object.keys(F.HELP); for (let m = 1; m < 2 ** ALLGOALS.length; m++) { const g = ALLGOALS.filter((_, i) => m >> i & 1); for (const a of Object.keys(F.GRADES)) { const l = F.suggested(+a, g); if (l.length !== 3 || new Set(l).size !== 3 || !l.every(t => age[t] <= a) || (g.includes('screens') && !F.waits({jobs: l}))) ok(`goals ${g} at age ${a}`, false, l); } }
+ok('several goals share the list', same(F.suggested(8, ['evenings', 'learning', 'chores']), ['Pack my school bag', 'Make my bed', 'Set the table']), F.suggested(8, ['evenings', 'learning', 'chores'])); ok('one goal saved by an older version still works', same(F.clean({help: 'learning'}).help, ['learning']) && same(F.clean({help: 'constructor'}).help, ['evenings']));
+{ const {STARTS, SKILLS, openRatings, makeQuestion, cap} = await import('../math/skills.js'), starts = Object.keys(F.GRADES).map(a => F.startFor(a)); ok('math starts near the grade', same(starts, ['early', 'early', 'first', 'second', 'third', 'third', 'third']) && Object.keys(F.MATH).every(k => STARTS[k]));
+  for (const k in STARTS) { const r = openRatings({}, k); for (const x in r) ok(`${k} ${x} can be asked`, r[x] <= SKILLS[x].max && r[x] <= cap(x, r) && !!makeQuestion(x, r[x])); }
+  const sum = k => Object.values(STARTS[k]).reduce((a, b) => a + b, 0); ok('each start is harder than the last', sum('early') < sum('first') && sum('first') < sum('second') && sum('second') < sum('third')); }
+const top = v => F.titleOf(F.clean(F.topOf(v))); for (const [v, t] of [['', 'Family Hub'], ['Smith', 'The Smith Family Hub'], ['the Smiths', 'The Smiths Family Hub'], ['The Smith Family Hub', 'The Smith Family Hub'], ['Team Jones', 'Team Jones'], ['  ', 'Family Hub']]) ok('page name from "' + v + '"', top(v) === t, top(v));
+{ const {THEMES, scene} = await import('../chores/themes.js'); for (const [id, t] of Object.entries(THEMES)) ok('theme ' + id, t.n && t.main && t.soft && t.sky.length === 2 && [scene(id), t.move, t.goal].every(x => /^<svg[^]*<\/svg>$/.test(x) && !/undefined|NaN/.test(x))); }
+const answers = {help: ['screens', 'chores'], family: 'Test', g: ['', 'Nana Jo'], open: '', limit: '', kids: [
   {...F.newKid(1), name: 'Zuzu', age: '6', acts: [['dance', '24'], ['soccer', '6']], theme: '', jobs: null, off: ['chess']}, {...F.newKid(2), age: '4', acts: [], theme: 'space', jobs: ['Make my bed', 'Not a chore'], off: ['nothing']}]};
 const s = F.finish(answers); ok('finished answers pass every menu', same(F.clean(s), s)); const at = Date.now();
 for (const [id, r] of F.family(s, at)) store._put(id, r);
@@ -20,7 +28,7 @@ ok('grown-ups: only the names typed', same(settings().grownups, ['Nana Jo'])); o
 ok('any number of names, tidied', same(S.names([' Baba ', 'nana jo, Tía Ana', 'Nana Jo', '', null]), ['Baba', 'nana jo', 'Tía Ana']) && S.names([...Array(30)].map((_, i) => 'G' + i)).length === S.MOST_GROWN && same(F.finish({...answers, g: ['A', 'B', 'C', 'D']}).g, ['A', 'B', 'C', 'D']));
 { const was = store.get('settings'); store.del('settings'); ok('nobody is called Mom or Dad by default', same(settings().grownups, ['Grown-up']) && !S.named()); S.saveSettings({limit: 5}); ok('another setting does not save made-up names', !S.named() && settings().limit === 5 && !('grownups' in store.get('settings')));
   store.set('settings', 'settings', {grownups: ['Mom', 'Dad'], title: 'Ours'}); S.saveSettings({limit: 5}); ok('saved names stay as they are', S.named() && same(settings().grownups, ['Mom', 'Dad']) && settings().title === 'Ours'); store.set('settings', 'settings', was); }
-ok('page name', settings().title === 'Test Family Hub'); ok('every game has the limit', GAMES.every(g => settings()[g.limit] === 10));
+ok('page name', settings().title === 'The Test Family Hub'); ok('every game has the limit', GAMES.every(g => settings()[g.limit] === 10));
 ok('theme follows the activity', L.setOf('kid1').theme === 'dance' && L.setOf('kid2').theme === 'space'); ok('chosen chores only', same(L.choresOf('kid2').map(c => c.text), ['Make my bed']));
 ok('bags on activity days', same(L.choresOf('kid1').find(c => c.text === 'Pack my dance bag').days, [2, 4])); ok('activities are in the week with no made-up time or driver', E.all().length === 2 && E.all().every(e => !e.time && !e.by));
 ok('nothing else is made up', !['todo', 'msg', 'pmsg', 'chw', 'time', 'lock'].some(k => store.all(k).length));

@@ -40,7 +40,7 @@ export function dropChore(id, kid) { const c = store.get(id); if (!c) return; co
 export const dueOn = (c, kid, day) => c.days === 'once' || (c.days.includes(dow(day)) && day >= c.kids[kid]);
 // An easier day keeps the chores a grown-up marked. If none are marked, it keeps the first one from each part of the day.
 export function essentials(kid, list) { const e = setOf(kid).easy, some = list.filter(c => e.includes(c.id)); return some.length ? some : groupsOf(list).map(g => g[1][0]); }
-// The day's own chores, without the ones that can be done any day this week. Anything already ticked stays.
+// The day's own chores, without the ones that can be done any day this week. Anything already done stays.
 function planOf(kid, day, m, cs) { const l = cs.filter(c => c.days !== 'once' && dueOn(c, kid, day)); if (!m['easy.' + day]?.v) return l; const e = essentials(kid, l); return l.filter(c => e.includes(c) || m[tkey(c.id, day)]?.v?.on); }
 export const slot = (c, day) => c.days === 'once' ? 'week' : day;
 
@@ -58,7 +58,7 @@ export function week(kid, w = monday()) {
   for (const c of cs) if (c.days === 'once' && c.kids[kid] <= days[6]) max += c.pts;
   const plans = Object.fromEntries(days.map(d => [d, planOf(kid, d, m, cs)]));
   for (const d of days) { const due = plans[d]; for (const c of due) max += c.pts; perDay[d] = {due: due.length, done: due.filter(c => val(tkey(c.id, d))?.on).length}; }
-  // An earlier week keeps the goal it had. If nothing was ticked until now, as with a paper chart entered late, it is worked out here.
+  // An earlier week keeps the goal it had. If nothing was done until now, as with a paper chart entered late, it is worked out here.
   const live = w >= monday(), won = val('won'), goal = max ? Math.max(1, Math.ceil(max * setOf(kid).goal)) : 0, need = won?.need ?? (live ? goal : val('need') ?? goal);
   const easy = d => !!val('easy.' + d), tick = (c, d) => val(tkey(c.id, slot(c, d)));
   // Everything to show for a day. On an easier day, chores for any day of the week wait, unless they are done.
