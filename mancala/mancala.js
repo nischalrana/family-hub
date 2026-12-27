@@ -6,6 +6,7 @@ import {PEMA, HAZEL, FLOWER} from './art.js';
 import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, today} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
+import {track} from '../shared/screen.js';
 import {games} from '../chores/logic.js';
 import {creature, stageOf} from '../math/art.js';
 
@@ -35,6 +36,7 @@ const bank = () => { if (!kid || !secs) return; const n = secs; secs = 0; edit('
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { tapped = Date.now(); });
 setInterval(() => { if (G && !document.hidden && Date.now() - tapped < 60000 && ++secs >= 20) bank(); }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { bank(); V.hush(); } }); addEventListener('pagehide', bank);
+track('mancala', () => kid ? [kid] : []);
 
 /* ---------- who, and the garden map ---------- */
 const show = id => { for (const x of ['who', 'home', 'play']) $('#' + x).hidden = x !== id; shut(); };

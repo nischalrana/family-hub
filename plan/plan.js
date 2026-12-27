@@ -1,5 +1,6 @@
 /* The parents' week: where appointments, dates and activities are entered, and a full Letter page to print. For grown-ups only. */
-import {store, kids, settings, progress, local, today} from '../shared/store.js';
+import {store, kids, settings, local, today} from '../shared/store.js';
+import {timeOf, total, say} from '../shared/screen.js';
 import * as L from '../chores/logic.js';
 import * as E from './events.js';
 
@@ -28,8 +29,8 @@ function sheet(mon) {
   // Weekly activities would fill this list, so it holds only one-off and yearly events in the four weeks after this one.
   const soon = E.all().filter(e => show(e) && e.repeat !== 'week').map(e => [E.next(e, L.plus(sun, 1)), e]).filter(([d, e]) => d && d <= L.plus(sun, 28) && !(e.to && e.date <= sun)).sort((a, b) => a[0].localeCompare(b[0]) || a[1].time.localeCompare(b[1].time));
   const big = days.flatMap(d => E.on(d).filter(e => show(e) && e.kind === 'date' && (d === e.date || e.repeat || d === mon)).map(e => [d, e]));
-  const stat = k => { const now = L.week(k.id, mon), w = live ? now : L.week(k.id, L.monday()), owed = L.owed(k.id), span = L.weekDays(L.monday()), min = g => Math.round(span.reduce((t, d) => t + (progress(g, k.id).days[d]?.s || 0), 0) / 60), games = min('math') + min('chess') + min('piano') + min('world') + min('mancala') + min('checkers'), plan = L.choresOf(k.id).filter(c => c.days === 'once').map(c => c.text);
-    return `<div class="wkid"><b>${esc(k.name)}</b><p>${w.need ? `${w.pts} of ${w.need} chore points this week${w.won ? ', goal reached' : ''}` : 'No chore goal yet'}</p><p>${games} game minutes this week</p>${now.pick ? `<p>Working toward: ${esc(now.pick)}</p>` : ''}${owed.length ? `<p><b>Reward to give:</b> ${esc(owed.map(x => x.pick || 'not chosen yet').join(', '))}</p>` : ''}${plan.length ? `<p>Any-day chores: ${esc(plan.join(', '))}</p>` : ''}</div>`; };
+  const stat = k => { const now = L.week(k.id, mon), w = live ? now : L.week(k.id, L.monday()), owed = L.owed(k.id), span = L.weekDays(L.monday()), time = say(total(timeOf(k.id), span)), plan = L.choresOf(k.id).filter(c => c.days === 'once').map(c => c.text);
+    return `<div class="wkid"><b>${esc(k.name)}</b><p>${w.need ? `${w.pts} of ${w.need} chore points this week${w.won ? ', goal reached' : ''}` : 'No chore goal yet'}</p><p>Screen time this week: ${time}</p>${now.pick ? `<p>Working toward: ${esc(now.pick)}</p>` : ''}${owed.length ? `<p><b>Reward to give:</b> ${esc(owed.map(x => x.pick || 'not chosen yet').join(', '))}</p>` : ''}${plan.length ? `<p>Any-day chores: ${esc(plan.join(', '))}</p>` : ''}</div>`; };
   const box = '<i class="wbox"></i>', side = (h, x) => `<section><h3>${h}</h3>${x}</section>`;
   return `<article class="wsheet" aria-label="Parents' week"><header><div><h2>Our week</h2><p>${date(mon, {month: 'long', day: 'numeric'})} to ${date(sun, {month: 'long', day: 'numeric', year: 'numeric'})}</p></div><p class="wfor">For parents<br><small>Printed ${date(today())}</small></p></header>
   ${big.length ? `<p class="wbig"><b>Important this week:</b> ${big.map(([d, e]) => `${esc(e.text)} (${DAYS[L.dow(d)]})`).join(', ')}</p>` : ''}
@@ -49,7 +50,7 @@ export function view() {
   ${old.length ? `<details id="plold"><summary>Finished (${old.length})</summary><ul>${old.map(row).join('')}</ul></details>` : ''}
   <p class="none">These are saved with your family's private data. They are separate from your linked calendar.</p></section>
   <section><h2>Print the week</h2><div class="tkday plnav"><button class="btn alt" id="plback" data-a="plgo" data-by="-1" aria-label="Week before">‹</button><b role="status">${shift() === 0 ? 'This week' : shift() === 1 ? 'Next week' : 'Week'} of ${date(mon, {month: 'long', day: 'numeric'})}</b><button class="btn alt" id="plfwd" data-a="plgo" data-by="1" aria-label="Week after">›</button></div>
-  ${tick('todos', 'To-dos')}${tick('chores', "The kids' points and game minutes")}${tick('secret', 'Parents-only events')}
+  ${tick('todos', 'To-dos')}${tick('chores', "The kids' points and screen time")}${tick('secret', 'Parents-only events')}
   <div class="wfit">${sheet(mon)}</div><p class="wfull" role="status" hidden>This week holds more than one page can show. Turn off a section above, or shorten some notes.</p>
   <button class="btn" id="plprint" data-a="print">Print this page</button><p class="none">Fills one sheet of Letter paper. Set the scale to 100% or Default.</p></section></div>`; }
 // Shrinks the text until the week fits one page, then copies the page to the printer's version.

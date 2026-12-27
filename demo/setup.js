@@ -164,6 +164,9 @@ function progress(put, k, sample, now, at, r) {
   for (let i = 3; i <= span; i += 4) dug[L.plus(now, -i)] = {s: 420};
   put(`prog.mancala.${k.id}.sample`, 'prog', {kid: k.id, game: 'mancala', c: {plays: long ? 13 : 5}, best: garden, days: dug, skills: {}, badges: {}, cr: {}, map: {}, hats: {}});
   const les = {}, last = Object.keys(piano).sort().pop() || now; PIANO.slice(0, long ? 8 : 4).forEach((l, i) => { les[l] = {stars: i % 3 === 2 ? 2 : 3, best: i % 3 === 2 ? 84 : 96, plays: 2, last}; });
+  // Screen time: a little more than the playing itself, for maps and menus. Today's is only here, so it does not use up a daily limit.
+  const time = {[now]: {math: 540, world: 260}}; for (const [g, ds] of Object.entries({math: days, piano, chess, world: trips, checkers: frogs, mancala: dug})) for (const d in ds) (time[d] ||= {})[g] = Math.round(ds[d].s * 1.15);
+  put(`time.${k.id}.sample`, 'time', {kid: k.id, days: time});
   put(`prog.piano.${k.id}.sample`, 'prog', {kid: k.id, game: 'piano', c: {}, best: {stars: Object.values(les).reduce((a, x) => a + x.stars, 0), badges: 0}, les, days: piano, miss: {}, bdg: [], log: [], skills: {}, badges: {}, cr: {}, map: {}, hats: {}});
 }
 

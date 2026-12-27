@@ -3,6 +3,7 @@ import {CREATURES, HATS, STAGES, GROW, stageOf, creature, THEMES, scene} from '.
 import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, today} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
+import {track} from '../shared/screen.js';
 import {games} from '../chores/logic.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), over = $('#over'), G = 'math';
@@ -148,5 +149,6 @@ document.addEventListener('change', e => { const k = e.target.dataset.pref; if (
 document.addEventListener('keydown', e => { if (view !== 'battle' || !B || B.q?.type !== 'pad' || !over.hidden || !$('.pad')) return; if (/^\d$/.test(e.key)) ACT.key({n: e.key}); else if (e.key === 'Backspace') ACT.key({n: 'x'}); else if (e.key === 'Enter' && !e.target.dataset?.a) ACT.enter(); });
 // Progress arriving from another device refreshes the screen, but never interrupts a battle or an open card.
 store.on(why => { if (why !== 'local' && view !== 'battle' && over.hidden) render(); });
+track('math', () => B ? B.ids : kid ? [kid] : []); // playing together counts for both
 render(); startCloud();
 if ('serviceWorker' in navigator && !window.NOHUB) navigator.serviceWorker.register('../sw.js').catch(() => {});
