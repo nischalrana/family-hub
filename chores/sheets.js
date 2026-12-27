@@ -41,9 +41,10 @@ function path(k, w, blank) { if (!w.need) return ''; const step = Math.ceil(w.ne
   <p class="pline"><b>I am working toward:</b> ${w.pick && !blank ? `<span>${H.esc(w.pick)}</span>` : '<u></u>'}</p></section>`; }
 export const shell = (k, cls, inside) => `<article class="sheet ${cls}" style="--t:${themeOf(L.setOf(k.id).theme).main}" aria-label="Sheet for ${H.esc(k.name || 'any child')}">${inside}</article>`;
 const line = e => `<p><span class="picon">${e.icon}</span><span><b>${H.esc(e.text)}</b>${e.time ? `, ${H.esc(e.time)}` : ''}</span></p>`;
-function diffs(k, day) { const {different: d, usual: u} = changes(k.id, day); return `${d.length ? `<section class="pdiff"><h3>Different today</h3>${d.map(line).join('')}</section>` : ''}${u.length ? `<section class="pdiff usual"><h3>Also today:</h3>${u.map(line).join('')}</section>` : ''}`; }
+const still = l => l.length ? `<p class="pgoing"><b>Still going on:</b> ${H.esc(l.join(', '))}</p>` : '';
+function diffs(k, day) { const {different: d, usual: u, going} = changes(k.id, day); return `${d.length ? `<section class="pdiff"><h3>Different today</h3>${d.map(line).join('')}</section>` : ''}${u.length ? `<section class="pdiff usual"><h3>Also today:</h3>${u.map(line).join('')}</section>` : ''}${still(going)}`; }
 // A whole week has little room, so it lists only what is out of the ordinary.
-function weekDiffs(k, mon) { const l = L.weekDays(mon).flatMap(d => changes(k.id, d).different.map(e => ({...e, text: `${DAYS[L.dow(d)]}: ${e.text.replace(/ today$/, '')}`}))); return l.length ? `<section class="pdiff"><h3>Different this week</h3>${l.slice(0, 4).map(line).join('')}${l.length > 4 ? `<p>And ${l.length - 4} more. Ask a grown-up.</p>` : ''}</section>` : ''; }
+function weekDiffs(k, mon) { const going = [...new Set(L.weekDays(mon).flatMap(d => changes(k.id, d).going))], l = L.weekDays(mon).flatMap(d => changes(k.id, d).different.map(e => ({...e, text: `${DAYS[L.dow(d)]}: ${e.text.replace(/ today$/, '')}`}))); return `${l.length ? `<section class="pdiff"><h3>Different this week</h3>${l.slice(0, 4).map(line).join('')}${l.length > 4 ? `<p>And ${l.length - 4} more. Ask a grown-up.</p>` : ''}</section>` : ''}${still(going)}`; }
 const partOf = l => l[0].days === 'once' ? 'once' : l[0].when;
 
 function daily(k, day) { const {esc} = H, w = L.week(k.id, L.monday(day)), pics = styleOf(k) === 'pics', say = w.say(day);

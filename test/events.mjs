@@ -15,4 +15,7 @@ is([E.clock('00:05'), E.clock('12:00'), E.span(E.get(dance))], ['12:05 AM', '12 
 { const id = E.save('', {text: 'shift', repeat: 'week', days: [3], date: '2027-06-02', time: '18:30', end: '07:30'}), e = E.get(id); // a Wednesday
 is([E.overnight(e), E.span(e)], [true, '6:30 PM to 7:30 AM the next day'], 'a night shift ends the next day'); is([names(E.on('2027-06-02')), names(E.on('2027-06-03')), names(E.on('2027-06-09'))], [['shift'], [], ['shift']], 'it belongs to the day it starts');
 is([E.overnight({...e, end: '23:00'}), E.overnight({...e, end: ''}), E.overnight({...e, to: '2027-06-05'}), E.overnight({...e, time: '', end: ''})], [false, false, false, false], 'other events do not'); }
+{ const {changes} = await import('../chores/today.js'), at = d => { const c = changes('a', d); return [c.different.map(e => e.text).includes('away'), c.going.includes('away')]; }; // a parent away for months is news twice, not daily
+E.save('', {text: 'away', date: '2027-08-02', to: '2027-12-01'}); is([at('2027-08-01'), at('2027-08-02'), at('2027-09-15'), at('2027-12-01'), at('2027-12-02')], [[false, false], [true, false], [false, true], [true, false], [false, false]], 'a long event');
+E.save('', {text: 'visit', date: '2027-08-05', to: '2027-08-12'}); is(changes('a', '2027-08-08').different.map(e => e.text), ['visit'], 'a week or less is still news each day'); }
 console.log(bad ? bad + ' problems' : 'Events all fine'); if (bad) process.exitCode = 1;
