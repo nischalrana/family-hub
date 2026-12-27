@@ -65,11 +65,11 @@ const scatter = (n, max, wide) => Array.from({length: Math.min(n, max)}, (_, k) 
 function build() { const s = G.s, n = s.n, el = (i, c, col, r) => `<button class="pit ${c}" data-a="pit" data-i="${i}" style="grid-column:${col};${r ? `grid-row:${r}` : ''}"></button>`, bin = (who, col, name) => `<div class="pit basket" role="img" data-i="${basket(s, who)}" style="grid-column:${col}"></div>`;
   $('#board').style.setProperty('--n', n); $('#board').innerHTML = bin(1, 1) + pits(s, 1).reverse().map((i, c) => el(i, 'theirs', c + 2, 1)).join('') + pits(s, 0).map((i, c) => el(i, 'mine', c + 2, 2)).join('') + bin(0, n + 2); }
 // b is what to show right now, which runs behind the real game while seeds are being planted.
-function draw(b = G.s.b) { const n = G.s.n, m = my(), free = !G.busy && !G.over && G.s.turn === 0, flag = G.sel != null && m.land ? lands(G.s, G.sel) : G.hintAt ?? -1;
+function draw(b = G.s.b) { const n = G.s.n, m = my(), free = !G.busy && !G.over && G.s.turn === 0, flag = G.hintAt ?? -1;
   document.querySelectorAll('#board .pit').forEach(e => { const i = +e.dataset.i, bin = i === n || i === 2 * n + 1, c = b[i], goal = G.L.type === 'land' && G.L.at === i;
     e.innerHTML = (goal ? FLOWER : '') + scatter(c, bin ? 40 : 16, bin) + (m.nums ? `<span class="num">${c}</span>` : '') + (bin ? `<b>${i === n ? 'You' : 'Hazel'}</b>` : '');
     e.setAttribute('aria-label', bin ? `${i === n ? 'Your' : 'Hazel’s'} basket, ${seeds(c)}` : `${i < n ? 'Your' : 'Hazel’s'} pit ${i < n ? i + 1 : 2 * n + 1 - i}, ${seeds(c)}${goal ? ', flower' : ''}`);
-    e.classList.toggle('sel', G.sel === i); e.classList.toggle('flag', flag === i); e.classList.toggle('hint', G.hint === i); if (!bin) e.disabled = !(i < n && free && c > 0); });
+    e.classList.toggle('flag', flag === i); e.classList.toggle('hint', G.hint === i); if (!bin) e.disabled = !(i < n && free && c > 0); });
   const L = G.L; $('#stats').textContent = L.type === 'game' ? `Hazel: ${L.level}. Captures ${L.cap ? 'on' : 'off'}.` : L.type === 'fill' ? `Turns: ${G.turns}. Three stars: ${G.par} or fewer.` : L.turns ? `Steps left: ${G.left}` : '';
   $('#undo').disabled = !G.hist.length || G.busy || G.over; $('#hint').disabled = G.busy || G.over; }
 
@@ -77,20 +77,21 @@ function draw(b = G.s.b) { const n = G.s.n, m = my(), free = !G.busy && !G.over 
 function open(id) { const own = id === 'own', o = own && my().own, L = own ? {id, type: 'game', title: 'My own game', n: +o.n, seeds: +o.seeds, cap: !!+o.cap, level: o.level, first: +o.turn, say: 'This is your own game. Get the most seeds in your basket to win!'} : LEVELS.find(l => l.id === id); if (!L) return home();
   const again = G && !G.over; bank(); if (!again) { const g = games(kid); if (!more && !g.open) return stop(g.hide ? 'Games are closed today.' : 'Chores first, then games.', `${g.left ? `${g.left} to go. ` : ''}The garden will wait for you.`, 'Grown-up: open for now'); if (timeUp()) return stop('Time for a break', 'Great planting today! The garden will be here next time.', 'Grown-up: 10 more minutes'); }
   const s = L.type === 'game' ? start(L.n, L.seeds, L.cap, L.first || 0) : {n: L.b.length / 2 - 1, b: [...L.b], turn: 0, cap: L.w === 3};
-  G = {L, s, hist: [], sel: null, hint: null, hintAt: null, turns: 0, wrong: 0, hints: 0, left: L.turns || 1, busy: false, over: false, par: L.type === 'fill' ? fill(s, L.goal).length : 0};
+  G = {L, s, hist: [], hint: null, hintAt: null, turns: 0, wrong: 0, hints: 0, left: L.turns || 1, busy: false, over: false, par: L.type === 'fill' ? fill(s, L.goal).length : 0};
   show('play'); $('#ltitle').textContent = L.title || `${WORLDS[L.w - 1].name} · Level ${LEVELS.filter(l => l.w === L.w).indexOf(L) + 1}`; face(); build(); draw(); msg(L.say); scrollTo(0, 0); if (s.turn) hazel(); }
 const face = h => { $('#face').innerHTML = h ? HAZEL : PEMA; };
 // Plants the seeds one at a time, counting them. Gives back false if the child left in the meantime.
-async function plant(i, r, loud) { const me = G, b = [...G.s.b], n = b[i]; G.busy = true; G.sel = G.hint = G.hintAt = null; b[i] = 0; draw(b); const m = my(), at = p => $(`#board [data-i="${p}"]`); at(i).classList.add('lift'); if (loud) V.hush(); await wait(260);
+async function plant(i, r, loud) { const me = G, b = [...G.s.b], n = b[i]; const m = my(); G.busy = true; G.hint = null; G.hintAt = loud && m.land ? r.last : null; b[i] = 0; draw(b); const at = p => $(`#board [data-i="${p}"]`); at(i).classList.add('lift'); if (loud) V.hush(); await wait(260);
   for (const [k, p] of r.way.entries()) { if (G !== me) return false; b[p]++; draw(b); at(i).classList.add('lift'); if (m.count || !loud) at(p).insertAdjacentHTML('beforeend', `<span class="pop">${k + 1}</span>`); sfx([440 + 40 * Math.min(k, 12)]); await Promise.all([wait(loud ? 420 : 340), loud && m.count && prefs(kid).read ? V.count(k + 1) : 0]); }
   if (G !== me) return false; at(i).classList.remove('lift'); draw(b);
   if (r.took) { for (const p of [r.took.at, r.took.from]) at(p).classList.add('flag'); sfx([660, 880]); await wait(900); if (G !== me) return false; }
-  G.s = r.s; draw(); return n > 0; }
-const snap = () => ({s: G.s, left: G.left, turns: G.turns}), back = x => { Object.assign(G, x, {sel: null, hint: null, hintAt: null, busy: false}); draw(); };
-function tap(i) { if (!G || G.busy || G.over || G.s.turn || i >= G.s.n || !G.s.b[i]) return;
-  // With "Show where seeds land" on, the first tap shows the spot and the second tap plants.
-  if (my().land && G.sel !== i) { G.sel = i; G.hint = G.hintAt = null; draw(); const l = lands(G.s, i); msg(`${seeds(G.s.b[i])}. The last one lands ${l === G.s.n ? 'in your basket' : 'on the glowing spot'}. Tap again to plant.`); return; }
-  turn(i); }
+  G.s = r.s; G.hintAt = null; draw(); return n > 0; }
+const snap = () => ({s: G.s, left: G.left, turns: G.turns}), back = x => { Object.assign(G, x, {hint: null, hintAt: null, busy: false}); draw(); };
+function tap(i) { if (G && !G.busy && !G.over && !G.s.turn && i < G.s.n && G.s.b[i]) turn(i); }
+// With "Show where seeds land" on, pointing at a pit with a mouse or the keyboard lights up its last spot before it is tapped.
+// Only classes change here, so the tap itself is never interrupted. On a touch screen the spot lights up while the seeds are planted.
+function peek(e) { if (!G || G.busy || G.over || e.pointerType === 'touch' || !my().land) return; const p = e.target.closest?.('.pit.mine:not(:disabled)'), spot = p ? lands(G.s, +p.dataset.i) : G.hintAt ?? -1; document.querySelectorAll('#board .pit').forEach(x => x.classList.toggle('flag', +x.dataset.i === spot)); }
+for (const k of ['pointerover', 'focusin']) $('#board').addEventListener(k, peek); $('#board').addEventListener('pointerleave', peek);
 async function turn(i) { const L = G.L, before = G.s, r = play(before, i, L.type !== 'game'); G.hist.push(snap()); G.turns++; if (!await plant(i, r, true)) return; const me = G; G.busy = false;
   if (L.type === 'game') return after(r, 0);
   if (L.type === 'fill') { if (G.s.b[G.s.n] >= L.goal) return win(G.hints ? 2 : G.turns <= G.par ? 3 : G.turns <= G.par + 2 ? 2 : 1, `You got ${seeds(L.goal)} in your basket!`); draw(); if (fill(G.s, L.goal)) return msg(`${seeds(G.s.b[G.s.n])} in your basket. Keep going!`, 'good'); }
@@ -111,7 +112,7 @@ function after(r, who) { if (r.over) { const [a, b] = score(G.s); return a > b ?
   face(); if (who === 0) return msg('Free turn! Go again.', 'good'); msg(r.took ? `Hazel${things(r)} Now it’s your turn.` : 'Your turn!', r.took ? 'bad' : '', r.took || early() ? undefined : ''); }
 async function hazel(ms = 1400) { const me = G; G.busy = true; draw(); await wait(ms); if (G !== me) return; face(1); $('#msg').textContent = 'Hazel is thinking.'; $('#msg').className = ''; await wait(500); if (G !== me) return;
   const i = choose(G.s, G.L.level), r = play(G.s, i); $('#msg').textContent = `Hazel plants ${seeds(G.s.b[i])}.`; if (!await plant(i, r, false)) return; G.busy = false; after(r, 1); }
-function hint() { if (!G || G.busy || G.over || G.s.turn) return; const i = G.L.type === 'game' ? bestMove(G.s, 3) : answers(G.L, G.s, G.left)[0]; if (i == null) return msg('No hint here. Try Undo.'); G.hints++; G.sel = null; G.hint = i; G.hintAt = lands(G.s, i); draw(); msg(`Try the glowing pit. It has ${seeds(G.s.b[i])}.`, 'good'); }
+function hint() { if (!G || G.busy || G.over || G.s.turn) return; const i = G.L.type === 'game' ? bestMove(G.s, 3) : answers(G.L, G.s, G.left)[0]; if (i == null) return msg('No hint here. Try Undo.'); G.hints++; G.hint = i; G.hintAt = lands(G.s, i); draw(); msg(`Try the glowing pit. It has ${seeds(G.s.b[i])}.`, 'good'); }
 function win(n, text, title) { const me = G, L = G.L, own = L.id === 'own'; G.over = true; G.busy = false; draw(); face(); msg(text, 'good', ''); let coins = 0, badge; if (own) edit('mancala', s => { s.c.plays = (s.c.plays || 0) + 1; }); else ({coins, badge} = record(L.id, n)); sfx([523, 659, 784, 1047], .12);
   setTimeout(() => { if (G !== me) return; const next = LEVELS[LEVELS.indexOf(L) + 1], tip = n < 3 && L.type === 'fill' && G.turns > G.par ? ` Can you do it in ${G.par} ${G.par === 1 ? 'turn' : 'turns'}?` : '';
     card(`<h2>${title || (n === 3 ? 'Super!' : n === 2 ? 'Great job!' : 'You did it!')}</h2>${own ? `<div class="face">${PEMA}</div>` : `<div class="big" role="img" aria-label="${n} of 3 stars">${row(n)}</div>`}<p>${text}${tip}${coins ? ` You earned ${coins} Math Quest coins!` : ''}</p>${badge ? `<div class="new">New badge: ${badge.name}</div>` : ''}${btns([...(!own && next ? [['Next level', 'level', next.id, 1]] : []), ['Play again', 'level', L.id, own], ...(own ? [['Change my game', 'own']] : []), ['Garden', 'home']])}`); speak(text + (badge ? ` You earned the ${badge.name} badge!` : '')); }, 1000); }
