@@ -2,6 +2,7 @@
 import {store,kids,settings,prefs,progress,slice,saveSlice,today,local} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
+import {games} from '../chores/logic.js';
 import {creature,stageOf} from '../math/art.js';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const $=id=>document.getElementById(id);
@@ -149,12 +150,15 @@ function pieceName(p){return p[0]==='w'?CHARS[p[1]].name:'Grumble\u2019s '+PNAME
 // The daily limit from the hub's Parents tab. It stops a new level from starting, never one in progress.
 let more=0;
 const timeUp=()=>{const m=settings().limitChess;return !!m&&(progress('chess',kid).days[today()]?.s||0)/60>=m+more;};
+// Some children's games wait for their chores. A grown-up can open them from here too.
+function choresFirst(g){home();const t=g.hide?'Games are closed today.':'Chores first, then games.';
+  overlay(t,null,`${g.left?`${g.left} to go. `:''}King Kip will wait for you.`,null,[['OK',home,'go'],['Grown-up: open for now',askMore]]);speak(t);}
 function rest(){home();const t='Great playing today! King Kip and his friends are resting too. See you next time.';
   overlay('Time for a break',null,t,null,[['All done',home,'go'],['Grown-up: 10 more minutes',askMore]]);speak(t);}
 async function askMore(){if(await askParent()){more+=10;home();}}
 function openLevel(id){
   const L=LEVELS.find(l=>l.id===id);if(!L)return home();
-  bank();if((!G||G.over)&&timeUp())return rest();
+  bank();const g=games(kid);if(!more&&(!G||G.over)&&!g.open)return choresFirst(g);if((!G||G.over)&&timeUp())return rest();
   const s=L.type==='game'?startPos():fromPlace(L.place,'w');
   G={L,s,hist:[],sel:null,stars:new Set((L.stars||[]).map(sq)),moves:0,hints:0,wrong:0,over:false,busy:false,step:1,last:null,hint:null,pop:-1,par:0};
   if(L.type==='stars'||L.type==='capture'){const p=solveSolo(s,[...G.stars],12);G.par=p?p.length:0;}
