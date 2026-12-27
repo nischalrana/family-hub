@@ -1,4 +1,4 @@
-import {SKILLS,STARTS,START_NAMES,makeQuestion,nextRating,cap,openRatings,pickSkill,finished,listed,sameAnswer,spoken} from '../math/skills.js';
+import {SKILLS,STARTS,START_NAMES,makeQuestion,nextRating,cap,openRatings,pickSkill,finished,listed,standing,sameAnswer,spoken} from '../math/skills.js';
 import {UPPER,NEEDS} from '../math/upper.js';
 let bad=0,n=0;
 const ev=t=>{const m=t.replace(/−/g,'-').match(/^[\d+\- ]+$/);return m?eval(m[0]):null};
@@ -47,6 +47,7 @@ for(const x in NEEDS)for(const [l,other,least] of NEEDS[x])ok(`${x} ${l} can be 
 // A whole childhood: someone who always answers right reaches the top of everything, and a 3rd grader is not sent back to counting.
 {const saved={},at={};let n=0;for(;n<6000;n++){const r=openRatings(saved,'early');if(Object.keys(SKILLS).every(k=>r[k]>=SKILLS[k].max+.9))break;const s=pickSkill('mix',r,at);at[s]=n;saved[s]=nextRating(r[s],{right:true,ms:4000,seen:99,max:cap(s,r)})}ok('every level can be reached',n<6000,n,saved)}
 for(const start of ['third','fourth','fifth']){const r=openRatings({},start),at={};let easy=0;for(let i=0;i<2000;i++){const s=pickSkill('mix',r,at);at[s]=i;easy+=finished(s,r)}ok(start+' reviews early skills only now and then',easy>60&&easy<450,easy)}
+{const r=openRatings({},'fourth');for(const k of listed(r)){const s=standing(k,r,0);ok('fourth '+k+' is not called finished before it is tried',s.is!=='done'&&!s.boxes.includes('on'))}ok('a tried skill can be finished',standing('count',r,3).is==='done'&&standing('count',r,3).boxes.every(b=>b==='on'));ok('a tried skill shows its level',standing('mul',r,3).is==='now'&&standing('mul',r,3).boxes.includes('now'))}
 {const r=openRatings({count:5.5},'fourth');ok('a missed review brings a skill back',!finished('count',r)&&finished('compare',r))}
 console.log(n,'questions,',bad,'bad');
 if(bad)process.exitCode=1;

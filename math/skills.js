@@ -42,6 +42,13 @@ export function openRatings(saved, start) {
 }
 /* An early skill is finished once its last level is solid and the harder skills have opened. One missed review brings it back. */
 export const finished = (skill, r) => !UPPER[skill] && !!r.mul && (r[skill] || 0) >= SKILLS[skill].max + .9;
+/* How a report describes one skill. "new" means the starting grade placed it, but the child has not answered any of it yet,
+   so nothing counts as finished. boxes: one class for each level. */
+export function standing(skill, r, tried) {
+  const max = SKILLS[skill].max, lv = r[skill] ? Math.min(max, Math.floor(r[skill])) : 0, done = finished(skill, r), is = !lv ? 'later' : !tried ? 'new' : done ? 'done' : 'now';
+  return {is, lv, level: lv && !done ? SKILLS[skill].levels[lv - 1] : '', label: is === 'new' ? 'Not checked yet' : `Level ${lv} of ${max}`,
+    boxes: SKILLS[skill].levels.map((_, i) => is === 'done' || (is === 'now' && i + 1 < lv) ? 'on' : i + 1 === lv && !done ? 'now' : '')};
+}
 // The skills worth listing in a report. The harder ones stay out until the first of them opens.
 export const listed = r => Object.keys(SKILLS).filter(k => !UPPER[k] || Object.keys(UPPER).some(u => r[u]));
 // The highest a rating may go for now. Two-digit work waits until tens and ones are understood, and some harder levels wait for each other.

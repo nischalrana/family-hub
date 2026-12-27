@@ -1,7 +1,7 @@
 /* Setting up a family: the choices on the forms, checking them, and the documents they turn into. No screens here.
    Demo families (demo/setup.js) and new families (start/start.js) share this file. Every menu reads its options from
    here, so a new activity or look is one more line. */
-import {newId, today, names, store} from '../shared/store.js';
+import {newId, today, names, store, dropKid, START} from '../shared/store.js';
 import {GAMES, limitsOf} from '../shared/games.js';
 import {START_NAMES} from '../math/skills.js';
 import * as L from '../chores/logic.js';
@@ -146,6 +146,19 @@ export function fromBackup(j) {
   // The hub's two placeholder players would join a family that has neither. Older backups do not list who was removed, so a player with nothing saved counts as gone.
   if (kids.length) for (const id of ['kid1', 'kid2']) if (!kids.some(k => k.id === id) && (Array.isArray(j.gone) ? j.gone.includes('kid.' + id) : !JSON.stringify(l).includes(id))) docs.push(['kid.' + id, {k: 'kid', d: {}, u: Math.max(...l.map(r => r.u)), x: 1}]);
   return {setup: clean({title: 'hub', g: l.find(r => r.id === 'settings')?.d.grownups, kids, sample: 'new', lock: 'open'}), docs, kids};
+}
+/* Adds a backup to this hub and returns how many items were new or changed. A family that moves in from a trial has already
+   typed names here, and that record is newer than its settings in the backup. So while no player has anything saved here, the
+   backup's settings come too, and only choices made here win over them. The placeholder players the family never had go. */
+const PLAYER = ['kid', 'chore', 'chset', 'chw', 'pref', 'prog', 'care'];
+export function addBackup(j) {
+  const empty = ![...store._raw.values()].some(r => PLAYER.includes(r.k)), mine = store.get('settings'), {docs} = fromBackup(j), n = store.importAll(j);
+  if (!empty) return n;
+  const theirs = docs.find(([id]) => id === 'settings')?.[1].d;
+  if (mine && theirs) { const own = Object.fromEntries(Object.entries(mine).filter(([k, v]) => k !== 'grownups' && v && JSON.stringify(v) !== JSON.stringify(START[k]))), g = names([...(theirs.grownups || []), ...(mine.grownups || [])]);
+    store.set('settings', 'settings', {...mine, ...theirs, ...own, ...(g.length ? {grownups: g} : {})}); }
+  for (const [id, r] of docs) if (r.x) dropKid(id.slice(4));
+  return n;
 }
 /* A blank-slate family: what they chose, with no made-up messages, to-dos, scores or times. Returns [document id, record] pairs. */
 export function family(s, at) { const out = [], put = (id, k, d) => out.push([id, d ? {k, d, u: at} : {k, d: {}, u: at, x: 1}]);

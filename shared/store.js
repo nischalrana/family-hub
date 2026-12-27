@@ -87,7 +87,7 @@ export const saveKid = k => { const {id, u, ...d} = k; store.set('kid.' + id, 'k
 export const dropKid = id => { if (!store._raw.has('kid.' + id)) store.set('kid.' + id, 'kid', {}); store.del('kid.' + id); };
 /* Grown-ups' names are never guessed. Until someone types them the hub says "Grown-up", and that stand-in is not saved,
    so named() can tell whether this family still needs to be asked. */
-const START = {cal: '', limit: 0, target: .8, links: []}, NOBODY = ['Grown-up'];
+export const START = {cal: '', limit: 0, target: .8, links: []}, NOBODY = ['Grown-up'];
 export const MOST_GROWN = 10;
 export const names = v => { const l = (Array.isArray(v) ? v : [v]).flatMap(x => typeof x === 'string' ? x.split(',') : []).map(x => x.trim().slice(0, 30).trim()).filter(Boolean), low = l.map(x => x.toLowerCase()); return l.filter((x, i) => low.indexOf(low[i]) === i).slice(0, MOST_GROWN); };
 export const named = () => !!store.get('settings')?.grownups?.length;
