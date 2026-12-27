@@ -104,7 +104,7 @@ const next = (day, days) => { for (let i = 0; i < 8; i++) if (days.includes(L.do
 export function build(s, at) {
   const out = new Map(), put = (id, k, d) => out.set(id, {k, d, u: at}), now = today(new Date(at)), mon = L.monday(now), names = s.kids.map((_, i) => kidName(s, i));
   const weeks = {new: 0, week: 1, month: 4}[s.sample], begin = s.sample === 'new' ? now : L.plus(mon, -7 * weeks), hour = (d, h) => new Date(d + `T${String(h).padStart(2, '0')}:10:00`).getTime();
-  put('settings', 'settings', {title: titleOf(s), cal: '', links: [], grownups: s.g.filter(Boolean), limit: +s.limit, limitChess: +s.limit, limitPiano: +s.limit, limitWorld: +s.limit, limitCheckers: +s.limit, target: +s.target, cover: s.cover, color: s.color, icon: s.icon});
+  put('settings', 'settings', {title: titleOf(s), cal: '', links: [], grownups: s.g.filter(Boolean), limit: +s.limit, limitChess: +s.limit, limitPiano: +s.limit, limitWorld: +s.limit, limitMancala: +s.limit, limitCheckers: +s.limit, target: +s.target, cover: s.cover, color: s.color, icon: s.icon});
   if (s.lock === 'pin') put('lock', 'lock', PIN);
   for (const id of ['kid1', 'kid2']) if (!s.kids.some(k => k.id === id)) out.set('kid.' + id, {k: 'kid', d: {}, u: at, x: 1}); // the hub's two placeholder players
   // Activities also go in the family week, with a couple of ordinary appointments around them.
@@ -160,6 +160,9 @@ function progress(put, k, sample, now, at, r) {
   const n = (long ? 26 : 9) + (k.start === 'early' ? 0 : 6), seen = {}, trips = {}; let tries = 0; ALL.slice(0, n).forEach((c, i) => { const t = 1 + i % 2; tries += t; seen[c.id] = {r: t, t, best: 0, rate: t, at: t0 + i * 1e6}; }); seen.lv = {r: tries, t: tries, best: 1, rate: long ? 3 : k.start === 'early' ? 1.6 : 2.4, at: at - 1e8};
   for (let i = 2; i <= span; i += 3) { const d = L.plus(now, -i), t = Math.floor(tries / Math.ceil((span - 1) / 3)); trips[d] = {s: 180 + t * 12, t, r: t}; }
   put(`prog.world.${k.id}.sample`, 'prog', {kid: k.id, game: 'world', c: {total: tries, right: tries}, best: {}, days: trips, skills: seen, badges: {}, cr: {}, map: {}, hats: {}});
+  const garden = {}, dug = {}; ['1-1', '1-2', '1-3', '1-4', ...(long ? ['1-5', '1-6', '1-7', '2-1', '2-2', '4-1'] : [])].forEach((l, i) => { garden['lv.' + l] = i % 3 === 2 ? 2 : 3; });
+  for (let i = 3; i <= span; i += 4) dug[L.plus(now, -i)] = {s: 420};
+  put(`prog.mancala.${k.id}.sample`, 'prog', {kid: k.id, game: 'mancala', c: {plays: long ? 13 : 5}, best: garden, days: dug, skills: {}, badges: {}, cr: {}, map: {}, hats: {}});
   const les = {}, last = Object.keys(piano).sort().pop() || now; PIANO.slice(0, long ? 8 : 4).forEach((l, i) => { les[l] = {stars: i % 3 === 2 ? 2 : 3, best: i % 3 === 2 ? 84 : 96, plays: 2, last}; });
   put(`prog.piano.${k.id}.sample`, 'prog', {kid: k.id, game: 'piano', c: {}, best: {stars: Object.values(les).reduce((a, x) => a + x.stars, 0), badges: 0}, les, days: piano, miss: {}, bdg: [], log: [], skills: {}, badges: {}, cr: {}, map: {}, hats: {}});
 }
@@ -172,7 +175,7 @@ export function capture(setup, at) {
   const s = clean(structuredClone(setup)), was = new Map(build(s, at)), now = kids(), set = settings();
   if (set.title !== titleOf(s)) s.title = set.title || 'plain';
   if (!same(set.grownups, s.g.filter(Boolean))) s.g = [set.grownups[0] || 'Mom', set.grownups[1] || ''];
-  if (LIMITS[set.limit] && set.limit === set.limitChess && set.limit === set.limitPiano && set.limit === set.limitWorld && set.limit === set.limitCheckers) s.limit = String(set.limit); if (TARGETS[set.target]) s.target = String(set.target);
+  if (LIMITS[set.limit] && set.limit === set.limitChess && set.limit === set.limitPiano && set.limit === set.limitWorld && set.limit === set.limitCheckers && set.limit === set.limitMancala) s.limit = String(set.limit); if (TARGETS[set.target]) s.target = String(set.target);
   s.kids = s.kids.filter(k => now.some(x => x.id === k.id)); for (const k of now) if (!s.kids.some(x => x.id === k.id) && s.kids.length < MOST) s.kids.push(newKid(1, {id: k.id, name: k.name, start: k.start, set: 'none', label: 'plain'}));
   if (!s.kids.length) s.kids = setup.kids;
   s.kids.forEach((k, i) => { const x = now.find(x => x.id === k.id); if (!x) return; if (x.name !== kidName(s, i)) k.name = x.name; k.start = x.start; const c = store.get('chset.' + k.id); if (!c) return; k.theme = c.theme; k.goal = String(c.goal); k.sheet = c.sheet || ''; if ((c.label || '') !== labelOf(s, i)) k.label = c.label || 'plain'; });

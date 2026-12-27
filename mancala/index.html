@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mancala Garden</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f7d4f"><meta name="robots" content="noindex">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="mancala.css">
+</head><body>
+<div id="app">
+<main id="who"><h1>Mancala Garden</h1><p>Who is planting today?</p><div class="pl" id="players"></div><a class="chip" href="../index.html">Family Hub</a></main>
+<main id="home" hidden>
+  <header class="hero"><div class="in"><div class="face" id="pema"></div><div><h1>Mancala Garden</h1><p><span id="hello"></span> Plant seeds, count the hops, and fill your basket with Pema the red panda.</p></div></div></header>
+  <div class="bar"><b id="total"></b><div id="badges"></div><div class="tog" id="chips"></div></div>
+  <section id="worlds"></section>
+</main>
+<main id="play" hidden>
+  <div class="top"><button class="btn" data-a="home">&larr; Garden</button><h1 id="ltitle"></h1><button class="btn" data-a="voice">Voice</button><button class="btn sun" data-a="hear">Hear again</button></div>
+  <div class="talk"><div class="face" id="face"></div><p id="msg" aria-live="polite"></p></div>
+  <div id="board" role="group" aria-label="Mancala board"></div>
+  <div class="foot"><span id="stats"></span><button class="btn sun" id="hint" data-a="hint">Hint</button><button class="btn" id="undo" data-a="undo">Undo</button><button class="btn" data-a="restart">Start over</button></div>
+</main>
+</div>
+<div id="over" hidden></div>
+<script type="module" src="mancala.js"></script>
+</body></html>

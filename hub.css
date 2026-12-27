@@ -21,7 +21,7 @@ h1{font-size:clamp(34px,5vw,46px);font-weight:800;margin-top:14px}.date{color:va
 .parent{border:0;background:none;padding:4px 0 0;border-radius:12px 12px 0 0;color:var(--ink);display:grid;justify-items:center;font-weight:800;font-size:18px}.parent .cr{height:92px}.parent:hover{background:var(--wash)}
 .games{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding-block:4px 34px}
 .game{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;border-radius:14px;padding:12px 16px;min-height:96px;line-height:1.35;transition:filter .15s}.game:hover{filter:brightness(.965)}.game svg{width:64px;height:64px;flex:none}.game b{font:800 22px/1.15 "Baloo 2",sans-serif;display:block}
-.g1{background:#e6f3e7}.g2{background:#fdf3d3}.g3{background:#e4eef7}.g4{background:#e0f2ef}.g5{background:#edf3d6}
+.g1{background:#e6f3e7}.g2{background:#fdf3d3}.g3{background:#e4eef7}.g4{background:#e0f2ef}.g5{background:#edf3d6}.g6{background:#f6e8dc}
 .talk{max-width:640px;padding-bottom:44px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--soft);font:400 16px/1.35 Andika,"Trebuchet MS",sans-serif;text-align:left}.opt:hover{background:var(--wash)}.opt b{display:block;font-size:17px;color:var(--ink)}.opt i{font-style:normal;font-size:26px}.saved{color:#1f7a45;align-self:center}.locked{color:var(--soft);margin-bottom:12px}
 .cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:34px 52px;padding-bottom:44px}.side{display:grid;gap:34px;align-content:start}
