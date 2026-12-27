@@ -11,6 +11,7 @@ const disk = {get(k) { try { return localStorage.getItem(k); } catch { return nu
    FLAG       {id, at, until, setup}: the demo that is running
    A trial is a demo a new family fills with its own choices. FLAG then also has trial: {ask, to}. ask is when the hub asks
    whether to go on, and to is where feedback goes. "until" is far away, because a trial is never erased without asking.
+   Guest play (guest/guest.js) is a demo with guest: true. It also lasts until a parent ends it.
    FLAG.sets  saved setups: the choices made in the form, without what was done during a demo */
 const FLAG = 'hubdemo', SETS = 'hubdemo.sets', DEMO = 'demo:', DAY = 864e5, TRIAL = 14 * DAY;
 const parse = (k, or) => { try { return JSON.parse(disk.get(k)) ?? or; } catch { return or; } };
@@ -26,15 +27,17 @@ if (globalThis.document) {
   // Key Steps must have opened the same family as this file, or a demo could mix with a child's real piano progress.
   const piano = globalThis.KeySteps;
   if (piano && (piano.demo || '') !== was) { if (piano.demo === undefined) location.replace(new URL('../#piano', import.meta.url)); else location.reload(); throw Error('Key Steps is not showing the same family.'); }
-  if (mine && !document.getElementById('hero')) { const b = document.createElement('div'); b.textContent = mine.trial ? 'Trial' : 'Demo'; b.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;background:#6a3fb0;color:#fff;font:700 13px/1.5 sans-serif;padding:0 12px;border-radius:0 0 9px 9px'; document.body.append(b); }
+  if (mine && !document.getElementById('hero')) { const b = document.createElement('div'); b.textContent = mine.guest ? 'Guest' : mine.trial ? 'Trial' : 'Demo'; b.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;background:#6a3fb0;color:#fff;font:700 13px/1.5 sans-serif;padding:0 12px;border-radius:0 0 9px 9px'; document.body.append(b); }
 }
+// Guests open only the games a grown-up picked, also from a bookmark.
+if (mine?.guest && globalThis.document && !document.getElementById('hero')) { const at = location.pathname.split('/').at(-2), game = at === 'key-steps-piano' ? 'piano' : at; if (!mine.setup.games?.includes(game)) { location.replace(new URL('../', import.meta.url)); throw Error('This game is not turned on for guests.'); } }
 const write = (id, r) => disk.set(DEMO + PRE0 + id, JSON.stringify(r));
 export const demo = {
-  on: !!mine, now: () => (mine && running()) || null,
+  on: !!mine, guest: !!mine?.guest, now: () => (mine && running()) || null,
   trial: () => demo.now()?.trial || null, word: mine?.trial ? 'trial' : 'demo',
   // True when this browser already holds a family's own hub, so a trial can say it will cover it. Screen time alone is only a visit.
   home() { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k === 'fam:uid' || (k.startsWith(PRE0) && !k.startsWith(PRE0 + 'time.'))) return true; } } catch {} return false; },
-  start(setup, docs, trial) { sweep(); const at = Date.now(); if (!docs.every(([id, r]) => write(id, r)) || !disk.set(FLAG, JSON.stringify({id: newId(), at, until: at + (trial ? 3650 : 1) * DAY, setup, ...(trial ? {trial: {ask: at + TRIAL, to: trial.to || ''}} : {})}))) { disk.del(FLAG); sweep(); throw Error('This browser has no room left to save a demo.'); } },
+  start(setup, docs, how) { const guest = how === 'guest', trial = !guest && how; sweep(); const at = Date.now(); if (!docs.every(([id, r]) => write(id, r)) || !disk.set(FLAG, JSON.stringify({id: newId(), at, until: at + (trial || guest ? 3650 : 1) * DAY, setup, ...(guest ? {guest: true} : {}), ...(trial ? {trial: {ask: at + TRIAL, to: trial.to || ''}} : {})}))) { disk.del(FLAG); sweep(); throw Error('This browser has no room left to save a demo.'); } },
   update(setup) { const d = running(); if (mine && d) disk.set(FLAG, JSON.stringify({...d, setup})); },
   goOn() { const d = running(); if (mine && d?.trial) disk.set(FLAG, JSON.stringify({...d, trial: {...d.trial, ask: Date.now() + TRIAL}})); },
   end() { disk.del(FLAG); sweep(); },
