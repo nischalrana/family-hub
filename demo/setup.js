@@ -4,6 +4,7 @@ import {ALL} from '../world/logic.js';
 import {store, kids, settings, today} from '../shared/store.js';
 import {GAMES} from '../shared/games.js';
 import {STORIES} from '../reading/stories.js';
+import * as memory from '../memory/logic.js';
 import * as L from '../chores/logic.js';
 import {SKILLS, STARTS} from '../math/skills.js';
 import {activity, CLASS, LIMITS, MOST, TARGETS, blank, clean, event as saveEvent, kidName, labelOf, mainGoal, newKid, titleOf, write} from '../family/family.js';
@@ -83,9 +84,13 @@ function progress(put, k, sample, now, at, r) {
   // Stories read: in order from the child's first level, one each time.
   const first = k.start === 'early' ? 1 : 2, shelf = STORIES.filter(x => x.lv >= first).slice(0, long ? 7 : 3), read = {}; shelf.forEach((x, i) => { read[L.plus(now, -2 - Math.floor(i * (span - 2) / shelf.length))] = {s: 200, t: 1, r: 1}; });
   put(`prog.reading.${k.id}.sample`, 'prog', {kid: k.id, game: 'reading', c: {done: shelf.length, points: 10 * shelf.length, clean: shelf.length}, best: {}, days: read, skills: {lv: {r: shelf.length, t: shelf.length, best: first, rate: first + .7, at: at - 1e8}}, badges: {first: t0, ...(long ? {s5: at - 2e8} : {})}, cr: {}, map: Object.fromEntries(shelf.map(x => [x.id, 1])), hats: {}});
+  // Memory boards: from the child's own level, a different set of pictures each time.
+  const from = memory.startLevel(k.start), boards = {}, climbed = {}; let height = 0; for (let i = 0; i < (long ? 8 : 3); i++) { const lv = Math.min(memory.TOP, from + Math.floor(i / 4)), stars = i % 3 === 2 ? 2 : 3; boards[`lv.${memory.PICS[i % 4]}.${lv}`] = stars; height += memory.LEVELS[lv - 1].sets * memory.worth(memory.LEVELS[lv - 1], 1) + memory.bonus(stars); climbed[L.plus(now, -2 - Math.floor(i * (span - 2) / (long ? 8 : 3)))] = {s: 210, t: 1}; }
+  const mrate = Math.min(memory.TOP, from + (long ? 1 : 0)) + .8, mf = memory.facts({best: {...boards, row: 3}, c: {points: height}});
+  put(`prog.memory.${k.id}.sample`, 'prog', {kid: k.id, game: 'memory', c: {plays: Object.keys(boards).length, points: height}, best: {...boards, row: 3}, days: climbed, skills: {lv: {r: Object.keys(boards).length, t: Object.keys(boards).length, best: Math.floor(mrate), rate: mrate, at: at - 1e8}}, badges: Object.fromEntries(memory.BADGES.filter(b => b.test(mf)).map(b => [b.id, at - 2e8])), cr: {}, map: {}, hats: {}});
   const les = {}, last = Object.keys(piano).sort().pop() || now; PIANO.slice(0, long ? 8 : 4).forEach((l, i) => { les[l] = {stars: i % 3 === 2 ? 2 : 3, best: i % 3 === 2 ? 84 : 96, plays: 2, last}; });
   // Screen time: a little more than the playing itself, for maps and menus. Today's is only here, so it does not use up a daily limit.
-  const time = {[now]: {math: 540, world: 260}}; for (const [g, ds] of Object.entries({math: days, piano, chess, world: trips, checkers: frogs, mancala: dug, reading: read})) for (const d in ds) (time[d] ||= {})[g] = Math.round(ds[d].s * 1.15);
+  const time = {[now]: {math: 540, world: 260}}; for (const [g, ds] of Object.entries({math: days, piano, chess, world: trips, checkers: frogs, mancala: dug, reading: read, memory: climbed})) for (const d in ds) (time[d] ||= {})[g] = Math.round(ds[d].s * 1.15);
   put(`time.${k.id}.sample`, 'time', {kid: k.id, days: time});
   put(`prog.piano.${k.id}.sample`, 'prog', {kid: k.id, game: 'piano', c: {}, best: {stars: Object.values(les).reduce((a, x) => a + x.stars, 0), badges: 0}, les, days: piano, miss: {}, bdg: [], log: [], skills: {}, badges: {}, cr: {}, map: {}, hats: {}});
 }

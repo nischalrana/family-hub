@@ -1,5 +1,5 @@
 /* Keeps store.js matched with the family's Cloud Firestore database, live. */
-import {store, local, demo} from './store.js';
+import {store, local, demo, device, newDevice} from './store.js';
 import {firebaseConfig} from './config.js';
 let api, db, auth, stop, uid = null, timer, sending = new Set(); const subs = new Set();
 export const cloud = {state: demo.on ? 'demo' : firebaseConfig ? 'starting' : 'off', error: '', email: '', synced: false, on(f) { subs.add(f); f(cloud); }};
@@ -14,15 +14,20 @@ export async function startCloud() {
     auth = api.initializeAuth(app, {persistence: [api.indexedDBLocalPersistence, api.browserLocalPersistence]});
     db = api.initializeFirestore(app, {});
   } catch (e) { return set('error', 'The database settings in shared/config.js are not working.'); }
-  api.onAuthStateChanged(auth, u => { stop?.(); stop = null; if (!u) { uid = null; cloud.synced = false; cloud.email = ''; return set('signed-out'); } uid = u.uid; cloud.email = u.email || ''; begin(); });
+  api.onAuthStateChanged(auth, u => { stop?.(); stop = null; if (!u) { uid = null;
+    // Synced once (fam:tidy), then signed out before the hub changed names at sign-out, with nothing saved since: change it now.
+    if (!local.get('fam:uid') && local.get('fam:tidy') !== null && local.get('fam:device.was') === null && ![...store._raw.keys()].some(id => id.endsWith('.' + device))) newDevice();
+    cloud.synced = false; cloud.email = ''; return set('signed-out'); } uid = u.uid; cloud.email = u.email || ''; begin(); });
   store.on(why => { if (why === 'local' || why === 'tab') queue(); });
   addEventListener('online', () => { queue(0); }); addEventListener('offline', () => uid && set('offline'));
   document.addEventListener('visibilitychange', () => document.hidden && flush());
 }
 function begin() {
   const was = local.get('fam:uid');
-  if (was && was !== uid) store.wipe();                    // another family's data never mixes with this one
+  if (was && was !== uid) { store.wipe(); newDevice(); }  // another family's data never mixes with this one
   if (was !== uid) { for (const [id, r] of store._raw) store._put(id, {...r, n: 1}); local.set('fam:uid', uid); }
+  // Key Steps keeps each family's players apart by this name. Written here only if Key Steps has not started doing so itself.
+  if (local.get('keysteps.family') === null) local.set('keysteps.family', was || uid);
   cloud.synced = false; set('syncing');
   stop = api.onSnapshot(col(), {includeMetadataChanges: true}, snap => {
     const seen = new Set(); let changed = false;
@@ -58,4 +63,4 @@ export async function isOurs(email, password) {
 }
 export const signUp = (email, password) => account('createUserWithEmailAndPassword', email, password);
 export const resetPassword = email => account('sendPasswordResetEmail', email);
-export async function signOut() { stop?.(); stop = null; await api.signOut(auth); store.wipe(); local.del('fam:uid'); }
+export async function signOut() { stop?.(); stop = null; await api.signOut(auth); local.del('fam:uid'); store.wipe(); newDevice(); } // the name goes first, so an open Key Steps page cannot save into the emptied store

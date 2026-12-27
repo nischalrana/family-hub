@@ -65,7 +65,14 @@ const PRE = key(PRE0);
 try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) try { keep(k.slice(PRE.length), JSON.parse(localStorage.getItem(k))); } catch {} } } catch {}
 const tell = why => subs.forEach(f => f(why));
 export function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-export const device = ls.get('fam:device') || (() => { const d = newId(); ls.set('fam:device', d); return d; })();
+/* The name this browser saves its own part of the progress under. It changes at sign-out, because the family's online copy
+   keeps the old one: what is played signed out must be added to that at the next sign-in, never replace it.
+   Always read it fresh. Key Steps looks up the earlier names, first one first, to finish what it saved under them. */
+export let device = ls.get('fam:device') || (() => { const d = newId(); ls.set('fam:device', d); return d; })();
+export function newDevice() {
+  let was; try { was = JSON.parse(ls.get('fam:device.was')) || []; } catch { was = []; }
+  ls.set('fam:device.was', JSON.stringify([...new Set([...was, device])])); device = newId(); ls.set('fam:device', device);
+}
 export const local = ls;
 
 export const store = {
@@ -92,7 +99,7 @@ export const store = {
   },
 };
 // Another tab on this device changed something.
-addEventListener('storage', e => { if (!e.key?.startsWith(PRE)) return; const id = e.key.slice(PRE.length); if (e.newValue) try { keep(id, JSON.parse(e.newValue)); } catch { return; } else mem.delete(id); tell('tab'); });
+addEventListener('storage', e => { if (e.key === key('fam:device') && e.newValue) device = e.newValue; if (!e.key?.startsWith(PRE)) return; const id = e.key.slice(PRE.length); if (e.newValue) try { keep(id, JSON.parse(e.newValue)); } catch { return; } else mem.delete(id); tell('tab'); });
 
 /* ---------- family data ---------- */
 const DEF_KIDS = [{id: 'kid1', name: 'Big Explorer', start: 'first', ord: 1}, {id: 'kid2', name: 'Little Explorer', start: 'early', ord: 2}];
