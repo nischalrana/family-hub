@@ -1,4 +1,4 @@
-/* Reading aloud, and the panel to choose who reads. Used by Kingdom of 64, Frog Pond and Story Trail.
+/* Reading aloud, and the panel to choose who reads. Used by Kingdom of 64, Frog Pond, Story Trail and Memory Mountain.
    speech({prefs, save, lines, extra}): prefs() gives the player's choices on this device (voice, vchar, vname, vrate),
    save() keeps them, lines has a sample sentence for each voice, and extra adds voices that only one game has.
    It ranks the device's voices so the most natural one wins, then layers characters on top. */

@@ -9,6 +9,7 @@ import {timeOf, total, say} from '../shared/screen.js';
 import {SKILLS, openRatings, standing, listed} from '../math/skills.js';
 import * as reading from '../reading/logic.js';
 import {LEVELS, STORIES} from '../reading/stories.js';
+import {STARS as MEMORY} from '../memory/logic.js';
 import * as L from '../chores/logic.js';
 import * as sheets from '../chores/sheets.js';
 import * as care from '../chores/care.js';
@@ -52,6 +53,7 @@ const FAR = {
   checkers: k => H.stars('checkers', k.id) && `${H.stars('checkers', k.id)} of ${H.frogs} stars`,
   mancala: k => H.stars('mancala', k.id) && `${H.stars('mancala', k.id)} of 72 stars`,
   reading: (k, p) => Object.keys(p.map).length && `${Object.keys(p.map).length} of ${STORIES.length} stories, now on level ${reading.levelOf(k.id)} (${LEVELS[reading.levelOf(k.id) - 1].name})`,
+  memory: k => H.stars('memory', k.id) && `${H.stars('memory', k.id)} of ${MEMORY} stars`,
 };
 function report(k) {
   const {esc} = H, off = L.setOf(k.id).off, time = timeOf(k.id), last7 = [...Array(7)].map((_, i) => L.plus(today(), -i)), p = progress('math', k.id), saved = {};
