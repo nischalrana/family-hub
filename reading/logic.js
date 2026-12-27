@@ -27,7 +27,7 @@ export function nextRate(rate, result) { const lv = Math.min(TOP, Math.floor(rat
    and always wins when "auto" is off. The times never run backward, even if two devices' clocks disagree. */
 export function rateOf(kid) { const own = progress('reading', kid).skills.lv, set = prefs(kid).reading;
   if (set?.lv && (set.auto === false || !(own?.at > set.at))) return fresh(Math.min(TOP, Math.max(1, set.lv)));
-  return own?.rate || (kids().find(k => k.id === kid)?.start === 'early' ? fresh(1) : fresh(2)); }
+  return own?.rate || fresh({early: 1, second: 3, third: 4, fourth: 5, fifth: 6}[kids().find(k => k.id === kid)?.start] || 2); } // near the child's grade
 export const levelOf = kid => Math.min(TOP, Math.floor(rateOf(kid)));
 export const auto = kid => prefs(kid).reading?.auto !== false;
 export function setLevel(kid, {lv = levelOf(kid), on = auto(kid)}) { savePrefs(kid, {reading: {lv: Math.min(TOP, Math.max(1, lv)), auto: on, at: Math.max(Date.now(), (progress('reading', kid).skills.lv?.at || 0) + 1)}}); }

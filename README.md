@@ -41,6 +41,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 - **Country Quest:** it asks about the 193 members of the United Nations and its two observer states. Other places are on the map but are never asked. Borders follow the Natural Earth map, with the changes listed at the top of `tools/make-world-map.mjs`.
 - **Frog Pond:** it follows American checkers rules, so a jump must be taken when there is one. The child moves first. If only kings move for 25 turns each with no jump, the game ends and more frogs than toads counts as a two-star win.
 - **Mancala Garden:** 24 lessons and games, plus *My own game*, where a child or parent chooses the pits, seeds, captures, opponent and who goes first. Those choices and the helper switches are saved per child and sync. The voice is chosen on each device.
+- **Math Quest:** counting to about 5th grade, 16 skills in all. The harder ones (multiplying, dividing, bigger numbers, fractions, decimals, area and word problems) open one after another once the early skills are solid. *Parents > Players and limits* sets where each child starts, and it only affects skills that child has not tried. A finished early skill comes back now and then for review. Fractions and decimals can be typed with the on-screen keys or a keyboard, and equal answers such as 2/4 and 1/2 both count.
 - **Story Trail:** 48 stories written for this hub, eight at each of six levels. The voice reads along and stops at highlighted words; the child says the word, taps to hear it, and taps again to go on. It does not listen or record. Each finished story is 10 points, and 3 Math Quest coins the first time. *Parents > Players and limits* makes a child's stories easier or harder, or holds them at one level. How smoothly the highlight follows the voice depends on the device's voice.
 - **Screen time:** the top of the Parents tab shows each child's time today and this week, and opens to days and games. It counts while a game is open with that child's name picked and the screen was touched in the last minute, on every device. The Kids tab does not know who is looking, so its time is kept apart. Daily limits still count only the playing itself.
 - **Family week:** *Parents > Family week* holds appointments, important dates and activities, and prints a full Letter page for parents. These are private family data and are not read from your linked calendar.
@@ -55,7 +56,8 @@ Menu names in Firebase change from time to time, so look for the closest match.
 
 | File | What it does |
 |---|---|
-| `math/skills.js` | Questions and the difficulty engine |
+| `math/skills.js` | Questions up to about 2nd grade, starting points, and the difficulty engine |
+| `math/upper.js` | Questions and pictures for 3rd to 5th grade |
 | `math/art.js` | Creatures, hats and worlds |
 | `math/game.js` | Map, battles, rewards |
 | `chess/engine.js`, `levels.js`, `app.js` | Chess rules and computer opponent, the 29 levels, and the screens |

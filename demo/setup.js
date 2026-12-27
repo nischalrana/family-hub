@@ -5,7 +5,7 @@ import {store, kids, settings, today} from '../shared/store.js';
 import {GAMES} from '../shared/games.js';
 import {STORIES} from '../reading/stories.js';
 import * as L from '../chores/logic.js';
-import {STARTS} from '../math/skills.js';
+import {SKILLS, STARTS} from '../math/skills.js';
 import {ACTIVITIES, CLASS, LIMITS, MOST, TARGETS, blank, clean, event as saveEvent, kidName, labelOf, mainGoal, newKid, titleOf, write} from '../family/family.js';
 export * from '../family/family.js';
 
@@ -64,7 +64,7 @@ function progress(put, k, sample, now, at, r) {
   const long = sample === 'month', span = long ? 28 : 7, days = {}, piano = {}, chess = {}, playing = new Set(k.acts.map(a => a[0])); let total = 0, right = 0;
   for (let i = 1; i <= span; i++) { const d = L.plus(now, -i); if (r() < .75) { const t = 8 + Math.floor(r() * 8), ok = Math.round(t * (.74 + r() * .14)); days[d] = {s: t * 34, t, r: ok}; total += t; right += ok; } if (r() < (playing.has('music') ? .85 : .5)) piano[d] = {s: 300 + Math.floor(r() * 300)}; if (r() < (playing.has('chess') ? .85 : .4)) chess[d] = {s: 240 + Math.floor(r() * 360)}; }
   const start = STARTS[k.start], names = Object.keys(start), skills = {}, share = (n, i) => Math.floor(n / names.length) + (i < n % names.length ? 1 : 0);
-  names.forEach((n, i) => { const rate = +(start[n] + (long ? 1.1 : .4) + i % 3 * .15).toFixed(2); skills[n] = {r: share(right, i), t: share(total, i), rate, best: Math.floor(rate), at: at - 864e5}; });
+  names.forEach((n, i) => { const rate = Math.min(SKILLS[n].max + .99, +(start[n] + (long ? 1.1 : .4) + i % 3 * .15).toFixed(2)); skills[n] = {r: share(right, i), t: share(total, i), rate, best: Math.floor(rate), at: at - 864e5}; });
   const stops = long ? 3 : 1, quests = Math.max(stops * 3, Math.floor(total / 8)), pets = PETS[k.world], fixed = Math.min(total - right, long ? 14 : 5), t0 = at - span * 864e5, badges = {first: t0, ...(right >= 50 ? {r50: t0 + 2e8} : {}), ...(right >= 250 ? {r250: at - 1e8} : {}), ...(quests >= 10 ? {w10: t0 + 3e8} : {}), ...(quests >= 40 ? {w40: at - 1e8} : {}), brave: t0 + 3e8, ...(fixed >= 10 ? {try10: at - 2e8} : {}), ...(long ? {up3: t0 + 6e8, s10: at - 3e8} : {})};
   const map = {}, cr = {}; pets.slice(0, stops + 1).forEach((p, i) => { cr[p] = {g: i ? 6 : long ? 34 : 18, at: t0 + i * 1e8}; }); for (let i = 0; i < stops; i++) { map[k.world + i] = 2; map[k.world + i + 'g'] = 1; }
   put(`prog.math.${k.id}.sample`, 'prog', {kid: k.id, game: 'math', c: {xp: right * 9 + quests * 20, coins: right * 2 + quests * 5, total, right, quests, fixed, ups: long ? 5 : 2}, best: {streak: long ? 11 : 7}, days, skills, badges, cr, map, hats: {}});
