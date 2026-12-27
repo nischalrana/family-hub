@@ -54,7 +54,7 @@ const listed = () => $('[data-f=trnames]') ? own : d.g;
 
 const WELCOME = () => `<div class="trwelcome"><div class="trscene" aria-hidden="true">${['princess', 'dino', 'unicorn', 'space', 'peak'].map(id => `<span class="chthumb">${scene(id)}<span class="${THEMES[id].tall ? 'tall' : ''}">${THEMES[id].move}</span></span>`).join('')}</div><h2 id="trhead" tabindex="-1">One place for your family's week</h2>
   <p>Chore charts, a family week, sheets for the fridge and ${GAMES.length} learning games. Answer five short screens and the hub is set up for your children.</p>
-  <ul class="trpoints"><li><b>Free for 14 days.</b> Then you choose: keep going, start over or erase it.</li><li><b>No account.</b> Nicknames are fine, and we never ask for a diagnosis.</li><li><b>It stays in this browser.</b> Nothing you type is sent to anyone. Use the device your children will use, because other devices will not see it.</li></ul>
+  <ul class="trpoints"><li><b>Free for 14 days.</b> Then you choose: keep going, start over or erase it.</li><li><b>No account.</b> Nicknames are fine, and we never ask for a diagnosis.</li><li><b>It stays in this browser.</b> The hub does not send what you type to anyone. Use the device your children will use, because other devices will not see it.</li></ul>
   ${demo.home() ? '<p class="trnote"><b>This device already has a family hub.</b> A trial covers it until you erase the trial. Your own family\'s data is not opened or changed.</p>' : ''}
   <div class="quick"><button class="btn" data-a="trgo" data-n="1">${d?.help.length ? 'Carry on' : 'Set up our hub'}</button>${d?.help.length ? '<button class="btn alt" data-a="trclear">Start over</button>' : ''}</div>
   <p class="none">An iPhone or iPad may clear a trial after about a week without a visit. Private windows forget it when they close. <button class="quiet" data-a="where">Where is our information kept?</button></p></div>`;
@@ -78,6 +78,16 @@ const STEP = {
     <div class="trgames" role="group" aria-label="Games for ${name(i)}">${GAMES.map(g => `<label>${input('checkbox', `game-${i}-${g.id}`, 'game.' + i, g.id, !k.off.includes(g.id))}<span><b>${g.name}</b>${g.for}</span></label>`).join('')}</div>`))}
     <h3>Playing</h3><div class="trrow trpair">${menu('open', 'open', 'Games open', F.OPEN, d.open)}${menu('limit', 'limit', 'Daily limit for each game', F.LIMITS, d.limit)}</div>${d.open === 'after' ? d.kids.map((k, i) => F.waits(k) ? '' : `<p class="trnote">Games wait for morning and daytime chores, and ${name(i)} has none. Go back a screen to add one, such as Make my bed.</p>`).join('') : ''}`],
 };
+/* Shown on each screen. True for a trial, which never uses the online database. If a real account ever uses these screens,
+   its answers sync, so these lines must not be shown there. Keep them in step with shared/privacy.js. */
+const KEPT = {
+  1: 'Your answers are saved only in this browser. They are not copied to an online database.',
+  2: 'Names and grades stay on this device. The hub does not send them to anyone, and nicknames work everywhere.',
+  3: 'Your week stays on this device. The setup does not ask for your calendar or your address.',
+  4: 'Chores and points stay on this device too. Children never need an account or an email address.',
+  5: 'Game scores stay on this device too. Clearing the browser erases everything, so save a backup now and then.',
+};
+const PADLOCK = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7 10V8a5 5 0 0110 0v2" fill="none" stroke="currentColor" stroke-width="2.500"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/></svg>';
 // Fills in the suggestions a screen starts with, once. A choice already made is kept.
 function suggest() { if (at === 4) d.kids.forEach(k => { k.jobs ||= F.suggested(+k.age, d.help); }); if (at === 5) { const p = F.playFor(d.help); d.open ||= p.open; d.limit ||= p.limit; d.kids.forEach((k, i) => { k.theme ||= F.themeFor(k, i); }); } }
 function check() { if (at === 1 && !d.help.length) return 'Choose at least one to go on.'; if (at === 2) { const i = d.kids.findIndex(k => !k.age); return i < 0 ? wrong(d.g) : `Choose a grade for ${F.kidName(d, i)}.`; } if (at === 3) for (const [i, k] of d.kids.entries()) for (const [a, days] of k.acts) if (!days) return `Pick at least one day for ${F.kidName(d, i)}'s ${F.ACTIVITIES[a][0].toLowerCase()}, or remove it.`; return ''; }
@@ -93,7 +103,9 @@ function ready() { const s = F.clean(demo.now()?.setup), rows = [...s.help.map(h
   return `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Your hub is ready</h2><p>Everything you chose is in place. Good things to do first:</p><ol class="trnext">${rows.map(([t, n, about]) => `<li><button class="opt" data-a="grown" data-t="${t}"><span><b>${n}</b>${about}</span><i aria-hidden="true">›</i></button></li>`).join('')}</ol><div><button class="btn" data-a="trhome">Open the hub</button></div></div>`; }
 
 export function view() { if (at === 'ready') return ready(); if (!at) return WELCOME(); suggest(); const [q, about, body] = STEP[at];
-  return `<form class="trform" data-f="trnext"><div class="trtop"><span>Step ${at} of ${LAST}</span><div class="trbar" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= at ? 'on' : ''}"></i>`).join('')}</div></div><h2 id="trhead" tabindex="-1">${q}</h2><p>${about}</p>${body()}
+  return `<form class="trform" data-f="trnext"><div class="trtop"><span>Step ${at} of ${LAST}</span><div class="trbar" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= at ? 'on' : ''}"></i>`).join('')}</div></div><h2 id="trhead" tabindex="-1">${q}</h2><p>${about}</p>
+  <div class="trkept">${PADLOCK}<p>${KEPT[at]} <button type="button" class="quiet" data-a="where">Read more</button></p></div>
+  ${body()}
   <p class="err" role="alert">${H.esc(err)}</p><div class="quick trgo"><button type="button" class="btn alt" data-a="trgo" data-n="${at - 1}" data-back="1">Back</button><button class="btn">${at === LAST ? 'Finish' : 'Next'}</button></div></form>`; }
 
 /* ---------- starting, and looking after a trial ---------- */
