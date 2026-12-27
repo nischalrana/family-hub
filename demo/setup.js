@@ -97,7 +97,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export function capture(setup, at) {
   const s = clean(structuredClone(setup)), was = new Map(build(s, at)), now = kids(), set = settings();
   if (set.title !== titleOf(s)) s.title = set.title || 'plain';
-  if (!same(set.grownups, s.g.filter(Boolean))) s.g = [set.grownups[0] || 'Mom', set.grownups[1] || ''];
+  if (!same(set.grownups, s.g)) s.g = [...set.grownups];
   if (LIMITS[set.limit] && GAMES.every(g => set[g.limit] === set.limit)) s.limit = String(set.limit); if (TARGETS[set.target]) s.target = String(set.target);
   s.kids = s.kids.filter(k => now.some(x => x.id === k.id)); for (const k of now) if (!s.kids.some(x => x.id === k.id) && s.kids.length < MOST) s.kids.push(newKid(1, {id: k.id, name: k.name, start: k.start, set: 'none', label: 'plain'}));
   if (!s.kids.length) s.kids = setup.kids;

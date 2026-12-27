@@ -16,7 +16,10 @@ const answers = {help: 'screens', family: 'Test', g: ['', 'Nana Jo'], open: '', 
 const s = F.finish(answers); ok('finished answers pass every menu', same(F.clean(s), s)); const at = Date.now();
 for (const [id, r] of F.family(s, at)) store._put(id, r);
 ok('players', same(kids().map(k => [k.name, k.start]), [['Zuzu', 'first'], ['Explorer 2', 'early']]), kids()); { const R = await import('../reading/logic.js'); ok('stories start at the grade', R.levelOf('kid1') === 2 && R.levelOf('kid2') === 1); }
-ok('grown-ups', same(settings().grownups, ['Grown-up', 'Nana Jo']));
+ok('grown-ups: only the names typed', same(settings().grownups, ['Nana Jo'])); ok('names count as saved', S.named());
+ok('any number of names, tidied', same(S.names([' Baba ', 'nana jo, Tía Ana', 'Nana Jo', '', null]), ['Baba', 'nana jo', 'Tía Ana']) && S.names([...Array(30)].map((_, i) => 'G' + i)).length === S.MOST_GROWN && same(F.finish({...answers, g: ['A', 'B', 'C', 'D']}).g, ['A', 'B', 'C', 'D']));
+{ const was = store.get('settings'); store.del('settings'); ok('nobody is called Mom or Dad by default', same(settings().grownups, ['Grown-up']) && !S.named()); S.saveSettings({limit: 5}); ok('another setting does not save made-up names', !S.named() && settings().limit === 5 && !('grownups' in store.get('settings')));
+  store.set('settings', 'settings', {grownups: ['Mom', 'Dad'], title: 'Ours'}); S.saveSettings({limit: 5}); ok('saved names stay as they are', S.named() && same(settings().grownups, ['Mom', 'Dad']) && settings().title === 'Ours'); store.set('settings', 'settings', was); }
 ok('page name', settings().title === 'Test Family Hub'); ok('every game has the limit', GAMES.every(g => settings()[g.limit] === 10));
 ok('theme follows the activity', L.setOf('kid1').theme === 'dance' && L.setOf('kid2').theme === 'space'); ok('chosen chores only', same(L.choresOf('kid2').map(c => c.text), ['Make my bed']));
 ok('bags on activity days', same(L.choresOf('kid1').find(c => c.text === 'Pack my dance bag').days, [2, 4])); ok('activities are in the week with no made-up time or driver', E.all().length === 2 && E.all().every(e => !e.time && !e.by));

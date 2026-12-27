@@ -36,6 +36,7 @@ ok('capture is steady', same(S.capture(seen, at), seen), S.capture(seen, at), se
 // Links
 const secret = S.clean({...seen, title: 'Our secret title', g: ['Nana Rose', 'Dad']}); secret.kids[0].label = 'Secret chart'; secret.kids[0].reward = 'Secret reward'; const got = S.fromLink(S.toLink(secret));
 ok('links carry menu choices', got.cover === 'dance' && got.icon === '🩰' && got.kids[0].theme === 'ocean' && same(got.kids[0].acts, seen.kids[0].acts)); ok('links carry nothing typed', !/Zuzu|Comet|Test|secret|Rose|Stretch/i.test(JSON.stringify(got) + Buffer.from(S.toLink(secret), 'base64').toString()));
+ok('links keep how many grown-ups there are', same(got.g, ['Grown-up', 'Dad']) && same(S.fromLink(S.toLink({...seen, g: ['Mama', 'Ms. Lee', 'Jo']})).g, ['Mama', 'Grown-up 2', 'Grown-up 3']));
 ok('broken links are refused', S.fromLink('%%%') === null && S.fromLink('e30') === null); ok('odd values are dropped', S.clean({cover: 'constructor', color: '__proto__', kids: [{theme: '<b>', acts: 'x', id: '"><'}]}).kids[0].theme === 'race');
 // Saved setups and the end
 demo.keep(seen); demo.keep({...seen, family: 'Again'}); ok('saving twice updates one setup', demo.sets().length === 1 && demo.sets()[0].family === 'Again');

@@ -1,7 +1,7 @@
 /* Setting up a family: the choices on the forms, checking them, and the documents they turn into. No screens here.
    Demo families (demo/setup.js) and new families (start/start.js) share this file. Every menu reads its options from
    here, so a new activity or look is one more line. */
-import {newId, today} from '../shared/store.js';
+import {newId, today, names} from '../shared/store.js';
 import {GAMES, limitsOf} from '../shared/games.js';
 import * as L from '../chores/logic.js';
 import {THEMES as CHARTS} from '../chores/themes.js';
@@ -9,7 +9,7 @@ import {THEMES as CHARTS} from '../chores/themes.js';
 /* ---------- menus ---------- */
 export const PEOPLE = ['Mom', 'Dad', 'Mama', 'Papa', 'Grandma', 'Grandpa', 'Aunt', 'Uncle', 'Guardian'];
 export const TITLES = {hub: f => `${f} Family Hub`, the: f => `The ${f} Family`, hq: f => `${f} Family HQ`, home: f => `${f} Home Base`, plain: () => 'Family Hub'};
-export const HELP = {evenings: 'Busy weekday evenings', chores: 'Chores and routines', learning: 'Learning a little every day', screens: 'Less screen time', together: 'Keeping both parents in the loop'};
+export const HELP = {evenings: 'Busy weekday evenings', chores: 'Chores and routines', learning: 'Learning a little every day', screens: 'Less screen time', together: 'Keeping every grown-up in the loop'};
 export const COVERS = {'': 'Mountains', dance: 'Dance stage', sport: 'Sports field', ocean: 'Ocean', space: 'Space', dino: 'Dinosaur valley', race: 'Race track', train: 'Train line'};
 export const COLORS = {'': ['Blue', '#1c6fa8'], green: ['Green', '#1f7a45'], teal: ['Teal', '#0c6f7f'], purple: ['Purple', '#6a3fb0'], berry: ['Berry', '#b3264a'], brown: ['Brown', '#8a5200']};
 export const ICONS = {'': 'Mountain', '🩰': '🩰 Ballet shoes', '⚽': '⚽ Soccer ball', '🏀': '🏀 Basketball', '🎵': '🎵 Music', '🎨': '🎨 Paint', '🐾': '🐾 Paw prints', '🏡': '🏡 House', '⭐': '⭐ Star'};
@@ -72,20 +72,22 @@ export const labelOf = (s, i) => { const k = s.kids[i]; if (!LABELS[k.label]) re
 /* Setups come back from this device's storage or from a link, so anything that is not on a menu is dropped. */
 const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', from = (menu, v, or) => Object.hasOwn(menu, String(v)) ? String(v) : or;
 const some = (v, list) => Array.isArray(v) ? list.filter(x => v.includes(x)) : [];
+const grown = v => { const l = names(v); return l.length ? l : ['Grown-up']; }; // any number of them, one or more
 const GOALS = Object.fromEntries(L.GOALS);
 export function clean(s) {
   const b = blank(), o = {...b, ...(s && typeof s === 'object' ? s : {})}, seen = new Set();
   const list = (Array.isArray(o.kids) ? o.kids : []).slice(0, MOST).map((k, i) => { const d = newKid(i + 1); k = {...d, ...(k && typeof k === 'object' ? k : {})};
     let id = /^\w{1,20}$/.test(k.id) ? k.id : d.id; while (seen.has(id)) id = 'kid' + (seen.size + 1) + newId(); seen.add(id);
     return {id, name: str(k.name, 20), age: from(AGES, k.age, d.age), start: from(MATH, k.start, d.start), acts: [0, 1, 2].map(n => [from(ACTIVITIES, k.acts?.[n]?.[0], ''), /^[0-6]{1,7}$/.test(k.acts?.[n]?.[1]) ? String(k.acts[n][1]) : '1']), theme: from(CHART, k.theme, d.theme), label: str(k.label, 30) || 'plain', set: from(SETS, k.set, d.set), goal: from(GOALS, k.goal, d.goal), reward: str(k.reward, 60) || d.reward, world: from(WORLDS, k.world, d.world), sheet: from(SHEETS, k.sheet, ''), jobs: some(k.jobs, JOBS), off: some(k.off, GAMES.map(g => g.id))}; });
-  return {v: 1, id: str(o.id, 30) || b.id, family: str(o.family, 30), title: str(o.title, 40) || 'hub', g: [str(o.g?.[0], 20) || 'Mom', str(o.g?.[1], 20)], help: from(HELP, o.help, b.help), cover: from(COVERS, o.cover, ''), color: from(COLORS, o.color, ''), icon: from(ICONS, o.icon, ''), lock: from(LOCKS, o.lock, 'open'), sample: from(SAMPLE, o.sample, 'week'), limit: from(LIMITS, o.limit, '0'), open: from(OPEN, o.open, 'show'), target: from(TARGETS, o.target, '0.8'), kids: list.length ? list : b.kids, extra: o.extra && typeof o.extra === 'object' ? o.extra : {}};
+  return {v: 1, id: str(o.id, 30) || b.id, family: str(o.family, 30), title: str(o.title, 40) || 'hub', g: grown(o.g), help: from(HELP, o.help, b.help), cover: from(COVERS, o.cover, ''), color: from(COLORS, o.color, ''), icon: from(ICONS, o.icon, ''), lock: from(LOCKS, o.lock, 'open'), sample: from(SAMPLE, o.sample, 'week'), limit: from(LIMITS, o.limit, '0'), open: from(OPEN, o.open, 'show'), target: from(TARGETS, o.target, '0.8'), kids: list.length ? list : b.kids, extra: o.extra && typeof o.extra === 'object' ? o.extra : {}};
 }
 /* A link carries menu choices only. Names, typed text and pictures stay behind. */
-export function toLink(s) { const c = clean(s), menu = (m, v, or) => from(m, v, or), P = v => PEOPLE.includes(v) ? v : '';
-  const o = {t: menu(TITLES, c.title, 'hub'), g: [P(c.g[0]), P(c.g[1])], h: c.help, c: c.cover, o: c.color, i: c.icon, l: c.lock, s: c.sample, m: c.limit, d: c.target, k: c.kids.map(k => [k.age, k.start, k.acts.filter(a => a[0]), k.theme, menu(LABELS, k.label, 'act'), k.set, k.goal, Math.max(0, L.REWARDS.indexOf(k.reward)), k.world, k.sheet])};
+const PLAIN = /^Grown-up( \d\d?)?$/;
+export function toLink(s) { const c = clean(s), menu = (m, v, or) => from(m, v, or), P = (v, i) => PEOPLE.includes(v) || PLAIN.test(v) ? v : i ? `Grown-up ${i + 1}` : 'Grown-up'; // a typed name becomes a plain one
+  const o = {t: menu(TITLES, c.title, 'hub'), g: c.g.map(P), h: c.help, c: c.cover, o: c.color, i: c.icon, l: c.lock, s: c.sample, m: c.limit, d: c.target, k: c.kids.map(k => [k.age, k.start, k.acts.filter(a => a[0]), k.theme, menu(LABELS, k.label, 'act'), k.set, k.goal, Math.max(0, L.REWARDS.indexOf(k.reward)), k.world, k.sheet])};
   return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
-export function fromLink(t) { try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))), P = v => PEOPLE.includes(v) ? v : '';
-  return clean({title: from(TITLES, o.t, 'hub'), g: [P(o.g?.[0]), P(o.g?.[1])], help: o.h, cover: o.c, color: o.o, icon: o.i, lock: o.l, sample: o.s, limit: o.m, target: o.d, kids: o.k.map((k, i) => ({id: 'kid' + (i + 1), age: k[0], start: k[1], acts: k[2], theme: k[3], label: from(LABELS, k[4], 'act'), set: k[5], goal: k[6], reward: L.REWARDS[k[7]], world: k[8], sheet: k[9]}))}); } catch { return null; } }
+export function fromLink(t) { try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))), P = v => PEOPLE.includes(v) || PLAIN.test(v) ? v : '';
+  return clean({title: from(TITLES, o.t, 'hub'), g: Array.isArray(o.g) ? o.g.map(P) : [], help: o.h, cover: o.c, color: o.o, icon: o.i, lock: o.l, sample: o.s, limit: o.m, target: o.d, kids: o.k.map((k, i) => ({id: 'kid' + (i + 1), age: k[0], start: k[1], acts: k[2], theme: k[3], label: from(LABELS, k[4], 'act'), set: k[5], goal: k[6], reward: L.REWARDS[k[7]], world: k[8], sheet: k[9]}))}); } catch { return null; } }
 
 /* ---------- from a setup to saved documents ----------
    Writes what the form asked for and nothing else: players, chores, activities and settings. put(id, kind, data) saves one.
@@ -94,7 +96,7 @@ const actDays = v => [...String(v)].map(Number), packing = ([a, d]) => { const [
 export const CLASS = d => /^[06]/.test(d) ? '10:30' : '17:30'; // weekends in the morning, school days after work
 export const event = (put, id, d, at) => put('event.' + id, 'event', {text: '', kind: 'appt', date: '', to: '', time: '', end: '', repeat: '', days: [], until: '', skip: {}, kids: [], folks: [], by: '', where: '', note: '', secret: false, at, ...d});
 export function write(put, s, at, begin, sample = false) {
-  const by = s.g.filter(Boolean);
+  const by = names(s.g);
   put('settings', 'settings', {title: titleOf(s), cal: '', links: [], grownups: by, ...limitsOf(+s.limit), target: +s.target, cover: s.cover, color: s.color, icon: s.icon});
   for (const id of ['kid1', 'kid2']) if (!s.kids.some(k => k.id === id)) put('kid.' + id, 'kid', null); // the hub's two placeholder players
   s.kids.forEach((k, i) => {
@@ -127,7 +129,7 @@ export const themeFor = (k, i) => { const kinds = k.acts.map(a => ACTIVITIES[a[0
 export const playFor = help => help === 'screens' ? {open: 'after', limit: '10'} : {open: 'show', limit: '15'};
 /* Turns finished answers into a setup. */
 export function finish(d) { const play = playFor(d.help);
-  return clean({...d, g: [d.g[0]?.trim() || 'Grown-up', d.g[1]], sample: 'new', lock: 'open', open: d.open || play.open, limit: d.limit || play.limit, extra: {},
+  return clean({...d, sample: 'new', lock: 'open', open: d.open || play.open, limit: d.limit || play.limit, extra: {},
     kids: d.kids.map((k, i) => { const theme = k.theme || themeFor(k, i); return {...k, start: +k.age < 6 ? 'early' : 'first', set: 'none', jobs: k.jobs || suggested(+k.age, d.help), theme, world: ['space', 'dino'].includes(theme) ? theme : 'peak'}; })}); }
 /* A blank-slate family: what they chose, with no made-up messages, to-dos, scores or times. Returns [document id, record] pairs. */
 export function family(s, at) { const out = [], put = (id, k, d) => out.push([id, d ? {k, d, u: at} : {k, d: {}, u: at, x: 1}]);
