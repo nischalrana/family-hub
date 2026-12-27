@@ -12,4 +12,7 @@ is(names(E.on('2027-03-04')), [], 'nothing before the first day'); is(names(E.on
 E.skip(dance, '2027-03-16'); is([names(E.on('2027-03-16')).includes('dance'), names(E.on('2027-03-18'))], [false, ['dance']], 'one day called off');
 is([E.next(E.get(dance), '2027-03-15'), E.next(E.get(dance), '2027-05-01'), E.next(E.get(leap), '2027-03-01')], ['2027-03-18', '', '2028-02-29'], 'next time');
 is([E.clock('00:05'), E.clock('12:00'), E.span(E.get(dance))], ['12:05 AM', '12 PM', '5 PM to 6:30 PM'], 'times');
+{ const id = E.save('', {text: 'shift', repeat: 'week', days: [3], date: '2027-06-02', time: '18:30', end: '07:30'}), e = E.get(id); // a Wednesday
+is([E.overnight(e), E.span(e)], [true, '6:30 PM to 7:30 AM the next day'], 'a night shift ends the next day'); is([names(E.on('2027-06-02')), names(E.on('2027-06-03')), names(E.on('2027-06-09'))], [['shift'], [], ['shift']], 'it belongs to the day it starts');
+is([E.overnight({...e, end: '23:00'}), E.overnight({...e, end: ''}), E.overnight({...e, to: '2027-06-05'}), E.overnight({...e, time: '', end: ''})], [false, false, false, false], 'other events do not'); }
 console.log(bad ? bad + ' problems' : 'Events all fine'); if (bad) process.exitCode = 1;
