@@ -65,7 +65,7 @@ function fitNames() { document.querySelectorAll('.pick .go').forEach(e => { e.st
 const voiceQ = force => { const c = COUNTRIES[Q.id]; Q.done === 'tell' ? speak(`This is ${c.say}. It is in ${partText(c.part)}.`, [], force) : Q.done ? speak(`Yes! ${c.say}!`, [], force) : speak(Q.no ? `Not quite. ${Q.clue.text} Try again!` : 'Which country is this?', force || K().start === 'early' ? Q.picks.filter(x => x !== Q.no) : [], force); };
 const timeUp = () => { const m = settings().limitWorld; return !!m && (P().days[today()]?.s || 0) / 60 >= m + extra; };
 function ask() {
-  const g = games(kid); if (!extra && !g.open) return stop(g.hide ? 'Games are closed today.' : 'Chores first, then games.', `${g.left ? `${g.left} to go. ` : ''}The map will wait for you.`, 'Grown-up: open for now');
+  const g = games(kid, 'world'); if (!extra && !g.open) return stop(g.hide ? 'Games are closed today.' : 'Chores first, then games.', `${g.left ? `${g.left} to go. ` : ''}The map will wait for you.`, 'Grown-up: open for now');
   if (timeUp()) return stop('Time for a break', 'Great exploring today! The map will be here next time.', 'Grown-up: 10 more minutes');
   const s = P().skills, lv = levelOf(s, K().start), back = redo.findIndex(r => r.n <= asked && !recent.slice(-2).includes(r.id)), id = back >= 0 ? redo.splice(back, 1)[0].id : pick(s, lv, recent);
   asked++; recent = [...recent, id].slice(-12); Q = {id, lv, picks: choices(id, lv, GEO[id].near), at: performance.now()}; beat = Date.now(); labels = [];

@@ -2,6 +2,7 @@
 import {kids, local, today, newId} from '../shared/store.js';
 import * as L from './logic.js';
 import {THEMES, themeOf, scene} from './themes.js';
+import {GAMES, fullName} from '../shared/games.js';
 import {changes} from './today.js';
 
 let H, kid = local.get('fam:chkid'), day = '', asOf = '', from = null; // H: helpers handed over by hub.js
@@ -15,6 +16,7 @@ const current = () => { const ks = kids(), k = ks.find(k => k.id === kid) || ks[
 /* ---------- Kids tab ---------- */
 // Whether the chosen child's games show, wait for chores, or stay hidden. Hidden games take their scores off the page too.
 export const gamesNow = () => { const k = current(); return k ? {k: k.id, ...L.games(k.id)} : {open: true}; };
+export const without = id => L.setOf(id).off; // games a grown-up left out for this child
 export const hides = id => L.setOf(id).games === 'hide';
 const steps = (c, k) => { const s = L.stepsOf(c, k.id); return s.length ? `<ol class="chsteps" aria-label="Steps for ${H.esc(c.text)}">${s.map(x => `<li><span aria-hidden="true">${H.face('s-' + x.id, x.i)}</span>${H.esc(x.t)}</li>`).join('')}</ol>` : ''; };
 const diff = (k, d) => { const {different, usual} = changes(k, d), box = (l, n, cls = '') => l.length ? `<div class="chdiff ${cls}"><h3>${n}</h3>${l.map(e => `<p><span aria-hidden="true">${e.icon}</span><span><b>${H.esc(e.text)}</b>${e.time ? `, ${H.esc(e.time)}` : ''}</span></p>`).join('')}</div>` : '', on = d === today(); return box(different, on ? 'Different today' : 'Different this day') + box(usual, on ? 'Also today' : 'Also this day', 'usual'); };
@@ -77,7 +79,7 @@ export function setup(id) {
   <ul class="chdone">${done.slice(0, 12).map(([key, e]) => `<li class="chrow"><span class="cht"><b>${esc(e.v.n)}</b><small>${L.label(e.v.d || now, {weekday: 'long'})}</small></span><button class="quiet" data-a="chagain" data-k="${esc(k.id)}" data-w="${w.week}" data-key="${esc(key)}" aria-label="Not finished yet: ${esc(e.v.n)}">Not finished yet</button></li>`).join('')}</ul>
   <form class="stackf" data-f="chsay" data-k="${esc(k.id)}"><label>Leave a note on today's chart<input id="t-chsay" list="chpraise" maxlength="120" required autocomplete="off" placeholder="${PRAISE[0]}"></label><datalist id="chpraise">${PRAISE.map(p => `<option value="${p}">`).join('')}</datalist><div class="quick"><button class="btn alt">Add note</button></div>${w.say(now) ? `<p class="none">Today's note: ${esc(w.say(now))}</p>` : ''}</form>
   <h2>Keeping track</h2><label>How ${esc(k.name)}'s chores are ticked<select id="chpaper" data-c="chpaper" data-k="${esc(k.id)}"><option value="">On screen, or copied from paper</option><option value="1" ${s.paper ? 'selected' : ''}>Paper only, nothing to enter</option></select></label>${sw('chstepson', 'Show small steps', s.steps, `data-k="${esc(k.id)}"`, 'On the chart and the daily sheet')}
-  <h2>Games on the Kids tab</h2><label>When ${esc(k.name)} is chosen<select id="chgames" data-c="chgames" data-k="${esc(k.id)}">${[['show', 'Always show games'], ['after', 'Open after chores'], ['hide', 'Hide games']].map(([v, n]) => `<option value="${v}" ${s.games === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><p class="none">After chores means the day's chores, except evening ones. Math Quest, Kingdom of 64, Country Quest, Frog Pond and Mancala Garden also check this when a battle, level or question starts. Key Steps piano only loses its link here, so a saved bookmark still opens it.</p>
+  <h2>Games on the Kids tab</h2><label>When ${esc(k.name)} is chosen<select id="chgames" data-c="chgames" data-k="${esc(k.id)}">${[['show', 'Always show games'], ['after', 'Open after chores'], ['hide', 'Hide games']].map(([v, n]) => `<option value="${v}" ${s.games === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><p class="none">After chores means the day's chores, except evening ones. The games also check this when a battle, level or question starts. Key Steps piano only loses its link here, so a saved bookmark still opens it.</p><fieldset class="chgamelist"><legend>${esc(k.name)}'s games</legend>${GAMES.map(g => sw('chgame', fullName(g), !s.off.includes(g.id), `data-k="${esc(k.id)}" data-g="${g.id}"`, g.for, g.id)).join('')}</fieldset>
   <h2>Weekly goal and rewards</h2><label>Goal<select id="chgoal" data-c="chgoal" data-k="${esc(k.id)}">${L.GOALS.map(([v, n]) => `<option value="${v}" ${s.goal === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><p class="none">Points start fresh each Monday, and are never taken away for behavior. ${esc(k.name)} chooses one reward from this list each week.</p>
   <ul>${s.rewards.map((r, i) => `<li class="chrow"><span class="cht">${esc(r)}</span><button class="x" data-a="chdroprew" data-k="${esc(k.id)}" data-i="${i}" aria-label="Remove ${esc(r)}">×</button></li>`).join('')}</ul>
   <form class="chnew" data-f="chrew" data-k="${esc(k.id)}"><input id="t-chrew" aria-label="New reward" placeholder="Add a reward" maxlength="60" required autocomplete="off"><button class="btn alt">Add</button></form>
@@ -146,7 +148,7 @@ export const FORM = {
 export const CHG = {
   chstep: e => { const {id, n, p} = e.dataset, l = stepsAt(id), v = e.value.trim(); if (!v || !l[n]) return; l[n][p] = v; L.saveSteps(id, l); if (p === 'i') stepper(id, e.id); },
   cheasy: e => L.setEasy(e.dataset.k, e.dataset.d, e.checked), chkeep: e => { const {k, id} = e.dataset, l = L.setOf(k).easy.filter(x => x !== id); L.saveSet(k, {easy: e.checked ? [...l, id] : l}); }, chopen: e => L.openGames(e.dataset.k, e.checked), chpaperwon: e => L.paperWon(e.dataset.k, L.monday(), e.checked),
-  chpaper: e => L.saveSet(e.dataset.k, {paper: !!e.value}), chstepson: e => L.saveSet(e.dataset.k, {steps: e.checked}), chgames: e => L.saveSet(e.dataset.k, {games: e.value}),
+  chpaper: e => L.saveSet(e.dataset.k, {paper: !!e.value}), chstepson: e => L.saveSet(e.dataset.k, {steps: e.checked}), chgames: e => L.saveSet(e.dataset.k, {games: e.value}), chgame: e => { const {k, g} = e.dataset, off = L.setOf(k).off.filter(x => x !== g); L.saveSet(k, {off: e.checked ? off : [...off, g]}); },
   chtheme: e => L.saveSet(e.dataset.k, {theme: e.value}), chlabel: e => L.saveSet(e.dataset.k, {label: e.value.trim()}), chgoal: e => L.saveSet(e.dataset.k, {goal: +e.value}),
   chage: e => { local.set('fam:chage.' + e.dataset.k, e.value); document.querySelectorAll('.chopt[data-age]').forEach(l => { l.hidden = +l.dataset.age > +e.value; }); },
 };

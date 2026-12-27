@@ -91,7 +91,7 @@ function rest(){home();const t='Great playing today! King Kip and his friends ar
 async function askMore(){if(await askParent()){more+=10;home();}}
 function openLevel(id){
   const L=LEVELS.find(l=>l.id===id);if(!L)return home();
-  bank();const g=games(kid);if(!more&&(!G||G.over)&&!g.open)return choresFirst(g);if((!G||G.over)&&timeUp())return rest();
+  bank();const g=games(kid,'chess');if(!more&&(!G||G.over)&&!g.open)return choresFirst(g);if((!G||G.over)&&timeUp())return rest();
   const s=L.type==='game'?startPos():fromPlace(L.place,'w');
   G={L,s,hist:[],sel:null,stars:new Set((L.stars||[]).map(sq)),moves:0,hints:0,wrong:0,over:false,busy:false,step:1,last:null,hint:null,pop:-1,par:0};
   if(L.type==='stars'||L.type==='capture'){const p=solveSolo(s,[...G.stars],12);G.par=p?p.length:0;}

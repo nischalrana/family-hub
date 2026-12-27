@@ -96,7 +96,7 @@ const name = p => E.side(p) === 'w' ? E.isKing(p) ? 'your king' : 'your frog' : 
 const alone = () => ['stars', 'capture'].includes(G.L.type), JUMP = 'A jump is waiting! When you can jump, you must.';
 function openLevel(id) {
   const L = LEVELS.find(l => l.id === id); if (!L) return home();
-  bank(); const g = games(kid), fresh = !G || G.over; if (!more && fresh && !g.open) return choresFirst(g); if (fresh && timeUp()) return rest();
+  bank(); const g = games(kid, 'checkers'), fresh = !G || G.over; if (!more && fresh && !g.open) return choresFirst(g); if (fresh && timeUp()) return rest();
   const s = E.fromPlace(L.place || E.START[L.size]);
   G = {L, s, hist: [], sel: null, stars: new Set((L.stars || []).map(x => E.sq(x, s.n))), moves: 0, hints: 0, wrong: 0, over: false, busy: false, step: 1, last: null, hint: null, hop: null, path: [], par: 0};
   if (alone()) G.par = E.solve(s, [...G.stars])?.length || 0;

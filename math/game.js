@@ -77,7 +77,7 @@ function stopSheet(i) { const th = pf().theme, [n, c, story] = STOPS[th][i], p =
 /* ---------- battle ---------- */
 function limitHit(ids) { const lim = settings().limit; if (!lim) return false; return ids.some(id => ((P(id).days[today()]?.s || 0) / 60) >= lim + extra); }
 // Some children's games wait for their chores. A grown-up can open them from here too.
-const waiting = ids => !extra && ids.map(games).find(g => !g.open);
+const waiting = ids => !extra && ids.map(id => games(id, 'math')).find(g => !g.open);
 function choresFirst(g) { const t = g.hide ? 'Games are closed today.' : 'Chores first, then games.'; sheet(`<h2>${t}</h2><div class="big">${creature('rabi', 1)}</div><p>${g.left ? `${g.left} to go. ` : ''}Your friends will wait for you.</p><div class="row">${btn('home', 'OK')}${btn('more', 'Grown-up: open for now', 'alt')}</div>`); say(t); }
 function rest() { sheet(`<h2>Time for a break</h2><div class="big">${creature('rabi', 1)}</div><p>Great playing today! Your friends are resting too. They will be here next time.</p><div class="row">${btn('home', 'All done')}${btn('more', 'Grown-up: 10 more minutes', 'alt')}</div>`); say('Great playing today! Time for a break.'); }
 function fight(o) { const ids = o.ids || [kid]; const g = waiting(ids); if (g) return choresFirst(g); if (limitHit(ids)) return rest();

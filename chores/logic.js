@@ -3,7 +3,7 @@
    Saved documents
    chore.<id>            {text, icon, how, pts, when, days: [0-6] or 'once', kids: {<kid>: <date it started>}, steps: [{id, t, i}], at}
    chset.<kid>           {theme, label, goal, rewards, order: [chore ids], sheet: 'pics' or 'words',
-                          easy: [chore ids kept on easier days], games: 'show', 'after' or 'hide', paper: true if nothing is entered, steps: false to leave out small steps}
+                          easy: [chore ids kept on easier days], games: 'show', 'after' or 'hide', off: [games this child does not see], paper: true if nothing is entered, steps: false to leave out small steps}
    img.c-<chore id>, img.s-<step id>   {src} the family's own photos
    chw.<kid>.<monday>.<device>   {kid, week, m: {<key>: {v, at}}}
      Keys in m: t.<chore>.<day or week> a tick, need, won, pick, given, say.<day>, easy.<day> an easier day, open.<day> games opened by a grown-up
@@ -21,7 +21,7 @@ export const label = (s, o) => at(s).toLocaleDateString('en-US', o);
 /* ---------- settings for each child ---------- */
 export const REWARDS = ['Pick the family movie', 'Choose what is for dinner', 'Stay up 15 minutes later', 'One-on-one time with a grown-up', 'Family game night', 'Extra trip to the park'];
 export const GOALS = [[.6, 'Gentle: 60% of the points'], [.75, 'Balanced: 75% of the points'], [.9, 'Stretch: 90% of the points']];
-export const setOf = kid => ({theme: 'race', label: '', goal: .75, rewards: REWARDS, easy: [], games: 'show', paper: false, steps: true, ...store.get('chset.' + kid)});
+export const setOf = kid => ({theme: 'race', label: '', goal: .75, rewards: REWARDS, easy: [], games: 'show', off: [], paper: false, steps: true, ...store.get('chset.' + kid)});
 export const saveSet = (kid, p) => { store.set('chset.' + kid, 'chset', {...setOf(kid), ...p}); settle(kid); };
 
 /* ---------- chores ---------- */
@@ -75,8 +75,8 @@ export function setEasy(kid, day, on) { const w = monday(day); put(kid, w, 'easy
 // With a paper-only chart, a grown-up says when the goal is reached.
 export const paperWon = (kid, w, on) => put(kid, w, 'won', on ? {need: week(kid, w).need, paper: 1} : null);
 /* Whether a child's games are open today. "After chores" waits for the day's chores except evening ones, or games would only open at bedtime.
-   A grown-up can open them for one day in every case. */
-export function games(kid) { const s = setOf(kid), d = today(); if (s.games === 'show') return {open: true}; const w = week(kid); if (w.opened(d)) return {open: true}; if (s.games === 'hide') return {open: false, hide: true}; if (s.paper) return {open: false, ask: true};
+   A grown-up can open them for one day in every case. Name a game to also check that it is one of this child's games. */
+export function games(kid, game) { const s = setOf(kid), d = today(); if (s.off.includes(game) && !week(kid).opened(d)) return {open: false, hide: true}; if (s.games === 'show') return {open: true}; const w = week(kid); if (w.opened(d)) return {open: true}; if (s.games === 'hide') return {open: false, hide: true}; if (s.paper) return {open: false, ask: true};
   const left = w.plans[d].filter(c => c.when !== 'eve' && !w.tick(c, d)?.on).length; return {open: !left, left}; }
 export const openGames = (kid, on) => put(kid, monday(), 'open.' + today(), on ? 1 : null);
 // A grown-up asks for another go. The child sees "Nearly there", and nothing earned elsewhere changes.

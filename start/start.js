@@ -1,0 +1,145 @@
+/* A new family's first minutes: the welcome page, the five setup screens, the page that shares a trial, and looking after one.
+   Answers become a family in family/family.js. For now they start a 14-day trial, kept in this browser by shared/store.js.
+   Real accounts can use the same screens later: only begin() decides where the finished family is saved. */
+import {demo, settings, saveSettings} from '../shared/store.js';
+import * as F from '../family/family.js';
+import {GAMES} from '../shared/games.js';
+import {THEMES, scene} from '../chores/themes.js';
+
+let H, at = 0, d = null, to = '', err = '', more = {}, note = ''; // at: 0 welcome, 1 to 5 the screens, 'ready' the last page; d: the answers; to: where feedback goes
+export const setUp = h => { H = h; };
+const $ = s => document.querySelector(s), KEY = 'hubtrial', LAST = 5;
+const DAYS = [['1', 'Mon'], ['2', 'Tue'], ['3', 'Wed'], ['4', 'Thu'], ['5', 'Fri'], ['6', 'Sat'], ['0', 'Sun']];
+// Half-finished answers last until this browser tab closes, so a reload or the Back button loses nothing.
+const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify({d, to})); } catch {} };
+const child = n => ({...F.newKid(n), age: '6', acts: [], theme: '', jobs: null});
+const fresh = () => ({help: '', family: '', g: ['', ''], open: '', limit: '', kids: [child(1)]});
+function recall() { if (d) return; let s; try { s = JSON.parse(sessionStorage.getItem(KEY)); } catch {} to ||= contact(s?.to); d = Array.isArray(s?.d?.kids) ? s.d : fresh(); }
+
+/* ---------- where feedback goes ----------
+   The address is a setting of the family that shares the trial, and travels inside the link. It is never in the public code. */
+export function contact(v) { v = String(v ?? '').trim(); if (/^[^\s@<>"'&?]+@[^\s@<>"'&?]+\.[^\s@<>"'&?]+$/.test(v) && v.length < 80) return v; const n = v.replace(/[\s().-]/g, ''); return /^\+?\d{7,15}$/.test(n) ? n : ''; }
+const pack = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), unpack = s => { try { return atob(s.replace(/-/g, '+').replace(/_/g, '/')); } catch { return ''; } };
+export const linkTo = c => `${location.origin}${location.pathname.replace(/index\.html$/, '')}#trial${contact(c) ? '=' + pack(contact(c)) : ''}`;
+
+export function route(hash) {
+  if (hash === '#ready') { history.replaceState(null, '', location.pathname); at = 'ready'; return !!demo.trial(); } // shown once
+  const m = /^#trial(?:-([1-5])|=([\w-]*))?$/.exec(hash); if (!m) return false;
+  if (demo.trial()) { history.replaceState(null, '', location.pathname); return false; } // already set up here
+  if (m[2]) to = contact(unpack(m[2])); recall(); save(); at = m[1] && d.help ? +m[1] : m[1] ? 1 : 0; err = ''; return true; }
+function go(n, back) { at = n; err = ''; save(); history[back ? 'replaceState' : 'pushState'](null, '', n ? `#trial-${n}` : '#trial'); H.page('start'); scrollTo(0, 0); $('#trhead')?.focus({preventScroll: true}); }
+
+/* ---------- pieces ---------- */
+const name = i => H.esc(F.kidName(d, i)), input = (type, id, p, v, on, more = '') => `<input type="${type}" id="tr-${id}" name="tr-${type === 'radio' ? p : id}" value="${H.esc(v)}" data-c="tr" data-p="${p}" ${on ? 'checked' : ''} ${more}>`;
+const chip = (type, id, p, v, on, label, more) => `<label class="trchip">${input(type, id, p, v, on, more)}<span>${label}</span></label>`;
+const menu = (id, p, label, list, v) => `<label>${label}<select id="tr-${id}" data-c="tr" data-p="${p}">${Object.entries(list).map(([k, n]) => `<option value="${H.esc(k)}" ${String(v) === k ? 'selected' : ''}>${H.esc(n)}</option>`).join('')}</select></label>`;
+const each = f => d.kids.map((k, i) => f(k, i)).join('');
+const group = (i, inside) => `<fieldset class="trkid"><legend>${name(i)}</legend>${inside}</fieldset>`;
+
+const WELCOME = () => `<div class="trwelcome"><div class="trscene" aria-hidden="true">${['dino', 'dance', 'peak', 'sport', 'space'].map(id => `<span class="chthumb">${scene(id)}<span class="${THEMES[id].tall ? 'tall' : ''}">${THEMES[id].move}</span></span>`).join('')}</div><h2 id="trhead" tabindex="-1">One place for your family's week</h2>
+  <p>Chore charts, a family week, sheets for the fridge and ${GAMES.length} learning games. Answer five short screens and the hub is set up for your children.</p>
+  <ul class="trpoints"><li><b>Free for 14 days.</b> Then you choose: keep going, start over or erase it.</li><li><b>No account.</b> Nicknames are fine, and we never ask for a diagnosis.</li><li><b>It stays in this browser.</b> Nothing you type is sent to anyone. Use the device your children will use, because other devices will not see it.</li></ul>
+  ${demo.home() ? '<p class="trnote"><b>This device already has a family hub.</b> A trial covers it until you erase the trial. Your own family\'s data is not opened or changed.</p>' : ''}
+  <div class="quick"><button class="btn" data-a="trgo" data-n="1">${d?.help ? 'Carry on' : 'Set up our hub'}</button>${d?.help ? '<button class="btn alt" data-a="trclear">Start over</button>' : ''}</div>
+  <p class="none">An iPhone or iPad may clear a trial after about a week without a visit. Private windows forget it when they close. <button class="quiet" data-a="where">Where is our information kept?</button></p></div>`;
+
+const STEP = {
+  1: ['What would help your family most?', 'We use this to suggest chores and game limits. You can change everything later.', () =>
+    `<div class="trcards" role="radiogroup" aria-labelledby="trhead">${Object.entries(F.HELP).map(([k, n]) => `<label class="trcard">${input('radio', 'help-' + k, 'help', k, d.help === k)}<span>${n.replace('both parents', 'every grown-up')}</span></label>`).join('')}</div>`],
+  2: ['Who is in your family?', 'Use nicknames if you like.', () =>
+    `${each((k, i) => `<div class="trrow"><label>Child ${i + 1}, first name or nickname<input id="tr-name-${i}" data-c="tr" data-p="name.${i}" value="${H.esc(k.name)}" placeholder="${H.esc(F.kidName({...d, kids: d.kids.map(x => ({...x, name: ''}))}, i))}" maxlength="20" autocomplete="off"></label>${menu('age-' + i, 'age.' + i, 'Grade', F.GRADES, k.age)}${d.kids.length > 1 ? `<button type="button" class="btn alt" data-a="trdrop" data-i="${i}" aria-label="Remove ${name(i)}">Remove</button>` : ''}</div>`)}
+    ${d.kids.length < F.MOST ? '<div><button type="button" class="btn alt" data-a="tradd">Add another child</button></div>' : ''}
+    <h3>Grown-ups</h3><div class="trrow trpair">${['What the children call you', 'Another grown-up, if there is one'].map((l, i) => `<label>${l}<input id="tr-g-${i}" data-c="tr" data-p="g.${i}" value="${H.esc(d.g[i])}" list="trpeople" placeholder="${['Mom', 'Grandpa'][i]}" maxlength="20" autocomplete="off"></label>`).join('')}</div><datalist id="trpeople">${F.PEOPLE.map(p => `<option value="${p}">`).join('')}</datalist>
+    <label class="trshort">Family name for the top of the page (you can leave this out)<input id="tr-family" data-c="tr" data-p="family" value="${H.esc(d.family)}" maxlength="30" autocomplete="off"></label>`],
+  3: ['What do they do each week?', 'Pick up to three for each child, then the days. Nothing regular? Skip this screen.', () => each((k, i) => group(i,
+    `<div class="trchips">${Object.entries(F.ACTIVITIES).map(([a, x]) => { const on = k.acts.some(y => y[0] === a); return chip('checkbox', `act-${i}-${a}`, 'act.' + i, a, on, `<i aria-hidden="true">${x[2]}</i>${x[0]}`, !on && k.acts.length > 2 ? 'disabled' : ''); }).join('')}</div>
+    ${k.acts.map(([a, days], n) => `<div class="trdays" role="group" aria-label="Days for ${F.ACTIVITIES[a][0]}"><b>${F.ACTIVITIES[a][0]}</b><div class="trchips">${DAYS.map(([v, t]) => chip('checkbox', `day-${i}-${n}-${v}`, `day.${i}.${n}`, v, days.includes(v), t)).join('')}</div></div>`).join('')}`))],
+  4: ['Which chores should they start with?', 'We ticked three to begin. A few done well usually stick better than a long list.', () => each((k, i) => { const list = F.fitting(+k.age, d.help), jobs = k.jobs, show = more[k.id] ? list : list.filter((t, n) => n < 6 || jobs.includes(t));
+    return group(i, `<div class="trchips">${show.map(t => { const c = F.pick(t); return chip('checkbox', `job-${i}-${t.replace(/\W/g, '')}`, 'job.' + i, t, jobs.includes(t), `<i aria-hidden="true">${c.icon}</i>${H.esc(t)}`); }).join('')}</div>${show.length < list.length ? `<div><button type="button" class="quiet" data-a="trmore" data-k="${H.esc(k.id)}">Show ${list.length - show.length} more</button></div>` : ''}${jobs.length > 5 ? '<p class="trnote">That is a lot to start with. You can add more once these feel easy.</p>' : ''}
+    ${k.acts.length ? `<p class="none">Also on the chart: ${F.packs(k).map(c => `${H.esc(c.text)} (${DAYS.filter(x => c.days.includes(+x[0])).map(x => x[1]).join(', ')})`).join('; ')}.</p>` : ''}`); })],
+  5: ['Pick a look and the games', 'The theme is for the chore chart and the printed sheets. Untick a game to leave it out.', () => `${each((k, i) => group(i,
+    `<div class="chthemes" role="radiogroup" aria-label="Chart theme for ${name(i)}">${Object.entries(THEMES).map(([id, t]) => `<label>${input('radio', `theme-${i}-${id}`, 'theme.' + i, id, k.theme === id)}<span class="chthumb">${scene(id)}<span class="${t.tall ? 'tall' : ''}">${t.move}</span></span>${t.n}</label>`).join('')}</div>
+    <div class="trgames" role="group" aria-label="Games for ${name(i)}">${GAMES.map(g => `<label>${input('checkbox', `game-${i}-${g.id}`, 'game.' + i, g.id, !k.off.includes(g.id))}<span><b>${g.name}</b>${g.for}</span></label>`).join('')}</div>`))}
+    <h3>Playing</h3><div class="trrow trpair">${menu('open', 'open', 'Games open', F.OPEN, d.open)}${menu('limit', 'limit', 'Daily limit for each game', F.LIMITS, d.limit)}</div>${d.open === 'after' ? d.kids.map((k, i) => F.waits(k) ? '' : `<p class="trnote">Games wait for morning and daytime chores, and ${name(i)} has none. Go back a screen to add one, such as Make my bed.</p>`).join('') : ''}`],
+};
+// Fills in the suggestions a screen starts with, once. A choice already made is kept.
+function suggest() { if (at === 4) d.kids.forEach(k => { k.jobs ||= F.suggested(+k.age, d.help); }); if (at === 5) { const p = F.playFor(d.help); d.open ||= p.open; d.limit ||= p.limit; d.kids.forEach((k, i) => { k.theme ||= F.themeFor(k, i); }); } }
+function check() { if (at === 1 && !d.help) return 'Choose one to go on.'; if (at === 3) for (const [i, k] of d.kids.entries()) for (const [a, days] of k.acts) if (!days) return `Pick at least one day for ${F.kidName(d, i)}'s ${F.ACTIVITIES[a][0].toLowerCase()}, or untick it.`; return ''; }
+
+const NEXT = { // the first thing to try, for each goal
+  evenings: ['plan', 'Add times to your week', 'Your activities are in the family week. Add when they start and who drives.'],
+  chores: ['chores', 'Look over the chore chart', 'Change the words, order, points and rewards.'],
+  learning: ['players', 'Check the starting levels', 'Math and stories start near each child\'s grade, then adjust.'],
+  screens: ['chores', 'Check when games open', 'Any time or after chores, for each child.'],
+  together: ['plan', 'Fill in your week', 'Appointments, dates and who takes whom, with a page to print.'],
+};
+function ready() { const s = F.clean(demo.now()?.setup), rows = [NEXT[s.help], ['sheets', 'Print the first chore chart', 'A sheet for the fridge or an 8 x 10 frame.'], ['lock', 'Set a PIN for grown-ups', 'It keeps children out of the Parents tab.']];
+  return `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Your hub is ready</h2><p>Everything you chose is in place. Good things to do first:</p><ol class="trnext">${rows.map(([t, n, about]) => `<li><button class="opt" data-a="grown" data-t="${t}"><span><b>${n}</b>${about}</span><i aria-hidden="true">›</i></button></li>`).join('')}</ol><div><button class="btn" data-a="trhome">Open the hub</button></div></div>`; }
+
+export function view() { if (at === 'ready') return ready(); if (!at) return WELCOME(); suggest(); const [q, about, body] = STEP[at];
+  return `<form class="trform" data-f="trnext"><div class="trtop"><span>Step ${at} of ${LAST}</span><div class="trbar" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= at ? 'on' : ''}"></i>`).join('')}</div></div><h2 id="trhead" tabindex="-1">${q}</h2><p>${about}</p>${body()}
+  <p class="err" role="alert">${H.esc(err)}</p><div class="quick trgo"><button type="button" class="btn alt" data-a="trgo" data-n="${at - 1}" data-back="1">Back</button><button class="btn">${at === LAST ? 'Finish' : 'Next'}</button></div></form>`; }
+
+/* ---------- starting, and looking after a trial ---------- */
+const reload = hash => { history.replaceState(null, '', location.pathname + hash); location.reload(); };
+function begin() { const s = F.finish(d); navigator.storage?.persist?.().catch(() => {});
+  try { demo.start(s, F.family(s, Date.now()), {to}); } catch { err = 'This browser has no room left to save a trial. Try another browser or device.'; return H.render(); }
+  try { sessionStorage.removeItem(KEY); } catch {} reload('#ready'); }
+const when = t => new Date(t).toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'}), over = t => Date.now() >= t.ask;
+/* Children see this bar too, so it has no days left to count down and nothing that erases. */
+export function bar() { const t = demo.trial(); return t ? `<div class="wrap"><p><b>Trial</b> ${over(t) ? '<span class="trover">The 14 days are up. A grown-up can choose what is next.</span>' : '<span>Saved in this browser only</span>'}</p><div><button data-a="trsay">Send feedback</button><button data-a="grown" data-t="trial">Your trial</button></div></div>` : ''; }
+export function manage() { const t = demo.trial(); if (!t) return ''; return `<div class="set"><h2>Your trial</h2>${note ? `<p class="saved" role="status">${note}</p>` : ''}
+  <p>${over(t) ? '<b>Your 14 days are up.</b> Nothing has been erased. Keep going for as long as you like, start over, or erase it.' : `It runs until <b>${when(t.ask)}</b>. Nothing is erased that day. The hub asks what you want to do.`}</p>
+  <div class="quick">${over(t) ? '<button class="btn" data-a="trkeep">Keep going for 14 more days</button>' : ''}<button class="btn ${over(t) ? 'alt' : ''}" data-a="trsay">Send feedback</button></div>
+  <h2>Keep a copy</h2><p>The trial lives in this browser only, and clearing the browser erases it. A backup file keeps your setup and progress.</p><div><button class="btn alt" data-a="tab" data-t="setup">Go to backups</button></div>
+  <h2>Start over or erase</h2><p>Both remove everything in the trial from this browser, including names, chores and game progress.</p><div class="quick"><button class="btn alt" data-a="trask" data-k="over">Start over</button><button class="btn alt" data-a="trask" data-k="erase">Erase this trial</button></div></div>`; }
+
+/* ---------- feedback ---------- */
+const WOULD = ['Choose one', 'Yes', 'Maybe', 'No', 'Too early to say'], mail = () => demo.trial()?.to.includes('@');
+function feedback() { const c = contact(demo.trial()?.to); H.open(`<form class="stackf trsay" data-f="trsay"><h2>Send feedback</h2><p>${c ? `This opens ${mail() ? 'an email' : 'a text message'} to <b>${H.esc(c)}</b>. You can read and change it there, and nothing goes until you send it.` : 'This writes a message for you to send to whoever gave you the link. Nothing is sent by itself.'}</p>
+  <label>What worked well?<textarea id="trs-good" rows="2" maxlength="600"></textarea></label><label>What was confusing or got in the way?<textarea id="trs-bad" rows="3" maxlength="600"></textarea></label><label>Would you keep using it?<select id="trs-keep">${WOULD.map(w => `<option>${w}</option>`).join('')}</select></label>
+  <p class="none">It holds only your answers and your screen size.</p><p class="saved" role="status"></p><div class="quick">${c || navigator.share ? `<button class="btn">${c ? mail() ? 'Open my email' : 'Open my messages' : 'Share it'}</button>` : ''}<button type="button" class="btn alt" data-a="trcopy">Copy it</button><button type="button" class="btn alt" data-a="close">Close</button></div></form>`); }
+export const message = (good, bad, keep, size) => `Family Hub trial feedback\n\nWorked well: ${good.trim() || '-'}\n\nConfusing or in the way: ${bad.trim() || '-'}\n\nWould we keep using it: ${keep}\n\nScreen: ${size}`;
+const words = () => message($('#trs-good').value, $('#trs-bad').value, $('#trs-keep').selectedIndex ? $('#trs-keep').value : '-', `${innerWidth} x ${innerHeight}`);
+const said = t => { const e = $('dialog .saved'); if (e) e.textContent = t; };
+export const address = (c, body) => c.includes('@') ? `mailto:${c}?subject=${encodeURIComponent('Family Hub trial feedback')}&body=${encodeURIComponent(body)}` : `sms:${c}?&body=${encodeURIComponent(body)}`; // "?&" works on both iPhone and Android
+async function copy(text, field) { try { await navigator.clipboard.writeText(text); return true; } catch { field?.select(); return false; } }
+
+/* ---------- sharing a trial ---------- */
+export function share() { const c = settings().feedback || '', u = linkTo(c); setTimeout(draw);
+  return `<div class="set trshare"><h2>Share a free trial</h2><p>Another family scans the code or opens the link, answers five screens, and gets their own hub for 14 days. It needs no sign-in, stays in their browser, and never touches your family's data.</p>
+  <label>Where should their feedback go?<input id="trto" data-c="trto" value="${H.esc(c)}" placeholder="Your email or mobile number" maxlength="80" autocomplete="off"></label><p class="err" role="alert"></p>
+  <p class="none">${c ? 'This address is inside the link and code, so anyone who has them can see it. It is not in the public code.' : 'Leave it empty and families can still copy or share their feedback to you themselves.'}</p>
+  <div id="trqr" role="img" aria-label="QR code for the trial link"></div><label>Link<input id="trurl" readonly value="${H.esc(u)}"></label><p class="saved" id="trshared" role="status"></p>
+  <div class="quick"><button class="btn" data-a="trlink">Copy link</button>${navigator.share ? '<button class="btn alt" data-a="trshare">Share</button>' : ''}<button class="btn alt" data-a="print">Print the code</button></div></div>`; }
+async function draw() { if (!$('#trqr')) return; const {default: qr} = await import('../shared/qrcode.js'), q = qr(0, 'M'); q.addData($('#trurl')?.value || linkTo('')); q.make(); const svg = q.createSvgTag({cellSize: 4, margin: 8, scalable: true}); if (!$('#trqr')) return; $('#trqr').innerHTML = svg;
+  $('#paper').innerHTML = `<div class="ppage trpaper"><h1>Try Family Hub</h1><p>Chore charts, a family week and learning games. Free for 14 days, with no account.</p>${svg}<p>Point a phone or tablet camera at the code.</p></div>`; }
+
+export const ACT = {
+  trnew: () => { recall(); go(0); }, trgo: x => { recall(); go(+x.n, x.back); }, trclear: () => { d = fresh(); more = {}; go(1); },
+  tradd: () => { const n = [1, 2, 3, 4, 5, 6].find(n => !d.kids.some(k => k.id === 'kid' + n)); d.kids.push(child(n)); save(); H.render(); $(`#tr-name-${d.kids.length - 1}`)?.focus(); },
+  trdrop: x => { d.kids.splice(+x.i, 1); save(); H.render(); $('#tr-name-0')?.focus(); }, trmore: x => { more[x.k] = 1; H.render(); },
+  trhome: () => { history.replaceState(null, '', location.pathname); H.page('home'); scrollTo(0, 0); },
+  trkeep: () => { demo.goOn(); note = 'Good to have you. Nothing else changes.'; H.render(); note = ''; },
+  trask: x => { const e = x.k === 'erase'; H.open(`<div class="stackf"><h2>${e ? 'Erase this trial?' : 'Start over?'}</h2><p>Names, chores, messages and game progress are removed from this browser. This cannot be undone.</p><div class="quick"><button class="btn" data-a="trend" data-k="${x.k}">${e ? 'Erase it' : 'Start over'}</button><button class="btn alt" data-a="close">Cancel</button></div></div>`); },
+  // Start over keeps where feedback goes. Erasing on a family's own device goes back to their hub.
+  trend: x => { const c = demo.trial()?.to || ''; demo.end(); reload(x.k === 'erase' && demo.home() ? '' : x.k === 'erase' ? '#trial' : c ? '#trial=' + pack(c) : '#trial'); },
+  trsay: () => feedback(), trcopy: async () => said(await copy(words()) ? 'Copied. Paste it into a message to them.' : 'This browser did not allow copying.'),
+  trlink: async () => { const ok = await copy($('#trurl').value, $('#trurl')); $('#trshared').textContent = ok ? 'Copied.' : 'Press Ctrl+C, or hold the link to copy it.'; },
+  trshare: () => navigator.share({title: 'Family Hub trial', url: $('#trurl').value}).catch(() => {}),
+};
+export const FORM = {
+  trnext: () => { err = check(); if (err) { H.render(); return; } if (at === LAST) begin(); else go(at + 1); },
+  trsay: () => { const c = contact(demo.trial()?.to), t = words(); if (c) { location.href = address(c, t); said(`If nothing opened, tap Copy it and paste it into a message to ${c}.`); } else navigator.share({text: t}).then(() => said('Shared. Thank you.'), () => {}); },
+};
+export const CHG = {
+  tr: e => { const [what, i, n] = e.dataset.p.split('.'), k = d.kids[i], v = e.value; err = '';
+    if (what === 'g') d.g[i] = v.trim(); else if (['help', 'family', 'open', 'limit'].includes(what)) { if (what === 'help' && v !== d.help) { d.open = d.limit = ''; } d[what] = v.trim(); }
+    else if (what === 'name') k.name = v.trim(); else if (what === 'theme') k.theme = v; else if (what === 'age') { k.age = v; k.jobs = null; }
+    else if (what === 'act') k.acts = e.checked ? [...k.acts, [v, '']] : k.acts.filter(a => a[0] !== v);
+    else if (what === 'day') k.acts[n][1] = DAYS.map(x => x[0]).filter(x => x === v ? e.checked : k.acts[n][1].includes(x)).join('');
+    else if (what === 'job') k.jobs = e.checked ? [...k.jobs, v] : k.jobs.filter(t => t !== v);
+    else if (what === 'game') k.off = e.checked ? k.off.filter(g => g !== v) : [...k.off, v];
+    save(); H.soon(); },
+  trto: e => { const v = e.value.trim(), c = contact(v); if (v && !c) { $('.trshare .err').textContent = 'That does not look like an email or a phone number.'; return; } saveSettings({feedback: c}); H.soon(); },
+};

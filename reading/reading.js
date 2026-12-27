@@ -58,7 +58,7 @@ function pause() { if (G?.state !== 'reading') return; quiet(); state('paused', 
 function main() { if (!G || Date.now() - G.since < 400) return; if (G.state === 'reading') pause(); else if (G.state === 'guess') hear(); else if (G.state === 'heard') { G.known = true; quiet(); go(); } else if (G.state === 'paused') go(); }
 
 const timeUp = () => { const m = settings().limitReading; return !!m && (P().days[today()]?.s || 0) / 60 >= m + more; };
-function open(id, note = '', redo = false) { const st = STORIES.find(s => s.id === id); bank(); const g = games(kid);
+function open(id, note = '', redo = false) { const st = STORIES.find(s => s.id === id); bank(); const g = games(kid, 'reading');
   if (!more && !g.open) return stop(g.hide ? 'Games are closed today.' : 'Chores first, then games.', `${g.left ? `${g.left} to go. ` : ''}The stories will wait for you.`, 'Grown-up: open for now');
   if (timeUp()) return stop('Time for a break', 'Great reading today! The stories will be here next time.', 'Grown-up: 10 more minutes');
   quiet(); G = {st, ws: words(st.text).map((w, i) => ({...w, i})), at: 0, known: false, redo, note}; show('play'); $('#title').textContent = st.title; $('#text').style.setProperty('--size', SIZE[st.lv - 1]);

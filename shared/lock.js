@@ -35,7 +35,7 @@ const tries = () => { try { return {n: 0, until: 0, ...JSON.parse(local.get('fam
 const waiting = () => { const s = Math.min(MOST, tries().until - Date.now()) / 1000; return s <= 0 ? '' : `Too many tries. Wait ${s > 90 ? Math.ceil(s / 60) + ' minutes' : Math.ceil(s) + ' seconds'}, then try again.`; };
 
 function mode(change) {
-  if (change) return proof === 'change' ? step : 'old';
+  if (change) return proof === 'change' || (demo.on && !has()) ? step : 'old'; // a trial starts with no lock
   if (has()) return proof === 'reset' ? step : 'open';
   if (firebaseConfig && cloud.state === 'signed-out') return 'welcome';
   if (firebaseConfig && !demo.on && !cloud.synced) return 'wait'; // never make a second lock before seeing the family's own
@@ -55,8 +55,8 @@ export function view(change = false) {
   if (m === 'welcome') return ctx.welcome();
   if (m === 'wait') return `<div class="lock"><h2>Getting your family's settings</h2><p>${cloud.state === 'offline' ? 'Connect this device to the internet once to finish setting up.' : cloud.state === 'error' ? ctx.esc(cloud.error) : 'This takes a moment.'}</p></div>`;
   if (m === 'ask') return `<div class="lock"><h2>Set a PIN or pattern</h2><p>It opens the Parents tab on all your family's devices. Answer one last question so we know you're a grown-up.</p><div class="quick"><button class="btn" data-a="ask">Start</button></div></div>`;
-  if (m === 'pick') return `<div class="lock"><h2>PIN or pattern?</h2><p>The same one opens the Parents tab on all your family's devices.</p><div class="kinds"><button class="btn" data-a="lockkind" data-k="pin">4-digit PIN</button><button class="btn" data-a="lockkind" data-k="pattern">Pattern</button></div><p class="none">A PIN is quicker on a Chromebook keyboard. A pattern suits phones and tablets.</p></div>`;
-  if (m === 'done') return `<div class="lock"><h2>Saved</h2><p>Use the new ${NAME[kind]} on all your devices.</p></div>`;
+  if (m === 'pick') return `<div class="lock"><h2>PIN or pattern?</h2><p>The same one opens the Parents tab ${demo.on ? 'until you change it' : "on all your family's devices"}.</p><div class="kinds"><button class="btn" data-a="lockkind" data-k="pin">4-digit PIN</button><button class="btn" data-a="lockkind" data-k="pattern">Pattern</button></div><p class="none">A PIN is quicker on a Chromebook keyboard. A pattern suits phones and tablets.</p></div>`;
+  if (m === 'done') return `<div class="lock"><h2>Saved</h2><p>Use the new ${NAME[kind]} ${demo.on ? 'to open the Parents tab' : 'on all your devices'}.</p></div>`;
   const k = m === 'open' || m === 'old' ? rec()?.kind || 'pin' : kind, stop = m === 'open' || m === 'old' ? waiting() : '';
   return `<div class="lock"><h2>${HEAD[m](k)}</h2><p class="err" role="alert">${stop || msg}</p>${k === 'pin' ? pinPad() : patPad()}${k === 'pattern' && m === 'new' ? '<p class="none">Join at least 4 dots.</p>' : ''}${m === 'open' || m === 'old' ? `<button type="button" class="quiet" data-a="forgot">Forgot the ${NAME[k]}?</button>` : '<button type="button" class="quiet" data-a="lockkind" data-k="">Choose the other kind</button>'}</div>`;
 }
@@ -74,7 +74,7 @@ async function done() {
     else if (m === 'again') {
       if (code !== first) { step = 'new'; clear(`The two ${NAME[k]}s did not match. Start again.`); }
       else { const salt = hex(crypto.getRandomValues(new Uint8Array(16))), hash = await scramble(code, salt); store.set('lock', 'lock', {kind: k, salt, hash, rounds: ROUNDS}); local.del('fam:tries'); navigator.storage?.persist?.().catch(() => {}); clear();
-        if (changing) step = 'done'; else { reset(); return ctx.unlock(); } }
+        if (changing) { proof = 'change'; step = 'done'; openUp(); } else { reset(); return ctx.unlock(); } }
     }
   } finally { busy = false; }
   ctx.render();

@@ -1,0 +1,35 @@
+// Checks a new family's setup: suggestions suit the child, only what was chosen is saved, and a trial is kept until someone ends it.
+globalThis.addEventListener = () => {};
+const box = new Map(); globalThis.localStorage = {getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: k => box.delete(k), key: i => [...box.keys()][i], get length() { return box.size; }};
+let bad = 0; const ok = (m, v, ...x) => { if (!v) { bad++; console.log('FAIL', m, ...x); } }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const DAY = 864e5, real = {'fam:doc:kid.kid1': '{"k":"kid","d":{"name":"Real child","start":"first"},"u":1}', 'fam:uid': 'u1'}; for (const k in real) box.set(k, real[k]);
+const load = n => import('../shared/store.js?' + n), flag = () => JSON.parse(box.get('hubdemo'));
+const first = await load('real'); ok('a family already here is noticed', first.demo.home() && !first.demo.trial());
+first.demo.start({v: 1, id: 'x'}, [], {to: 'a@example.com'}); ok('a trial asks after 14 days and is kept much longer', Math.round((flag().trial.ask - flag().at) / DAY) === 14 && flag().until - flag().at > 3000 * DAY);
+
+const S = await import('../shared/store.js'), F = await import('../family/family.js'), L = await import('../chores/logic.js'), E = await import('../plan/events.js'), {GAMES} = await import('../shared/games.js'), {settings, kids, store, demo} = S;
+ok('the trial is on', demo.trial()?.to === 'a@example.com' && demo.word === 'trial'); ok('the real family is not loaded', !kids().some(k => k.name === 'Real child'));
+const age = Object.fromEntries(Object.values(L.COMMON).flat().map(c => [c[1], c[2]]));
+for (const a of Object.keys(F.GRADES)) for (const h of Object.keys(F.HELP)) { const l = F.suggested(+a, h); ok(`suggestions suit age ${a}, ${h}`, l.length === 3 && l.every(t => age[t] <= a), l); if (h === 'screens') ok('games really wait at age ' + a, F.waits({jobs: l})); }
+const answers = {help: 'screens', family: 'Test', g: ['', 'Nana Jo'], open: '', limit: '', kids: [
+  {...F.newKid(1), name: 'Zuzu', age: '6', acts: [['dance', '24'], ['soccer', '6']], theme: '', jobs: null, off: ['chess']}, {...F.newKid(2), age: '4', acts: [], theme: 'space', jobs: ['Make my bed', 'Not a chore'], off: ['nothing']}]};
+const s = F.finish(answers); ok('finished answers pass every menu', same(F.clean(s), s)); const at = Date.now();
+for (const [id, r] of F.family(s, at)) store._put(id, r);
+ok('players', same(kids().map(k => [k.name, k.start]), [['Zuzu', 'first'], ['Explorer 2', 'early']]), kids()); { const R = await import('../reading/logic.js'); ok('stories start at the grade', R.levelOf('kid1') === 2 && R.levelOf('kid2') === 1); }
+ok('grown-ups', same(settings().grownups, ['Grown-up', 'Nana Jo']));
+ok('page name', settings().title === 'Test Family Hub'); ok('every game has the limit', GAMES.every(g => settings()[g.limit] === 10));
+ok('theme follows the activity', L.setOf('kid1').theme === 'dance' && L.setOf('kid2').theme === 'space'); ok('chosen chores only', same(L.choresOf('kid2').map(c => c.text), ['Make my bed']));
+ok('bags on activity days', same(L.choresOf('kid1').find(c => c.text === 'Pack my dance bag').days, [2, 4])); ok('activities are in the week with no made-up time or driver', E.all().length === 2 && E.all().every(e => !e.time && !e.by));
+ok('nothing else is made up', !['todo', 'msg', 'pmsg', 'chw', 'time', 'lock'].some(k => store.all(k).length));
+ok('piano knows the children, with nothing played', store.all('prog').length === 2 && store.all('prog').every(p => p.game === 'piano' && !Object.keys(p.les).length && !Object.keys(p.days).length));
+ok('a game left out stays out', L.games('kid1', 'chess').hide && L.games('kid2', 'chess').hide === undefined); L.openGames('kid1', true); ok('a grown-up can open it for the day', L.games('kid1', 'chess').open);
+ok('games wait for chores', !L.games('kid2').open); ok('a single child starts with no placeholder', (() => { for (const [id, r] of F.family(F.finish({...answers, kids: [answers.kids[0]]}), at)) store._put(id, r); return kids().length === 1; })());
+
+globalThis.location = {origin: 'https://x.test', pathname: '/hub/index.html', hash: ''}; const W = await import('../start/start.js');
+ok('addresses', W.contact(' a.b@example.com ') === 'a.b@example.com' && W.contact('+1 (555) 010-0199') === '+15550100199'); ok('other text is refused', ['javascript:alert(1)', 'a@b', 'a@b.co?bcc=x@y.zz', '<b>@x.yy', '12', null].every(v => W.contact(v) === ''));
+ok('links', W.linkTo('') === 'https://x.test/hub/#trial' && /#trial=[\w-]+$/.test(W.linkTo('a@example.com')) && !W.linkTo('a@example.com').includes('example'));
+ok('messages are safe to open', W.address('a@example.com', 'x & y?\nz').endsWith('body=x%20%26%20y%3F%0Az') && W.address('+15550100199', 'a b') === 'sms:+15550100199?&body=a%20b');
+// The end of 14 days never erases anything. Only a person does.
+const f = flag(); f.trial.ask = 1; box.set('hubdemo', JSON.stringify(f)); const late = await load('late'); ok('an old trial is still there', late.demo.on && late.demo.trial().ask === 1); late.demo.goOn(); ok('keep going gives 14 more days', flag().trial.ask > Date.now() + 13 * DAY && flag().id === f.id);
+late.demo.end(); ok('erasing leaves nothing of the trial', ![...box.keys()].some(k => k.startsWith('demo:') || k === 'hubdemo')); ok('the real family is untouched', same(Object.fromEntries(Object.keys(real).map(k => [k, box.get(k)])), real));
+console.log(bad ? bad + ' problems' : 'New family checks passed'); process.exit(bad ? 1 : 0);
