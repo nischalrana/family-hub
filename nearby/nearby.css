@@ -1,0 +1,27 @@
+:root{--ink:#1f3a56;--soft:#5a6b7c;--line:#e2e8ee;--wash:#f4f7f9;--main:#1c6fa8}
+body{color:var(--ink);background:#fff}
+header,main{max-width:680px;margin:auto;padding-inline:max(18px,4vw)}
+header{display:flex;justify-content:space-between;align-items:center;min-height:56px;color:var(--soft);border-bottom:1px solid var(--line)}
+header a{color:var(--main);font-weight:700;padding:10px 0}
+main{display:grid;gap:16px;padding-block:28px 48px}
+h1{font-size:clamp(30px,6vw,42px);text-wrap:balance;outline:0}h2{font-size:24px;margin-top:10px}
+p,li{max-width:60ch}ol,ul{margin:0;padding-left:24px;display:grid;gap:6px}
+.soft{color:var(--soft)}
+.quick{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:50px;padding:10px 22px;border:0;border-radius:12px;background:var(--main);color:#fff;font-weight:800;font-size:18px}
+.btn.alt{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px #93a5b6}.btn:hover{filter:brightness(.95)}
+.err{background:#fdecec;border-radius:12px;padding:12px 16px}.note{background:#fdf3d3;border-radius:12px;padding:12px 16px}
+.err:empty{display:none}
+.qr svg{display:block;width:min(100%,400px);height:auto;aspect-ratio:1}
+.cam{position:relative;width:min(100%,400px);aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--ink)}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam::after{content:"";position:absolute;inset:12%;border:4px solid #fff;border-radius:18px;pointer-events:none}
+textarea,input{font:inherit;width:100%;border:1px solid #93a5b6;border-radius:10px;padding:10px 12px;color:inherit}
+input{min-height:50px}textarea{font-size:15px;overflow-wrap:anywhere}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--main);font-weight:700}
+details[open]{display:grid;gap:10px}label{display:grid;gap:4px;font-weight:700}label>*{font-weight:400}
+.ok{display:flex;align-items:center;gap:12px;background:#e6f3e7;border-radius:12px;padding:12px 16px;font-weight:700}
+.ok i{flex:none;width:12px;height:12px;border-radius:50%;background:#1f7a45}
+form{display:flex;gap:10px;flex-wrap:wrap}form input{flex:1 1 220px}
+.list{list-style:none;padding:0;gap:0}.list li{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.unlock{z-index:9}

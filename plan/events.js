@@ -4,7 +4,7 @@
    event.<id>   {text, kind, date, to, time, end, repeat, days, until, skip, kids, folks, by, where, note, secret, at}
      kind      'appt', 'date', 'activity' or 'other'
      date, to  first and last day, as YYYY-MM-DD. "to" is only for something that lasts several days, or ''
-     time, end as HH:MM on a 24-hour clock, or '' for all day
+     time, end as HH:MM on a 24-hour clock, or '' for all day. On a one-day event, an end earlier than the start is the next day
      repeat    '' once, 'week' on each weekday in days ([0-6], Sunday is 0), or 'year'
      until     last day of a repeat, or ''
      skip      {<date>: 1} for single days that are called off
@@ -36,4 +36,6 @@ export const forKid = (kid, day) => on(day).filter(e => !e.secret && (e.kids.inc
 // The next time something happens, from a day on, or '' if it is over.
 export function next(e, from) { if (!e.repeat) return (e.to || e.date) < from ? '' : e.date > from ? e.date : from; const start = e.date > from ? e.date : from; for (let i = 0; i < (e.repeat === 'week' ? 60 : 1500); i++) { const d = plus(start, i); if (e.until && d > e.until) return ''; if (isOn(e, d)) return d; } return ''; }
 export const clock = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; };
-export const span = e => e.time ? clock(e.time) + (e.end ? ` to ${clock(e.end)}` : '') : '';
+// A night shift: it belongs to the day it starts, and ends the day after.
+export const overnight = e => !!e.time && !!e.end && !e.to && e.end < e.time;
+export const span = e => e.time ? clock(e.time) + (e.end ? ` to ${clock(e.end)}${overnight(e) ? ' the next day' : ''}` : '') : '';
