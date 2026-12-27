@@ -35,15 +35,16 @@ export const CREATURES = {
   gaida: {n: 'Gaida', th: 'peak', sk: 'place', o: '#39424e', hat: 38, f: s => M(E(54, 54, 11, 17, '#93a1b0', 'transform="rotate(-24 54 54)"') + E(55, 56, 5, 10, '#f4b6b6', N + ' transform="rotate(-24 55 56)"')) + body('#93a1b0', '#c9d2db', 42) + M(L('M62 134Q74 144 72 166', 3, '#6b7887')) + head('#93a1b0', 50, 41, 88) + eyes(82, 25) + E(100, 110, 31, 19, '#b3bfca') + M(E(88, 116, 3.4, 4, '#39424e', N)) + P(`M88 102Q${94 - s} ${84 - s * 11} ${102 + s * 2} ${72 - s * 13}Q110 ${86 - s * 6} 112 102Q100 108 88 102Z`, '#f5ead2') + L('M90 122q10 6 20 0', 3, '#39424e') + cheeks(100, '#ff9a9a', 39) + (s > 1 ? M(E(66, 142, 7, 7, '#ffd166')) : '')},
 };
 // The grown-ups on the hub's front page, drawn in the same style as the creatures.
-export function person(kind) {
-  const mom = kind === 'mom', skin = '#dca27a', hair = '#33211c', top = mom ? '#e0453f' : '#2478c8', o = '#43261d';
+// Any other name gets a plain picture. n changes the shirt, so two of them can be told apart.
+export function person(kind, n = 0) {
+  const mom = kind === 'mom', dad = kind === 'dad', skin = '#dca27a', hair = '#33211c', top = mom ? '#e0453f' : dad ? '#2478c8' : ['#1f8a5b', '#8a56c2', '#d9782b', '#0c7f8f'][n % 4], o = '#43261d';
   const legs = M(`<rect x="82" y="160" width="14" height="22" rx="5" fill="${mom ? '#3b3f6b' : '#4a5568'}"/>` + E(87, 183, 12, 6, mom ? '#ffc72c' : '#7a4a2b'));
   const back = mom ? P('M50 78Q46 28 100 28Q154 28 150 78Q156 116 146 140Q124 148 100 146Q76 148 54 140Q44 116 50 78Z', hair) : '';
   const torso = P('M66 172Q62 126 100 124Q138 126 134 172Q100 180 66 172Z', top) + M(P('M70 134Q54 142 54 162Q62 168 68 160L74 144Z', top) + E(59, 164, 7, 7, skin)) + (mom ? P('M86 126Q100 142 114 126Q100 122 86 126Z', skin) : P('M86 126L100 142L114 126L108 122H92Z', '#fff'));
   const face = M(E(54, 86, 8, 10, skin)) + E(100, 84, 46, 42, skin);
   const front = mom ? P('M53 84Q48 34 100 34Q152 34 147 84Q140 60 108 54Q84 72 53 84Z', hair) + M(E(54, 100, 3.5, 4.5, '#ffc72c')) : P('M53 76Q44 30 98 30Q152 28 147 76Q142 60 132 56Q104 62 72 52Q58 60 53 76Z', hair);
-  const brow = M(L('M70 68q9 -5 17 -1', 3.5, hair)), extra = mom ? M(L('M67 80l-5 -4', 3, o)) : P('M88 104Q100 97 112 104Q106 109 100 106Q94 109 88 104Z', hair, N);
-  return `<svg class="cr" viewBox="-14 -4 228 200" aria-hidden="true"><ellipse cx="100" cy="188" rx="50" ry="7" fill="#000" opacity=".18"/><g class="bob" stroke="${o}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${back}${legs}${torso}${face}${front}${brow}${eyes(86, 19, 8)}${extra}${smile(mom ? 104 : 111, 8)}${cheeks(101, '#ff7d6b', 31)}</g></svg>`;
+  const brow = M(L('M70 68q9 -5 17 -1', 3.5, hair)), extra = mom ? M(L('M67 80l-5 -4', 3, o)) : dad ? P('M88 104Q100 97 112 104Q106 109 100 106Q94 109 88 104Z', hair, N) : '';
+  return `<svg class="cr" viewBox="-14 -4 228 200" aria-hidden="true"><ellipse cx="100" cy="188" rx="50" ry="7" fill="#000" opacity=".18"/><g class="bob" stroke="${o}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${back}${legs}${torso}${face}${front}${brow}${eyes(86, 19, 8)}${extra}${smile(dad ? 111 : 104, 8)}${cheeks(101, '#ff7d6b', 31)}</g></svg>`;
 }
 export const HATS = {
   topi:  {n: 'Dhaka topi', cost: 40, s: P('M68 52Q70 22 92 16L132 26Q136 40 134 52Q100 62 68 52Z', '#d62839') + L('M76 42l8-10 8 10 8-10 8 10 8-10 8 10', 4, '#fff') + L('M72 50q30 8 60 0', 3, '#111')},

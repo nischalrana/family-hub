@@ -44,7 +44,7 @@ function fields(f) { const {esc} = H, n = f.guests.length;
 export function setup() {
   return `<form class="set guest" data-f="gustart"><h2>Guest play</h2><p>Visiting children can play without using your children's names. Nothing they do changes your children's progress, levels, coins or screen time. Family messages, chores and the Parents tab stay closed.</p>
   ${fields(form)}
-  <h2>PIN for a visiting grown-up</h2><p>Optional, for a sitter or another parent. It lets them change the guests, games and time limit, and allow more time in a game. It never opens your family's hub.</p><label>4-digit PIN, different from yours<input id="gu-pin" data-c="gu" data-p="pin" inputmode="numeric" maxlength="4" value="${H.esc(form.pin)}" autocomplete="off"></label>
+  <h2>PIN for a visiting grown-up</h2><p>Optional, for a sitter or a visiting parent. It lets them change the guests, games and time limit, and allow more time in a game. It never opens your family's hub.</p><label>4-digit PIN, different from yours<input id="gu-pin" data-c="gu" data-p="pin" inputmode="numeric" maxlength="4" value="${H.esc(form.pin)}" autocomplete="off"></label>
   <p class="err" role="alert">${H.esc(err)}</p><div class="quick"><button class="btn">Start guest play</button></div>
   <p class="none">It runs on this device only, and new family changes wait here until it ends. Ending it needs your PIN or pattern, and erases everything the guests did. This keeps children out of family pages. It is not strong security, so do not leave the device with someone you don't trust.</p></form>`; }
 

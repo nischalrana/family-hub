@@ -13,6 +13,8 @@ export const SKILLS = {
 export const STARTS = {
   early: {count:1,compare:1,add:1,shapes:1},
   first: {count:4,compare:4,add:4,sub:3,place:2,story:2,shapes:2,time:1,money:1},
+  second: {count:5,compare:4,add:7,sub:5,place:3,story:4,shapes:3,time:3,money:2},
+  third: {count:5,compare:5,add:9,sub:8,place:5,story:5,shapes:4,time:4,money:4}, // the hardest questions there are, so far
 };
 // When a skill opens up for a child who started without it.
 const OPENS = {

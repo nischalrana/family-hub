@@ -1,7 +1,8 @@
 /* A new family's first minutes: the welcome page, the five setup screens, the page that shares a trial, and looking after one.
    Answers become a family in family/family.js. For now they start a 14-day trial, kept in this browser by shared/store.js.
    Real accounts can use the same screens later: only begin() decides where the finished family is saved. */
-import {demo, settings, saveSettings} from '../shared/store.js';
+import {demo, settings, saveSettings, store, kids, names, named, MOST_GROWN} from '../shared/store.js';
+import {cloud} from '../shared/cloud.js';
 import * as F from '../family/family.js';
 import {GAMES} from '../shared/games.js';
 import {THEMES, scene} from '../chores/themes.js';
@@ -11,10 +12,10 @@ export const setUp = h => { H = h; };
 const $ = s => document.querySelector(s), KEY = 'hubtrial', LAST = 5;
 const DAYS = [['1', 'Mon'], ['2', 'Tue'], ['3', 'Wed'], ['4', 'Thu'], ['5', 'Fri'], ['6', 'Sat'], ['0', 'Sun']];
 // Half-finished answers last until this browser tab closes, so a reload or the Back button loses nothing.
-const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify({d, to})); } catch {} };
-const child = n => ({...F.newKid(n), age: '6', acts: [], theme: '', jobs: null});
-const fresh = () => ({help: '', family: '', g: ['', ''], open: '', limit: '', kids: [child(1)]});
-function recall() { if (d) return; let s; try { s = JSON.parse(sessionStorage.getItem(KEY)); } catch {} to ||= contact(s?.to); d = Array.isArray(s?.d?.kids) ? s.d : fresh(); }
+const save = () => { if (d) try { sessionStorage.setItem(KEY, JSON.stringify({d, to})); } catch {} };
+const child = n => ({...F.newKid(n), age: '', acts: [], theme: '', jobs: null});
+const fresh = () => ({help: [], family: '', g: [''], open: '', limit: '', kids: [child(1)]});
+function recall() { if (d) return; let s; try { s = JSON.parse(sessionStorage.getItem(KEY)); } catch {} to ||= contact(s?.to); d = Array.isArray(s?.d?.kids) ? {...s.d, help: F.goals(s.d.help), kids: s.d.kids.map(k => ({...k, age: F.GRADES[k.age] ? k.age : ''}))} : fresh(); }
 
 /* ---------- where feedback goes ----------
    The address is a setting of the family that shares the trial, and travels inside the link. It is never in the public code. */
@@ -26,45 +27,60 @@ export function route(hash) {
   if (hash === '#ready') { history.replaceState(null, '', location.pathname); at = 'ready'; return !!demo.trial(); } // shown once
   const m = /^#trial(?:-([1-5])|=([\w-]*))?$/.exec(hash); if (!m) return false;
   if (demo.trial()) { history.replaceState(null, '', location.pathname); return false; } // already set up here
-  if (m[2]) to = contact(unpack(m[2])); recall(); save(); at = m[1] && d.help ? +m[1] : m[1] ? 1 : 0; err = ''; return true; }
+  if (m[2]) to = contact(unpack(m[2])); recall(); save(); at = m[1] && d.help.length ? +m[1] : m[1] ? 1 : 0; err = ''; return true; }
 function go(n, back) { at = n; err = ''; save(); history[back ? 'replaceState' : 'pushState'](null, '', n ? `#trial-${n}` : '#trial'); H.page('start'); scrollTo(0, 0); $('#trhead')?.focus({preventScroll: true}); }
 
 /* ---------- pieces ---------- */
 const name = i => H.esc(F.kidName(d, i)), input = (type, id, p, v, on, more = '') => `<input type="${type}" id="tr-${id}" name="tr-${type === 'radio' ? p : id}" value="${H.esc(v)}" data-c="tr" data-p="${p}" ${on ? 'checked' : ''} ${more}>`;
 const chip = (type, id, p, v, on, label, more) => `<label class="trchip">${input(type, id, p, v, on, more)}<span>${label}</span></label>`;
-const menu = (id, p, label, list, v) => `<label>${label}<select id="tr-${id}" data-c="tr" data-p="${p}">${Object.entries(list).map(([k, n]) => `<option value="${H.esc(k)}" ${String(v) === k ? 'selected' : ''}>${H.esc(n)}</option>`).join('')}</select></label>`;
+const menu = (id, p, label, list, v, none = '') => `<label>${label}<select id="tr-${id}" data-c="tr" data-p="${p}">${none && !v ? `<option value="" selected>${none}</option>` : ''}${Object.entries(list).map(([k, n]) => `<option value="${H.esc(k)}" ${String(v) === k ? 'selected' : ''}>${H.esc(n)}</option>`).join('')}</select></label>`;
 const each = f => d.kids.map((k, i) => f(k, i)).join('');
 const group = (i, inside) => `<fieldset class="trkid"><legend>${name(i)}</legend>${inside}</fieldset>`;
 
-const WELCOME = () => `<div class="trwelcome"><div class="trscene" aria-hidden="true">${['dino', 'dance', 'peak', 'sport', 'space'].map(id => `<span class="chthumb">${scene(id)}<span class="${THEMES[id].tall ? 'tall' : ''}">${THEMES[id].move}</span></span>`).join('')}</div><h2 id="trhead" tabindex="-1">One place for your family's week</h2>
+/* Grown-ups' names, one box each. The setup screens and a signed-in family that has saved none both use this. */
+const folks = l => `<p>What do the children call each of you? Any names work, and one is enough.</p>${l.map((g, i) => `<div class="trrow trgrown"><label>${i ? 'Another grown-up' : 'Grown-up'}<input id="tr-g-${i}" data-c="trg" data-i="${i}" value="${H.esc(g)}" list="trpeople" maxlength="20" autocomplete="off"></label>${l.length > 1 ? `<button type="button" class="btn alt" data-a="trgdrop" data-i="${i}" aria-label="Remove ${H.esc(g) || `grown-up ${i + 1}`}">Remove</button>` : ''}</div>`).join('')}
+    ${l.length < MOST_GROWN ? '<div><button type="button" class="btn alt" data-a="trgadd">Add another grown-up</button></div>' : ''}<datalist id="trpeople">${F.PEOPLE.map(p => `<option value="${p}">`).join('')}</datalist>`;
+const typed = l => l.flatMap(x => x.split(',')).filter(x => x.trim()).length;
+const wrong = l => !typed(l) ? 'Type a name for at least one grown-up. A nickname is fine.' : typed(l) > MOST_GROWN ? `The hub has room for ${MOST_GROWN} grown-ups.` : names(l).length < typed(l) ? 'Two grown-ups have the same name. Change one so messages show who wrote them.' : '';
+
+/* A family's own hub asks once, on the first visit to the Parents tab with no names saved. It waits until the family's
+   saved settings have arrived, so a family that already has names is never asked. */
+let own = null;
+export const asking = () => { const y = !demo.on && !named() && (cloud.synced || cloud.state === 'off'); if (!y) own = null; return y; };
+export function ask() { own ||= names([...store.all('pmsg'), ...store.all('msg')].map(m => m.from)).filter(n => !kids().some(k => k.name === n)); if (!own.length) own = [''];
+  return `<form class="trform" data-f="trnames"><h2 id="trhead" tabindex="-1">Who are the grown-ups in your family?</h2>${folks(own)}
+  <p class="none">The hub uses these names for messages, to-dos and the family week. You can change them later under <b>Players and limits</b>.</p><p class="err" role="alert">${H.esc(err)}</p><div class="quick"><button class="btn">Save names</button></div></form>`; }
+const listed = () => $('[data-f=trnames]') ? own : d.g;
+
+const WELCOME = () => `<div class="trwelcome"><div class="trscene" aria-hidden="true">${['princess', 'dino', 'unicorn', 'space', 'peak'].map(id => `<span class="chthumb">${scene(id)}<span class="${THEMES[id].tall ? 'tall' : ''}">${THEMES[id].move}</span></span>`).join('')}</div><h2 id="trhead" tabindex="-1">One place for your family's week</h2>
   <p>Chore charts, a family week, sheets for the fridge and ${GAMES.length} learning games. Answer five short screens and the hub is set up for your children.</p>
   <ul class="trpoints"><li><b>Free for 14 days.</b> Then you choose: keep going, start over or erase it.</li><li><b>No account.</b> Nicknames are fine, and we never ask for a diagnosis.</li><li><b>It stays in this browser.</b> Nothing you type is sent to anyone. Use the device your children will use, because other devices will not see it.</li></ul>
   ${demo.home() ? '<p class="trnote"><b>This device already has a family hub.</b> A trial covers it until you erase the trial. Your own family\'s data is not opened or changed.</p>' : ''}
-  <div class="quick"><button class="btn" data-a="trgo" data-n="1">${d?.help ? 'Carry on' : 'Set up our hub'}</button>${d?.help ? '<button class="btn alt" data-a="trclear">Start over</button>' : ''}</div>
+  <div class="quick"><button class="btn" data-a="trgo" data-n="1">${d?.help.length ? 'Carry on' : 'Set up our hub'}</button>${d?.help.length ? '<button class="btn alt" data-a="trclear">Start over</button>' : ''}</div>
   <p class="none">An iPhone or iPad may clear a trial after about a week without a visit. Private windows forget it when they close. <button class="quiet" data-a="where">Where is our information kept?</button></p></div>`;
 
 const STEP = {
-  1: ['What would help your family most?', 'We use this to suggest chores and game limits. You can change everything later.', () =>
-    `<div class="trcards" role="radiogroup" aria-labelledby="trhead">${Object.entries(F.HELP).map(([k, n]) => `<label class="trcard">${input('radio', 'help-' + k, 'help', k, d.help === k)}<span>${n.replace('both parents', 'every grown-up')}</span></label>`).join('')}</div>`],
+  1: ['What would help your family?', 'Choose all that apply. We use this to suggest chores and game limits. You can change everything later.', () =>
+    `<div class="trcards" role="group" aria-labelledby="trhead">${Object.entries(F.HELP).map(([k, n]) => `<label class="trcard">${input('checkbox', 'help-' + k, 'help', k, d.help.includes(k))}<i class="trbox" aria-hidden="true"></i><span>${n}</span></label>`).join('')}</div>`],
   2: ['Who is in your family?', 'Use nicknames if you like.', () =>
-    `${each((k, i) => `<div class="trrow"><label>Child ${i + 1}, first name or nickname<input id="tr-name-${i}" data-c="tr" data-p="name.${i}" value="${H.esc(k.name)}" placeholder="${H.esc(F.kidName({...d, kids: d.kids.map(x => ({...x, name: ''}))}, i))}" maxlength="20" autocomplete="off"></label>${menu('age-' + i, 'age.' + i, 'Grade', F.GRADES, k.age)}${d.kids.length > 1 ? `<button type="button" class="btn alt" data-a="trdrop" data-i="${i}" aria-label="Remove ${name(i)}">Remove</button>` : ''}</div>`)}
+    `${each((k, i) => `<div class="trrow"><label>Child ${i + 1}, first name or nickname<input id="tr-name-${i}" data-c="tr" data-p="name.${i}" value="${H.esc(k.name)}" placeholder="${H.esc(F.kidName({...d, kids: d.kids.map(x => ({...x, name: ''}))}, i))}" maxlength="20" autocomplete="off"></label>${menu('age-' + i, 'age.' + i, 'Grade', F.GRADES, k.age, 'Choose a grade')}${d.kids.length > 1 ? `<button type="button" class="btn alt" data-a="trdrop" data-i="${i}" aria-label="Remove ${name(i)}">Remove</button>` : ''}</div>`)}
     ${d.kids.length < F.MOST ? '<div><button type="button" class="btn alt" data-a="tradd">Add another child</button></div>' : ''}
-    <h3>Grown-ups</h3><div class="trrow trpair">${['What the children call you', 'Another grown-up, if there is one'].map((l, i) => `<label>${l}<input id="tr-g-${i}" data-c="tr" data-p="g.${i}" value="${H.esc(d.g[i])}" list="trpeople" placeholder="${['Mom', 'Grandpa'][i]}" maxlength="20" autocomplete="off"></label>`).join('')}</div><datalist id="trpeople">${F.PEOPLE.map(p => `<option value="${p}">`).join('')}</datalist>
-    <label class="trshort">Family name for the top of the page (you can leave this out)<input id="tr-family" data-c="tr" data-p="family" value="${H.esc(d.family)}" maxlength="30" autocomplete="off"></label>`],
+    <h3>Grown-ups</h3>${folks(d.g)}
+    <label class="trshort">Family name for the top of the page (optional)<input id="tr-family" data-c="tr" data-p="family" value="${H.esc(d.family)}" placeholder="Eg: The Smith Family Hub" maxlength="40" autocomplete="off"></label>${d.family ? `<p class="none">The top of the page will say <b>${H.esc(F.titleOf(F.topOf(d.family)))}</b>.</p>` : ''}`],
   3: ['What do they do each week?', 'Pick up to three for each child, then the days. Nothing regular? Skip this screen.', () => each((k, i) => group(i,
     `<div class="trchips">${Object.entries(F.ACTIVITIES).map(([a, x]) => { const on = k.acts.some(y => y[0] === a); return chip('checkbox', `act-${i}-${a}`, 'act.' + i, a, on, `<i aria-hidden="true">${x[2]}</i>${x[0]}`, !on && k.acts.length > 2 ? 'disabled' : ''); }).join('')}</div>
     ${k.acts.map(([a, days], n) => `<div class="trdays" role="group" aria-label="Days for ${F.ACTIVITIES[a][0]}"><b>${F.ACTIVITIES[a][0]}</b><div class="trchips">${DAYS.map(([v, t]) => chip('checkbox', `day-${i}-${n}-${v}`, `day.${i}.${n}`, v, days.includes(v), t)).join('')}</div></div>`).join('')}`))],
-  4: ['Which chores should they start with?', 'We ticked three to begin. A few done well usually stick better than a long list.', () => each((k, i) => { const list = F.fitting(+k.age, d.help), jobs = k.jobs, show = more[k.id] ? list : list.filter((t, n) => n < 6 || jobs.includes(t));
+  4: ['Which chores should they start with?', 'We chose three to begin. A few done well usually stick better than a long list.', () => each((k, i) => { const list = F.fitting(+k.age, d.help), jobs = k.jobs, show = more[k.id] ? list : list.filter((t, n) => n < 6 || jobs.includes(t));
     return group(i, `<div class="trchips">${show.map(t => { const c = F.pick(t); return chip('checkbox', `job-${i}-${t.replace(/\W/g, '')}`, 'job.' + i, t, jobs.includes(t), `<i aria-hidden="true">${c.icon}</i>${H.esc(t)}`); }).join('')}</div>${show.length < list.length ? `<div><button type="button" class="quiet" data-a="trmore" data-k="${H.esc(k.id)}">Show ${list.length - show.length} more</button></div>` : ''}${jobs.length > 5 ? '<p class="trnote">That is a lot to start with. You can add more once these feel easy.</p>' : ''}
     ${k.acts.length ? `<p class="none">Also on the chart: ${F.packs(k).map(c => `${H.esc(c.text)} (${DAYS.filter(x => c.days.includes(+x[0])).map(x => x[1]).join(', ')})`).join('; ')}.</p>` : ''}`); })],
-  5: ['Pick a look and the games', 'The theme is for the chore chart and the printed sheets. Untick a game to leave it out.', () => `${each((k, i) => group(i,
+  5: ['Pick a look and the games', 'The theme is for the chore chart and the printed sheets. Turn off a game to leave it out.', () => `${each((k, i) => group(i,
     `<div class="chthemes" role="radiogroup" aria-label="Chart theme for ${name(i)}">${Object.entries(THEMES).map(([id, t]) => `<label>${input('radio', `theme-${i}-${id}`, 'theme.' + i, id, k.theme === id)}<span class="chthumb">${scene(id)}<span class="${t.tall ? 'tall' : ''}">${t.move}</span></span>${t.n}</label>`).join('')}</div>
     <div class="trgames" role="group" aria-label="Games for ${name(i)}">${GAMES.map(g => `<label>${input('checkbox', `game-${i}-${g.id}`, 'game.' + i, g.id, !k.off.includes(g.id))}<span><b>${g.name}</b>${g.for}</span></label>`).join('')}</div>`))}
     <h3>Playing</h3><div class="trrow trpair">${menu('open', 'open', 'Games open', F.OPEN, d.open)}${menu('limit', 'limit', 'Daily limit for each game', F.LIMITS, d.limit)}</div>${d.open === 'after' ? d.kids.map((k, i) => F.waits(k) ? '' : `<p class="trnote">Games wait for morning and daytime chores, and ${name(i)} has none. Go back a screen to add one, such as Make my bed.</p>`).join('') : ''}`],
 };
 // Fills in the suggestions a screen starts with, once. A choice already made is kept.
 function suggest() { if (at === 4) d.kids.forEach(k => { k.jobs ||= F.suggested(+k.age, d.help); }); if (at === 5) { const p = F.playFor(d.help); d.open ||= p.open; d.limit ||= p.limit; d.kids.forEach((k, i) => { k.theme ||= F.themeFor(k, i); }); } }
-function check() { if (at === 1 && !d.help) return 'Choose one to go on.'; if (at === 3) for (const [i, k] of d.kids.entries()) for (const [a, days] of k.acts) if (!days) return `Pick at least one day for ${F.kidName(d, i)}'s ${F.ACTIVITIES[a][0].toLowerCase()}, or untick it.`; return ''; }
+function check() { if (at === 1 && !d.help.length) return 'Choose at least one to go on.'; if (at === 2) { const i = d.kids.findIndex(k => !k.age); return i < 0 ? wrong(d.g) : `Choose a grade for ${F.kidName(d, i)}.`; } if (at === 3) for (const [i, k] of d.kids.entries()) for (const [a, days] of k.acts) if (!days) return `Pick at least one day for ${F.kidName(d, i)}'s ${F.ACTIVITIES[a][0].toLowerCase()}, or remove it.`; return ''; }
 
 const NEXT = { // the first thing to try, for each goal
   evenings: ['plan', 'Add times to your week', 'Your activities are in the family week. Add when they start and who drives.'],
@@ -73,7 +89,7 @@ const NEXT = { // the first thing to try, for each goal
   screens: ['chores', 'Check when games open', 'Any time or after chores, for each child.'],
   together: ['plan', 'Fill in your week', 'Appointments, dates and who takes whom, with a page to print.'],
 };
-function ready() { const s = F.clean(demo.now()?.setup), rows = [NEXT[s.help], ['sheets', 'Print the first chore chart', 'A sheet for the fridge or an 8 x 10 frame.'], ['lock', 'Set a PIN for grown-ups', 'It keeps children out of the Parents tab.']];
+function ready() { const s = F.clean(demo.now()?.setup), rows = [...s.help.map(h => NEXT[h]).filter((x, i, l) => l.findIndex(y => y[0] === x[0]) === i), ['sheets', 'Print the first chore chart', 'A sheet for the fridge or an 8 x 10 frame.'], ['lock', 'Set a PIN for grown-ups', 'It keeps children out of the Parents tab.']];
   return `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Your hub is ready</h2><p>Everything you chose is in place. Good things to do first:</p><ol class="trnext">${rows.map(([t, n, about]) => `<li><button class="opt" data-a="grown" data-t="${t}"><span><b>${n}</b>${about}</span><i aria-hidden="true">›</i></button></li>`).join('')}</ol><div><button class="btn" data-a="trhome">Open the hub</button></div></div>`; }
 
 export function view() { if (at === 'ready') return ready(); if (!at) return WELCOME(); suggest(); const [q, about, body] = STEP[at];
@@ -118,6 +134,7 @@ async function draw() { if (!$('#trqr')) return; const {default: qr} = await imp
 export const ACT = {
   trnew: () => { recall(); go(0); }, trgo: x => { recall(); go(+x.n, x.back); }, trclear: () => { d = fresh(); more = {}; go(1); },
   tradd: () => { const n = [1, 2, 3, 4, 5, 6].find(n => !d.kids.some(k => k.id === 'kid' + n)); d.kids.push(child(n)); save(); H.render(); $(`#tr-name-${d.kids.length - 1}`)?.focus(); },
+  trgadd: () => { const l = listed(); l.push(''); save(); H.render(); $(`#tr-g-${l.length - 1}`)?.focus(); }, trgdrop: x => { listed().splice(+x.i, 1); err = ''; save(); H.render(); $('#tr-g-0')?.focus(); },
   trdrop: x => { d.kids.splice(+x.i, 1); save(); H.render(); $('#tr-name-0')?.focus(); }, trmore: x => { more[x.k] = 1; H.render(); },
   trhome: () => { history.replaceState(null, '', location.pathname); H.page('home'); scrollTo(0, 0); },
   trkeep: () => { demo.goOn(); note = 'Good to have you. Nothing else changes.'; H.render(); note = ''; },
@@ -129,12 +146,16 @@ export const ACT = {
   trshare: () => navigator.share({title: 'Family Hub trial', url: $('#trurl').value}).catch(() => {}),
 };
 export const FORM = {
+  trnames: () => { err = wrong(own); if (!err) { const g = names(own); own = null; saveSettings({grownups: g}); } H.render(); if (err) $('#tr-g-0')?.focus(); else scrollTo(0, 0); },
   trnext: () => { err = check(); if (err) { H.render(); return; } if (at === LAST) begin(); else go(at + 1); },
   trsay: () => { const c = contact(demo.trial()?.to), t = words(); if (c) { location.href = address(c, t); said(`If nothing opened, tap Copy it and paste it into a message to ${c}.`); } else navigator.share({text: t}).then(() => said('Shared. Thank you.'), () => {}); },
 };
 export const CHG = {
+  trg: e => { listed()[e.dataset.i] = e.value.trim(); err = ''; save(); H.soon(); },
   tr: e => { const [what, i, n] = e.dataset.p.split('.'), k = d.kids[i], v = e.value; err = '';
-    if (what === 'g') d.g[i] = v.trim(); else if (['help', 'family', 'open', 'limit'].includes(what)) { if (what === 'help' && v !== d.help) { d.open = d.limit = ''; } d[what] = v.trim(); }
+    if (what === 'help') { const was = d.kids.map(k => String(F.suggested(+k.age, d.help))); d.help = F.goals(e.checked ? [...d.help, v] : d.help.filter(h => h !== v)); d.open = d.limit = '';
+      d.kids.forEach((k, n) => { if (String(k.jobs) === was[n]) k.jobs = null; }); } // new suggestions, unless a grown-up already changed them
+    else if (['family', 'open', 'limit'].includes(what)) d[what] = v.trim();
     else if (what === 'name') k.name = v.trim(); else if (what === 'theme') k.theme = v; else if (what === 'age') { k.age = v; k.jobs = null; }
     else if (what === 'act') k.acts = e.checked ? [...k.acts, [v, '']] : k.acts.filter(a => a[0] !== v);
     else if (what === 'day') k.acts[n][1] = DAYS.map(x => x[0]).filter(x => x === v ? e.checked : k.acts[n][1].includes(x)).join('');
