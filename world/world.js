@@ -5,6 +5,7 @@ import {ALL, pick, choices, clue, partText, levelOf, nextLevel, found} from './l
 import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, today} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
+import {track} from '../shared/screen.js';
 import {games} from '../chores/logic.js';
 import {creature, stageOf} from '../math/art.js';
 
@@ -99,6 +100,7 @@ document.addEventListener('click', e => { wake(); const b = e.target.closest('[d
 document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); else beat = Date.now(); });
 // Progress from another device shows up in the count, but never interrupts a question.
 store.on(why => { if (why === 'local') return; if (!kid || !K()) who(); else top(); });
+track('world', () => kid ? [kid] : []);
 look(world()); who(); startCloud();
 document.fonts?.addEventListener('loadingdone', fitNames); // measure again once the lettering has loaded
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});

@@ -2,6 +2,7 @@
 import {store,kids,settings,prefs,progress,slice,saveSlice,today,local} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
+import {track} from '../shared/screen.js';
 import {speech} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
 import {creature,stageOf} from '../math/art.js';
@@ -32,6 +33,7 @@ const bank=()=>{if(!kid||!secs)return;const n=secs;secs=0;edit('chess',s=>{const
 for(const e of['pointerdown','keydown'])addEventListener(e,()=>{lastTap=Date.now();});
 setInterval(()=>{if(G&&!document.hidden&&Date.now()-lastTap<60000&&++secs>=20)bank();},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)bank();});
+track('chess',()=>kid?[kid]:[]);
 function chooser(){bank();G=null;kid=null;try{speechSynthesis.cancel();}catch(e){}
   $('home').classList.add('hide');$('play').classList.add('hide');$('ov').classList.add('hide');$('who').classList.remove('hide');
   $('players').innerHTML=kids().map(k=>{const f=prefs(k.id),c=progress('math',k.id).cr,b=f['b_'+f.theme],art=b&&c[b]?creature(b,stageOf(c[b].g),{hat:f['h_'+b],label:false}):creature(k.start==='early'?'rabi':'tashi',0,{label:false});

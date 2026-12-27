@@ -4,6 +4,7 @@ import {CHARS, WORLDS, LEVELS, BADGES, STARS} from './levels.js';
 import {store, kids, settings, prefs, progress, slice, saveSlice, today, local} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
+import {track} from '../shared/screen.js';
 import {speech} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
 import {creature, stageOf} from '../math/art.js';
@@ -42,6 +43,7 @@ const bank = () => { if (!kid || !secs) return; const n = secs; secs = 0; edit('
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { lastTap = Date.now(); });
 setInterval(() => { if (G && !document.hidden && Date.now() - lastTap < 60000 && ++secs >= 20) bank(); }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) bank(); });
+track('checkers', () => kid ? [kid] : []);
 const hush = () => { try { speechSynthesis.cancel(); } catch {} };
 const show = id => { for (const x of ['who', 'home', 'play']) $(x).classList.toggle('hide', x !== id); $('ov').classList.add('hide'); };
 function chooser() { bank(); G = null; kid = null; hush(); show('who');
