@@ -1,8 +1,8 @@
-# Family Hub, Math Quest, Kingdom of 64 and Country Quest
+# Family Hub, Math Quest, Kingdom of 64, Country Quest and Frog Pond
 
 One page for the family: to-dos, messages, calendar and links, plus the kids' games and their progress.
 
-- **Family Hub** is `index.html`. **Math Quest** is `math/`. **Kingdom of 64** (chess) is `chess/`. **Country Quest** (maps) is `world/`.
+- **Family Hub** is `index.html`. **Math Quest** is `math/`. **Kingdom of 64** (chess) is `chess/`. **Country Quest** (maps) is `world/`. **Frog Pond** (checkers) is `checkers/`.
 - Works offline. Everything is saved on the device first, then matched with your other devices.
 - Until you do the setup below, it works on one device with no syncing.
 
@@ -34,6 +34,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 - **Fridge sheets:** *Parents > Fridge sheets* prints a daily or weekly chore sheet for each child. Print on Letter paper at 100% scale and cut along the dashed lines to fit an 8 x 10 inch frame. Copy the ticks back under *Parents > Enter ticks*, for this week or last week.
 - **Demo families:** *Parents > Demo families* shows the hub to friends with a made-up family. Fill in the form and choose *Start demo*. Use *Customize*, *Reset* and *End demo* in the bar at the top. Your own family's data is not opened, changed or synced while a demo runs. A demo lives only in that browser and erases itself after 24 hours, the next time the hub opens. Saved setups keep the names and choices, not what was done, and stay in that browser until you delete them. *Get a link* opens the same form on another device with no sign-in and no names in the link.
 - **Country Quest:** it asks about the 193 members of the United Nations and its two observer states. Other places are on the map but are never asked. Borders follow the Natural Earth map, with the changes listed at the top of `tools/make-world-map.mjs`.
+- **Frog Pond:** it follows American checkers rules, so a jump must be taken when there is one. The child moves first. If only kings move for 25 turns each with no jump, the game ends and more frogs than toads counts as a two-star win.
 - **Family week:** *Parents > Family week* holds appointments, important dates and activities, and prints a full Letter page for parents. These are private family data and are not read from your linked calendar.
 - **Routine and care supports:** *Parents > Chore chart* has easier days, small steps with photos, paper-only tracking, and games that wait for chores or stay hidden. *Parents > Helper sheet and cards* prints a sheet for a sitter, a "first, then" card and step cards. Changes from *Family week* show as "Different today" on the kids' chart and sheets, unless they are marked for parents only.
 - **What families are told about their data:** `shared/privacy.js`. Update it whenever saving, syncing or signing in changes.
@@ -50,6 +51,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `math/art.js` | Creatures, hats and worlds |
 | `math/game.js` | Map, battles, rewards |
 | `chess/engine.js`, `levels.js`, `app.js` | Chess rules and computer opponent, the 29 levels, and the screens |
+| `checkers/engine.js`, `levels.js`, `app.js` | Checkers rules and computer opponent, the 24 levels, and the screens |
 | `world/countries.js`, `logic.js`, `world.js` | The 195 countries from easy to hard, which one comes next, and the screen |
 | `world/map.js` | The map shapes, made by `tools/make-world-map.mjs` from Natural Earth (public domain) |
 | `chores/logic.js`, `themes.js`, `chores.js` | Chore rules and common chores, the chart themes, and the screens |
@@ -60,10 +62,11 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `hub.js` | Dashboard, reports and settings |
 | `shared/store.js` | Saving on the device, and adding up progress from all devices |
 | `shared/unlock.js`, `lock.css` | Asking for the PIN or pattern inside a game, and its look |
+| `shared/speech.js`, `speech.css` | Reading aloud and choosing a voice, for the two board games |
 | `shared/cloud.js` | Syncing with Firestore |
 | `shared/lock.js` | The PIN and pattern lock |
 | `shared/firebase-bundle.js` | Firebase 13.5.1, bundled so the app works offline |
 
-Check the questions after changing `skills.js`: `node test/engine.mjs`. Check the chess levels after changing them: `node test/chess.cjs`. Check the chore rules: `node test/chores.mjs`. Check events and repeats: `node test/events.mjs`. Check demo families: `node test/demo.mjs`. Check the map game: `node test/world.mjs`
+Check the questions after changing `skills.js`: `node test/engine.mjs`. Check the chess levels after changing them: `node test/chess.cjs`. Check the chore rules: `node test/chores.mjs`. Check events and repeats: `node test/events.mjs`. Check demo families: `node test/demo.mjs`. Check the map game: `node test/world.mjs`. Check the checkers rules and levels: `node test/checkers.mjs`
 
 When you change any file, raise the number in `familyhub-v1` in `sw.js`.

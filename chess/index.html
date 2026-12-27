@@ -169,28 +169,6 @@ a.chip{color:inherit;text-decoration:none;display:inline-flex;align-items:center
 .conf{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;z-index:1;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 </style>
-<style>
-.vpc{max-width:560px;text-align:left;max-height:calc(100dvh - 32px);overflow:auto}
-.vpc h2{text-align:center}
-.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:12px 0}
-.vc{display:flex;border:3px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg)}
-.vc.on{border-color:var(--teal);background:light-dark(#e7f6f3,#17322f)}
-.vpick{flex:1;border:0;background:none;text-align:left;padding:10px 12px;min-height:64px}
-.vpick b{display:block;font-size:17px}.vpick span{font-size:13px;color:var(--muted);line-height:1.3;display:block}
-.vtry{border:0;border-left:3px solid var(--line);background:var(--sun);color:#2b1d14;font-weight:600;padding:0 14px;min-width:60px}
-.vrow{display:grid;gap:4px;margin:10px 0;font-size:15px;font-weight:600}
-.vrow select,.vrow input{font:inherit;font-size:16px;font-weight:400;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;width:100%}
-.vrow input{padding:0;accent-color:var(--teal)}
-.vtip{font-size:14px;color:var(--muted);line-height:1.4;margin:8px 0 14px}
-</style>
-<div class="ov hide" id="vpanel" role="dialog" aria-modal="true" aria-labelledby="vtitle"><div class="ovc vpc">
-  <h2 id="vtitle">Who should read to you?</h2>
-  <div class="vgrid" id="vchars"></div>
-  <label class="vrow" for="vlist">Device voice<select id="vlist"></select></label>
-  <label class="vrow" for="vrate">Talking speed<input type="range" id="vrate" min="0.7" max="1.3" step="0.05" value="1"></label>
-  <p class="vtip" id="vtip"></p>
-  <button class="btn go" id="vdone" style="width:100%">Done</button>
-</div></div>
 <div class="ov hide" id="ov"><div class="ovc">
   <h2 id="ovt"></h2><div class="big" id="ovs"></div><p id="ovp"></p><div id="ovbadge"></div>
   <div class="ovb" id="ovb"></div>

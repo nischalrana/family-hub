@@ -1,0 +1,13 @@
+/* The "Who should read to you?" panel (speech.js). The game page supplies .ov, .ovc, .btn and the colors. */
+.vpc{max-width:560px;text-align:left;max-height:calc(100dvh - 32px);overflow:auto}
+.vpc h2{text-align:center}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:12px 0}
+.vc{display:flex;border:3px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg)}
+.vc.on{border-color:var(--teal);background:light-dark(#e7f6f3,#17322f)}
+.vpick{flex:1;border:0;background:none;text-align:left;padding:10px 12px;min-height:64px}
+.vpick b{display:block;font-size:17px}.vpick span{font-size:13px;color:var(--muted);line-height:1.3;display:block}
+.vtry{border:0;border-left:3px solid var(--line);background:var(--sun);color:#2b1d14;font-weight:600;padding:0 14px;min-width:60px}
+.vrow{display:grid;gap:4px;margin:10px 0;font-size:15px;font-weight:600}
+.vrow select,.vrow input{font:inherit;font-size:16px;font-weight:400;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;width:100%}
+.vrow input{padding:0;accent-color:var(--teal)}
+.vtip{font-size:14px;color:var(--muted);line-height:1.4;margin:8px 0 14px}
