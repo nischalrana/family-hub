@@ -23,6 +23,8 @@ function begin() {
   const was = local.get('fam:uid');
   if (was && was !== uid) store.wipe();                    // another family's data never mixes with this one
   if (was !== uid) { for (const [id, r] of store._raw) store._put(id, {...r, n: 1}); local.set('fam:uid', uid); }
+  // Key Steps keeps each family's players apart by this name. Written here only if Key Steps has not started doing so itself.
+  if (local.get('keysteps.family') === null) local.set('keysteps.family', was || uid);
   cloud.synced = false; set('syncing');
   stop = api.onSnapshot(col(), {includeMetadataChanges: true}, snap => {
     const seen = new Set(); let changed = false;
@@ -58,4 +60,4 @@ export async function isOurs(email, password) {
 }
 export const signUp = (email, password) => account('createUserWithEmailAndPassword', email, password);
 export const resetPassword = email => account('sendPasswordResetEmail', email);
-export async function signOut() { stop?.(); stop = null; await api.signOut(auth); store.wipe(); local.del('fam:uid'); }
+export async function signOut() { stop?.(); stop = null; await api.signOut(auth); local.del('fam:uid'); store.wipe(); } // the name goes first, so an open Key Steps page cannot save into the emptied store
