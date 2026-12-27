@@ -18,7 +18,7 @@ try { opt = {...opt, ...JSON.parse(local.get('fam:sheet') || '{}')}; } catch {}
 const keep = p => { Object.assign(opt, p); local.set('fam:sheet', JSON.stringify(opt)); H.render(); };
 let when = 0, week = 'this', other = {}; // days from today, which week, and how many times each child's activity was swapped
 // Children who start at counting get bigger pictures and fewer words, unless a grown-up chooses otherwise.
-const styleOf = k => L.setOf(k.id).sheet || (k.start === 'early' ? 'pics' : 'words');
+export const styleOf = k => L.setOf(k.id).sheet || (k.start === 'early' ? 'pics' : 'words');
 
 /* ---------- screen-free activities ---------- */
 const IDEAS = {
@@ -34,12 +34,12 @@ const picture = (svg, eyes) => opt.art === 'line' ? svg.replace(/fill="(#[0-9a-f
 const PART = {am: '🌅', pm: '🏠', eve: '🌙', any: '⭐', once: '📅'};
 const check = on => `<span class="pbox">${on ? '<svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</span>`;
 const dots = n => n ? `<span class="pdots" aria-label="${points(n)}">${'<i></i>'.repeat(n)}</span>` : '';
-function top(k, title, sub) { const {esc} = H, s = L.setOf(k.id), own = H.pic('chore-' + k.id); return `<header class="ptop"><div><h2>${esc(k.name)}</h2><p><b>${title}</b>${sub ? `<br>${esc(sub)}` : ''}</p></div><div class="phero">${own ? `<img src="${own}" alt="">` : picture(themeOf(s.theme).move, themeOf(s.theme).tall)}</div></header>`; }
+export function top(k, title, sub) { const {esc} = H, s = L.setOf(k.id), own = H.pic('chore-' + k.id); return `<header class="ptop"><div><h2>${k.name ? esc(k.name) : '<u class="pname"></u>'}</h2><p><b>${title}</b>${sub ? `<br>${esc(sub)}` : ''}</p></div><div class="phero">${own ? `<img src="${own}" alt="">` : picture(themeOf(s.theme).move, themeOf(s.theme).tall)}</div></header>`; }
 // One circle for each point up to the goal. Points already earned are printed colored in.
 function path(k, w, blank) { if (!w.need) return ''; const step = Math.ceil(w.need / 60), n = Math.ceil(w.need / step), got = blank ? 0 : Math.floor(w.pts / step), t = themeOf(L.setOf(k.id).theme), size = n <= 24 ? 'l' : n <= 42 ? 'm' : 's';
   return `<section class="ppath"><h3>${w.won && !blank ? 'I reached my goal this week!' : `Color a circle for ${step === 1 ? 'each point' : `every ${step} points`}`}</h3><div class="pway"><div class="pcircles ${size}">${[...Array(n)].map((_, i) => `<i class="${i < got ? 'on' : ''}">${Math.min((i + 1) * step, w.need)}</i>`).join('')}</div><div class="pgoal">${picture(t.goal, true)}</div></div>
   <p class="pline"><b>I am working toward:</b> ${w.pick && !blank ? `<span>${H.esc(w.pick)}</span>` : '<u></u>'}</p></section>`; }
-const shell = (k, cls, inside) => `<article class="sheet ${cls}" style="--t:${themeOf(L.setOf(k.id).theme).main}" aria-label="Sheet for ${H.esc(k.name)}">${inside}</article>`;
+export const shell = (k, cls, inside) => `<article class="sheet ${cls}" style="--t:${themeOf(L.setOf(k.id).theme).main}" aria-label="Sheet for ${H.esc(k.name || 'any child')}">${inside}</article>`;
 const line = e => `<p><span class="picon">${e.icon}</span><span><b>${H.esc(e.text)}</b>${e.time ? `, ${H.esc(e.time)}` : ''}</span></p>`;
 function diffs(k, day) { const {different: d, usual: u} = changes(k.id, day); return `${d.length ? `<section class="pdiff"><h3>Different today</h3>${d.map(line).join('')}</section>` : ''}${u.length ? `<section class="pdiff usual"><h3>Also today:</h3>${u.map(line).join('')}</section>` : ''}`; }
 // A whole week has little room, so it lists only what is out of the ordinary.
@@ -73,13 +73,15 @@ function goal(k) { const s = L.choresOf(k.id).reduce((a, c) => a + c.pts * (c.da
 /* ---------- the print screen ---------- */
 const picks = (name, title, list, on) => `<fieldset><legend>${title}</legend><div class="picks">${list.map(([v, n]) => `<label class="pick"><input type="radio" id="sh-${name}-${H.esc(v)}" name="sh-${name}" value="${H.esc(v)}" data-c="sheet" data-n="${name}" ${String(on) === String(v) ? 'checked' : ''}><span class="tag plain">${H.esc(n)}</span></label>`).join('')}</div></fieldset>`;
 const easier = (k, day) => `<label class="sw"><input type="checkbox" id="she-${H.esc(k.id)}" data-c="cheasy" data-k="${H.esc(k.id)}" data-d="${day}" ${L.week(k.id, L.monday(day)).easy(day) ? 'checked' : ''}>Easier day<span class="sr"> for ${H.esc(k.name)}</span></label>`;
+// The daily and weekly sheets are separate printables (prints/prints.js), which choose the kind.
+export const choose = kind => { opt.kind = kind; };
+export const artPicks = () => picks('art', 'Pictures', [['line', 'Outlines to color in'], ['color', 'In color']], opt.art);
 export function printing() {
   const {esc} = H, ks = kids(), now = today(), who = ks.some(k => k.id === opt.who) ? opt.who : 'all', list = ks.filter(k => who === 'all' || k.id === who), day = L.plus(now, when), mon = L.plus(L.monday(), week === 'next' ? 7 : 0);
   return `<div class="shpage"><form class="shopts">
-  ${picks('kind', 'Sheet', [['day', 'One day'], ['week', 'Whole week']], opt.kind)}
   ${opt.kind === 'day' ? picks('when', 'Day', [[0, 'Today'], [1, 'Tomorrow'], [2, L.label(L.plus(now, 2), {weekday: 'long'})]], when) : picks('week', 'Week', [['this', 'This week'], ['next', 'Next week'], ['blank', 'Reusable, no dates']], week)}
   ${ks.length > 1 ? picks('who', 'Who', [['all', ks.length > 2 ? 'Everyone' : 'Both'], ...ks.map(k => [k.id, k.name])], who) : ''}
-  ${picks('art', 'Pictures', [['line', 'Outlines to color in'], ['color', 'In color']], opt.art)}
+  ${artPicks()}
   <div><button type="button" class="btn" id="shprint" data-a="print">Print ${list.length === 1 ? 'the sheet' : `${list.length} sheets`}</button></div>
   <details><summary>Fitting an 8 x 10 frame</summary><ol><li>Load Letter paper.</li><li>In the print window, open <b>More settings</b>. Set the scale to <b>100%</b> or <b>Default</b>, not "Fit to page". Turn two-sided printing off.</li><li>Print, then cut along the two dashed lines.</li></ol><p>The bar printed below the cut line should measure 4 inches. If it does not, the scale is off. On a reusable sheet, write on the frame's clear cover with a dry-erase marker after testing a corner.</p></details></form>
   <div class="shviews">${list.map(k => `<div class="shview"><h2>${esc(k.name)}</h2><div class="shfit">${opt.kind === 'day' ? daily(k, day) : weekly(k, mon, week === 'blank')}</div><p class="shfull" role="status" hidden>There are more chores than fit on one sheet. Remove a few, or move some to other days.</p>
