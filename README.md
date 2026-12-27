@@ -1,8 +1,8 @@
-# Family Hub, Math Quest, Kingdom of 64, Country Quest, Frog Pond and Mancala Garden
+# Family Hub, Math Quest, Kingdom of 64, Country Quest, Frog Pond, Mancala Garden and Story Trail
 
 One page for the family: to-dos, messages, calendar and links, plus the kids' games and their progress.
 
-- **Family Hub** is `index.html`. **Math Quest** is `math/`. **Kingdom of 64** (chess) is `chess/`. **Country Quest** (maps) is `world/`. **Frog Pond** (checkers) is `checkers/`. **Mancala Garden** is `mancala/`.
+- **Family Hub** is `index.html`. **Math Quest** is `math/`. **Kingdom of 64** (chess) is `chess/`. **Country Quest** (maps) is `world/`. **Frog Pond** (checkers) is `checkers/`. **Mancala Garden** is `mancala/`. **Story Trail** (reading aloud) is `reading/`.
 - Works offline. Everything is saved on the device first, then matched with your other devices.
 - Until you do the setup below, it works on one device with no syncing.
 
@@ -36,6 +36,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 - **Country Quest:** it asks about the 193 members of the United Nations and its two observer states. Other places are on the map but are never asked. Borders follow the Natural Earth map, with the changes listed at the top of `tools/make-world-map.mjs`.
 - **Frog Pond:** it follows American checkers rules, so a jump must be taken when there is one. The child moves first. If only kings move for 25 turns each with no jump, the game ends and more frogs than toads counts as a two-star win.
 - **Mancala Garden:** 24 lessons and games, plus *My own game*, where a child or parent chooses the pits, seeds, captures, opponent and who goes first. Those choices and the helper switches are saved per child and sync. The voice is chosen on each device.
+- **Story Trail:** 48 stories written for this hub, eight at each of six levels. The voice reads along and stops at highlighted words; the child says the word, taps to hear it, and taps again to go on. It does not listen or record. Each finished story is 10 points, and 3 Math Quest coins the first time. *Parents > Players and limits* makes a child's stories easier or harder, or holds them at one level. How smoothly the highlight follows the voice depends on the device's voice.
 - **Screen time:** the top of the Parents tab shows each child's time today and this week, and opens to days and games. It counts while a game is open with that child's name picked and the screen was touched in the last minute, on every device. The Kids tab does not know who is looking, so its time is kept apart. Daily limits still count only the playing itself.
 - **Family week:** *Parents > Family week* holds appointments, important dates and activities, and prints a full Letter page for parents. These are private family data and are not read from your linked calendar.
 - **Routine and care supports:** *Parents > Chore chart* has easier days, small steps with photos, paper-only tracking, and games that wait for chores or stay hidden. *Parents > Helper sheet and cards* prints a sheet for a sitter, a "first, then" card and step cards. Changes from *Family week* show as "Different today" on the kids' chart and sheets, unless they are marked for parents only.
@@ -56,6 +57,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `checkers/engine.js`, `levels.js`, `app.js` | Checkers rules and computer opponent, the 24 levels, and the screens |
 | `world/countries.js`, `logic.js`, `world.js` | The 195 countries from easy to hard, which one comes next, and the screen |
 | `mancala/engine.js`, `levels.js`, `mancala.js`, `voice.js`, `art.js` | Mancala rules and computer opponent, the lessons, the screens, reading aloud, and the pictures |
+| `reading/stories.js`, `logic.js`, `reading.js` | The stories and how to write more, levels and what comes next, and the screens |
 | `world/map.js` | The map shapes, made by `tools/make-world-map.mjs` from Natural Earth (public domain) |
 | `chores/logic.js`, `themes.js`, `chores.js` | Chore rules and common chores, the chart themes, and the screens |
 | `chores/sheets.js`, `sheets.css` | The printed fridge sheets, and entering ticks from paper |
@@ -66,11 +68,11 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `shared/store.js` | Saving on the device, and adding up progress from all devices |
 | `shared/screen.js` | Counting screen time, and adding it up from all devices |
 | `shared/unlock.js`, `lock.css` | Asking for the PIN or pattern inside a game, and its look |
-| `shared/speech.js`, `speech.css` | Reading aloud and choosing a voice, for the two board games |
+| `shared/speech.js`, `speech.css` | Reading aloud and choosing a voice, for the two board games and Story Trail |
 | `shared/cloud.js` | Syncing with Firestore |
 | `shared/lock.js` | The PIN and pattern lock |
 | `shared/firebase-bundle.js` | Firebase 13.5.1, bundled so the app works offline |
 
-Check the questions after changing `skills.js`: `node test/engine.mjs`. Check the chess levels after changing them: `node test/chess.cjs`. Check the chore rules: `node test/chores.mjs`. Check events and repeats: `node test/events.mjs`. Check demo families: `node test/demo.mjs`. Check the map game: `node test/world.mjs`. Check the checkers rules and levels: `node test/checkers.mjs`. Check Mancala: `node test/mancala.mjs`. Check screen time: `node test/screen.mjs`
+Check the questions after changing `skills.js`: `node test/engine.mjs`. Check the chess levels after changing them: `node test/chess.cjs`. Check the chore rules: `node test/chores.mjs`. Check events and repeats: `node test/events.mjs`. Check demo families: `node test/demo.mjs`. Check the map game: `node test/world.mjs`. Check the checkers rules and levels: `node test/checkers.mjs`. Check Mancala: `node test/mancala.mjs`. Check screen time: `node test/screen.mjs`. Check the stories and reading levels: `node test/reading.mjs`
 
 When you change any file, raise the number in `familyhub-v1` in `sw.js`.

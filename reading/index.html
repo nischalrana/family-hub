@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Story Trail</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a2325a"><meta name="robots" content="noindex">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="reading.css">
+</head><body>
+<div id="app">
+<main id="who"><h1>Story Trail</h1><p>Who is reading today?</p><div class="pl" id="players"></div><a class="chip" href="../index.html">Family Hub</a></main>
+<main id="home" hidden>
+  <header class="hero"><div class="in"><div class="face" id="guide"></div><div><h1>Story Trail</h1><p><span id="hello"></span> Read out loud with me. When I stop at a glowing word, it is your turn to say it.</p></div></div></header>
+  <section id="next" aria-label="Next story"></section>
+  <div class="bar"><b id="total"></b><div class="tog"><button class="chip" data-a="voice">Voice and speed</button><button class="chip" data-a="level">Grown-ups: reading level</button><button class="chip" data-a="who">Change player</button><a class="chip" href="../index.html">Family Hub</a></div><div id="badges"></div></div>
+  <section id="shelves"></section>
+</main>
+<main id="play" hidden>
+  <div class="top"><button class="btn" data-a="home">&larr; Stories</button><h1 id="title"></h1><button class="btn" data-a="voice">Voice</button></div>
+  <div id="page"><p id="text"></p></div>
+  <div class="foot"><p id="msg" aria-live="polite"></p><button class="btn main" id="main" data-a="main"></button></div>
+</main>
+</div>
+<div id="over" hidden></div>
+<script type="module" src="reading.js"></script>
+</body></html>

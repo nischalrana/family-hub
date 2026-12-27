@@ -1,4 +1,4 @@
-/* Reading aloud, and the panel to choose who reads. Used by Kingdom of 64 and Frog Pond.
+/* Reading aloud, and the panel to choose who reads. Used by Kingdom of 64, Frog Pond and Story Trail.
    speech({prefs, save, lines, extra}): prefs() gives the player's choices on this device (voice, vchar, vname, vrate),
    save() keeps them, lines has a sample sentence for each voice, and extra adds voices that only one game has.
    It ranks the device's voices so the most natural one wins, then layers characters on top. */
@@ -61,6 +61,19 @@ export function speech({prefs,save,lines,extra=[]}){
   }
   function speak(t){lastSpoken=t;if(!prefs().voice)return;speakWith(t,prefs().vchar||'story');}
 
+  /* Reads one short piece and says how it is going: start() when the voice begins, word(n) with the letter it has reached
+     (many voices never say), and done(true), or done(false) if it could not be read. Stopping it calls none of them.
+     Gives back the talking speed. */
+  function read(t,{rate=1,start,word,done}){
+    const my=++chain,vc=voiceFor(prefs().vchar||'story'),u=new SpeechSynthesisUtterance(t.replace(/\u2019/g,"'")),on=f=>(...a)=>{if(my===chain)f?.(...a);};
+    try{speechSynthesis.cancel();}catch(e){}
+    if(vc.v){u.voice=vc.v;u.lang=vc.v.lang;}u.pitch=vc.pitch;u.rate=Math.max(.4,Math.min(2,vc.rate*rate*(prefs().vrate||1)));
+    u.onstart=on(start);u.onboundary=on(e=>{if(e.name!=='sentence')word?.(e.charIndex);});u.onend=on(()=>done?.(true));u.onerror=on(()=>done?.(false));
+    try{speechSynthesis.speak(u);}catch(e){setTimeout(on(()=>done?.(false)));}
+    return u.rate;
+  }
+  function stop(){chain++;try{speechSynthesis.cancel();}catch(e){}}
+
   function drawVoicePanel(){
     const cur=prefs().vchar||'story';
     $('vchars').innerHTML=VCHARS.map(c=>`<div class="vc${c.id===cur?' on':''}"><button class="vpick" data-v="${c.id}" aria-pressed="${c.id===cur}"><b>${c.name}</b><span>${c.desc}</span></button><button class="vtry" data-t="${c.id}" aria-label="Try ${c.name}">Try</button></div>`).join('');
@@ -80,5 +93,5 @@ export function speech({prefs,save,lines,extra=[]}){
   $('vrate').onchange=()=>speakWith('This is how fast I will talk.',prefs().vchar||'story');
   $('vdone').onclick=()=>$('vpanel').classList.add('hide');
   $('vpanel').addEventListener('click',e=>{if(e.target.id==='vpanel')$('vpanel').classList.add('hide');});
-  return {speak,open:openVoice,isOpen,last:()=>lastSpoken};
+  return {speak,read,stop,open:openVoice,isOpen,last:()=>lastSpoken};
 }
