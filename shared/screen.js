@@ -4,7 +4,7 @@
    playing itself, so it is a little less. Key Steps counts through this file too, from its sync.js. */
 import {store, device, today} from './store.js';
 
-export const GAMES = [['math', 'Math Quest'], ['piano', 'Key Steps'], ['chess', 'Kingdom of 64'], ['world', 'Country Quest'], ['checkers', 'Frog Pond'], ['mancala', 'Mancala Garden']];
+export const GAMES = [['math', 'Math Quest'], ['piano', 'Key Steps'], ['chess', 'Kingdom of 64'], ['world', 'Country Quest'], ['checkers', 'Frog Pond'], ['mancala', 'Mancala Garden'], ['reading', 'Story Trail']];
 export const SHARED = 'shared'; // the hub's Kids tab, which cannot tell who is looking
 const IDLE = 6e4, KEEP = 60;    // a screen nobody has touched for a minute stops counting; days are kept for about two months
 const back = n => { const d = new Date(); d.setDate(d.getDate() - n); return today(d); };

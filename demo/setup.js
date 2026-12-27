@@ -1,6 +1,7 @@
 /* Demo families: the choices on the intake form, and the made-up family they turn into. No screens here.
    Every menu on the form reads its options from this file, so a new activity or look is one more line. */
 import {ALL} from '../world/logic.js';
+import {STORIES} from '../reading/stories.js';
 import {store, kids, settings, today, newId} from '../shared/store.js';
 import * as L from '../chores/logic.js';
 import {THEMES as CHARTS} from '../chores/themes.js';
@@ -104,7 +105,7 @@ const next = (day, days) => { for (let i = 0; i < 8; i++) if (days.includes(L.do
 export function build(s, at) {
   const out = new Map(), put = (id, k, d) => out.set(id, {k, d, u: at}), now = today(new Date(at)), mon = L.monday(now), names = s.kids.map((_, i) => kidName(s, i));
   const weeks = {new: 0, week: 1, month: 4}[s.sample], begin = s.sample === 'new' ? now : L.plus(mon, -7 * weeks), hour = (d, h) => new Date(d + `T${String(h).padStart(2, '0')}:10:00`).getTime();
-  put('settings', 'settings', {title: titleOf(s), cal: '', links: [], grownups: s.g.filter(Boolean), limit: +s.limit, limitChess: +s.limit, limitPiano: +s.limit, limitWorld: +s.limit, limitMancala: +s.limit, limitCheckers: +s.limit, target: +s.target, cover: s.cover, color: s.color, icon: s.icon});
+  put('settings', 'settings', {title: titleOf(s), cal: '', links: [], grownups: s.g.filter(Boolean), limit: +s.limit, limitChess: +s.limit, limitPiano: +s.limit, limitWorld: +s.limit, limitMancala: +s.limit, limitCheckers: +s.limit, limitReading: +s.limit, target: +s.target, cover: s.cover, color: s.color, icon: s.icon});
   if (s.lock === 'pin') put('lock', 'lock', PIN);
   for (const id of ['kid1', 'kid2']) if (!s.kids.some(k => k.id === id)) out.set('kid.' + id, {k: 'kid', d: {}, u: at, x: 1}); // the hub's two placeholder players
   // Activities also go in the family week, with a couple of ordinary appointments around them.
@@ -163,9 +164,12 @@ function progress(put, k, sample, now, at, r) {
   const garden = {}, dug = {}; ['1-1', '1-2', '1-3', '1-4', ...(long ? ['1-5', '1-6', '1-7', '2-1', '2-2', '4-1'] : [])].forEach((l, i) => { garden['lv.' + l] = i % 3 === 2 ? 2 : 3; });
   for (let i = 3; i <= span; i += 4) dug[L.plus(now, -i)] = {s: 420};
   put(`prog.mancala.${k.id}.sample`, 'prog', {kid: k.id, game: 'mancala', c: {plays: long ? 13 : 5}, best: garden, days: dug, skills: {}, badges: {}, cr: {}, map: {}, hats: {}});
+  // Stories read: in order from the child's first level, one each time.
+  const first = k.start === 'early' ? 1 : 2, shelf = STORIES.filter(x => x.lv >= first).slice(0, long ? 7 : 3), read = {}; shelf.forEach((x, i) => { read[L.plus(now, -2 - Math.floor(i * (span - 2) / shelf.length))] = {s: 200, t: 1, r: 1}; });
+  put(`prog.reading.${k.id}.sample`, 'prog', {kid: k.id, game: 'reading', c: {done: shelf.length, points: 10 * shelf.length, clean: shelf.length}, best: {}, days: read, skills: {lv: {r: shelf.length, t: shelf.length, best: first, rate: first + .7, at: at - 1e8}}, badges: {first: t0, ...(long ? {s5: at - 2e8} : {})}, cr: {}, map: Object.fromEntries(shelf.map(x => [x.id, 1])), hats: {}});
   const les = {}, last = Object.keys(piano).sort().pop() || now; PIANO.slice(0, long ? 8 : 4).forEach((l, i) => { les[l] = {stars: i % 3 === 2 ? 2 : 3, best: i % 3 === 2 ? 84 : 96, plays: 2, last}; });
   // Screen time: a little more than the playing itself, for maps and menus. Today's is only here, so it does not use up a daily limit.
-  const time = {[now]: {math: 540, world: 260}}; for (const [g, ds] of Object.entries({math: days, piano, chess, world: trips, checkers: frogs, mancala: dug})) for (const d in ds) (time[d] ||= {})[g] = Math.round(ds[d].s * 1.15);
+  const time = {[now]: {math: 540, world: 260}}; for (const [g, ds] of Object.entries({math: days, piano, chess, world: trips, checkers: frogs, mancala: dug, reading: read})) for (const d in ds) (time[d] ||= {})[g] = Math.round(ds[d].s * 1.15);
   put(`time.${k.id}.sample`, 'time', {kid: k.id, days: time});
   put(`prog.piano.${k.id}.sample`, 'prog', {kid: k.id, game: 'piano', c: {}, best: {stars: Object.values(les).reduce((a, x) => a + x.stars, 0), badges: 0}, les, days: piano, miss: {}, bdg: [], log: [], skills: {}, badges: {}, cr: {}, map: {}, hats: {}});
 }
@@ -178,7 +182,7 @@ export function capture(setup, at) {
   const s = clean(structuredClone(setup)), was = new Map(build(s, at)), now = kids(), set = settings();
   if (set.title !== titleOf(s)) s.title = set.title || 'plain';
   if (!same(set.grownups, s.g.filter(Boolean))) s.g = [set.grownups[0] || 'Mom', set.grownups[1] || ''];
-  if (LIMITS[set.limit] && set.limit === set.limitChess && set.limit === set.limitPiano && set.limit === set.limitWorld && set.limit === set.limitCheckers && set.limit === set.limitMancala) s.limit = String(set.limit); if (TARGETS[set.target]) s.target = String(set.target);
+  if (LIMITS[set.limit] && set.limit === set.limitChess && set.limit === set.limitPiano && set.limit === set.limitWorld && set.limit === set.limitCheckers && set.limit === set.limitMancala && set.limit === set.limitReading) s.limit = String(set.limit); if (TARGETS[set.target]) s.target = String(set.target);
   s.kids = s.kids.filter(k => now.some(x => x.id === k.id)); for (const k of now) if (!s.kids.some(x => x.id === k.id) && s.kids.length < MOST) s.kids.push(newKid(1, {id: k.id, name: k.name, start: k.start, set: 'none', label: 'plain'}));
   if (!s.kids.length) s.kids = setup.kids;
   s.kids.forEach((k, i) => { const x = now.find(x => x.id === k.id); if (!x) return; if (x.name !== kidName(s, i)) k.name = x.name; k.start = x.start; const c = store.get('chset.' + k.id); if (!c) return; k.theme = c.theme; k.goal = String(c.goal); k.sheet = c.sheet || ''; if ((c.label || '') !== labelOf(s, i)) k.label = c.label || 'plain'; });
