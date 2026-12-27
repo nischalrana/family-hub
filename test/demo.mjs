@@ -22,7 +22,7 @@ for (const [name, s] of Object.entries(starters)) for (const sample of Object.ke
   ok('documents fit the database rules too', [...store._raw].every(([, r]) => r.k.length < 20 && JSON.stringify(r.d).length < 1e5)); }
 // Family 1, changed while running
 let s = S.clean({...starters.active, family: 'Test', kids: [{...starters.active.kids[0], name: 'Zuzu'}]}); fill(s);
-ok('names carry over', settings().title === 'Test Family Hub' && kids()[0].name === 'Zuzu' && store.all('msg').some(m => m.from === 'Zuzu') && store.all('todo').some(t => /Zuzu/.test(t.text)));
+ok('names carry over', settings().title === 'Test FridgeFort' && kids()[0].name === 'Zuzu' && store.all('msg').some(m => m.from === 'Zuzu') && store.all('todo').some(t => /Zuzu/.test(t.text)));
 ok('dance bag on dance days', same(L.choresOf('kid1').find(c => c.text === 'Pack my dance bag')?.days, [2, 4])); { const E = await import('../plan/events.js'), tue = [0, 1, 2, 3, 4, 5, 6].map(n => L.plus(today(), n)).find(d => L.dow(d) === 2); ok('dance is in the family week', E.forKid('kid1', tue).some(e => e.text === 'Dance' && e.time === '17:30')); }
 ok('chart is named for the activities', L.setOf('kid1').label === 'Dance and sports week');
 const c = L.choresOf('kid1')[0]; store.set('event.mine', 'event', {text: 'Recital', kind: 'date', date: today()}); store.set('todo.mine', 'todo', {text: 'Typed in the demo', at: 1}); L.toggle('kid1', L.choresOf('kid1').find(c => c.days === 'once') || c, today(), true);
@@ -30,7 +30,7 @@ L.saveChore('', {text: 'Stretch', icon: '⭐', how: '', pts: 1, when: 'eve', day
 let seen = S.capture(s, at); ok('other screens reach the form', seen.kids[0].theme === 'ocean' && seen.extra[c.id] === 0 && Object.values(seen.extra).some(x => x?.d?.text === 'Stretch'));
 ok('added events are kept in the setup', seen.extra['event.mine']?.d.text === 'Recital'); ok('capturing does not keep what was done', !JSON.stringify(seen).includes('Typed in the demo'));
 const next = S.clean({...structuredClone(seen), family: 'Changed'}); next.kids[0].name = 'Comet'; S.apply(s, next, at); demo.update(next);
-ok('changes reach every screen', settings().title === 'Changed Family Hub' && kids()[0].name === 'Comet' && store.all('msg').some(m => m.from === 'Comet')); ok('the session stays', !!store.get('todo.mine') && !L.choresOf('kid1').some(x => x.id === c.id) && L.setOf('kid1').theme === 'ocean');
+ok('changes reach every screen', settings().title === 'Changed FridgeFort' && kids()[0].name === 'Comet' && store.all('msg').some(m => m.from === 'Comet')); ok('the session stays', !!store.get('todo.mine') && !L.choresOf('kid1').some(x => x.id === c.id) && L.setOf('kid1').theme === 'ocean');
 fill(seen); ok('a saved setup opens again without the session', !store.get('todo.mine') && L.choresOf('kid1').some(x => x.text === 'Stretch') && !L.choresOf('kid1').some(x => x.id === c.id));
 ok('capture is steady', same(S.capture(seen, at), seen), S.capture(seen, at), seen);
 // Links
