@@ -63,7 +63,8 @@ function open(set, lv) { const same = G && !finished(G); bank(); if (!same) { co
   quiet(); G = deal(set, lv); last = set; show('play'); $('#title').textContent = `${SETS[set].name} · Level ${lv}`;
   $('#board').className = SETS[set].fill ? 'fill' : ''; $('#board').innerHTML = G.tiles.map((k, i) => `<button class="tile" data-a="tile" data-i="${i}"><span class="in"><span class="back"></span><span class="front">${draw(set, k)}</span></span></button>`).join(''); fit(); scrollTo(0, 0); paint();
   const L = G.L, find = L.of > 2 ? 'Find 3 tiles that are the same.' : L.twins ? `Look closely! ${{animals: 'A fox and a fox with glasses', cars: 'A car and a car with a flag', shapes: 'A star and a hollow star', patterns: 'Light dots and dark dots'}[set]} are different.` : 'Find two tiles that are the same.';
-  if (L.look) { msg('Look first! Where is everything?'); say('Look first! Where is everything?'); lookAt(L.look * 1000, () => { msg(find); say(find); }); } else { msg(find); say(find); } }
+  if (L.look) { msg('Look first! Where is everything?'); say('Look first! Where is everything?'); lookAt(L.look * 1000, () => { msg(find); say(find); }); } else { msg(find); say(find); }
+  fit(); paint(); } // again, now that the words above the board are in place
 function msg(t, kind = '') { $('#msg').textContent = t; $('#msg').className = kind; }
 function paint() { const all = G.show, g = goal(G.L); document.querySelectorAll('#board .tile').forEach((e, i) => { const got = G.found.includes(i), on = all || got || G.up.includes(i), n = cap(nameOf(G.set, G.tiles[i])), spot = `Row ${Math.floor(i / G.cols) + 1}, column ${i % G.cols + 1}`;
     e.classList.toggle('on', on); e.classList.toggle('got', got); e.classList.toggle('miss', G.miss && G.up.includes(i)); e.setAttribute('aria-label', on ? `${n}${got ? ', matched' : ''}. ${spot}` : `${spot}, face down`); });
