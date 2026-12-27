@@ -1,0 +1,6 @@
+/* The way back to the games on the Kids tab. The same button in every game, at the top left. */
+.tohub{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:44px;padding:4px 16px 4px 12px;border:0;border-radius:14px;background:#1f3a56;color:#fff;font:600 17px/1.1 "Baloo 2","Trebuchet MS",sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
+.tohub svg{width:22px;height:22px;flex:none}
+.tohub.corner{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:5}
+.hero .tohub{margin-bottom:12px}
+@media(max-width:560px){:is(.top,#top) .tohub{padding-inline:11px}:is(.top,#top) .tohub span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}

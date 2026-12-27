@@ -6,7 +6,7 @@ import {GAMES} from '../shared/games.js';
 import {STORIES} from '../reading/stories.js';
 import * as L from '../chores/logic.js';
 import {SKILLS, STARTS} from '../math/skills.js';
-import {ACTIVITIES, CLASS, LIMITS, MOST, TARGETS, blank, clean, event as saveEvent, kidName, labelOf, mainGoal, newKid, titleOf, write} from '../family/family.js';
+import {activity, CLASS, LIMITS, MOST, TARGETS, blank, clean, event as saveEvent, kidName, labelOf, mainGoal, newKid, titleOf, write} from '../family/family.js';
 export * from '../family/family.js';
 
 export const STARTERS = {
@@ -50,12 +50,12 @@ export function build(s, at) {
   });
   /* To-dos and messages */
   let n = 0; const [a, b = a] = s.g.filter(Boolean), todo = (text, who, due, type, done = false) => put('todo.s' + n, 'todo', {text, who, due, type, done, at: at - 9e6 + n++}), msg = (k, text, by, ago) => put(`${k}.s${n++}`, k, {text, from: by, at: at - ago * 6e4});
-  const busy = s.kids.flatMap((k, i) => k.acts.filter(x => x[0]).map(([id, d]) => ({kid: names[i], name: ACTIVITIES[id][0], todo: ACTIVITIES[id][5], days: actDays(d)}))), one = names[0], first = busy[0];
+  const busy = s.kids.flatMap((k, i) => k.acts.filter(x => x[0]).map(a => ({kid: names[i], name: activity(a)[0], todo: activity(a)[5], days: actDays(a[1])}))), one = names[0], first = busy[0];
   busy.slice(0, 3).forEach((x, i) => { todo(`Drive ${x.kid} to ${x.name.toLowerCase()}`, i % 2 ? b : a, next(now, x.days), 'Activity'); if (i < 2) todo(x.todo, i % 2 ? a : b, L.plus(now, 3 + i), 'Activity'); });
   const GOAL = {evenings: ['Plan three quick dinners', 'Errand'], chores: ['Print the fridge sheet for next week', 'Chore'], learning: ['Look at the progress report together', 'School'], screens: ['Pick a board game for Friday', 'Activity'], together: ['Compare calendars for next week', 'Errand']}[mainGoal(s)];
   todo(GOAL[0], a, next(now, [0]), GOAL[1]); todo('Return library books', b, L.plus(now, 1), 'Errand'); todo('Sign the school form', a, now, 'School', true);
   if (first) msg('msg', `${first.name} is at ${CLASS(first.days[0]) === '17:30' ? '5:30' : '10:30'} on ${L.label(next(now, first.days), {weekday: 'long'})}. Bag by the door, please!`, a, 95);
-  msg('msg', s.sample === 'new' ? 'Welcome to our family hub!' : 'I finished my chores before breakfast!', s.sample === 'new' ? a : one, 40); msg('msg', `So proud of you, ${one}.`, b, 25);
+  msg('msg', s.sample === 'new' ? 'Welcome to our FridgeFort!' : 'I finished my chores before breakfast!', s.sample === 'new' ? a : one, 40); msg('msg', `So proud of you, ${one}.`, b, 25);
   msg('pmsg', {evenings: 'I can do pickup tonight if you start dinner.', chores: 'Mornings are going better with the chart.', learning: 'Ten minutes of math before dinner worked well.', screens: 'Let\'s keep tablets off until the sheet is done.', together: 'Can we go over the week on Sunday night?'}[mainGoal(s)], b, 60);
   return [...out];
 }
