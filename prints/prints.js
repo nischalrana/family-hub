@@ -9,6 +9,7 @@ import {timeOf, total, say} from '../shared/screen.js';
 import {SKILLS, openRatings, standing, listed} from '../math/skills.js';
 import * as reading from '../reading/logic.js';
 import {LEVELS, STORIES} from '../reading/stories.js';
+import {STARS as MEMORY} from '../memory/logic.js';
 import * as L from '../chores/logic.js';
 import * as sheets from '../chores/sheets.js';
 import * as care from '../chores/care.js';
@@ -52,6 +53,7 @@ const FAR = {
   checkers: k => H.stars('checkers', k.id) && `${H.stars('checkers', k.id)} of ${H.frogs} stars`,
   mancala: k => H.stars('mancala', k.id) && `${H.stars('mancala', k.id)} of 72 stars`,
   reading: (k, p) => Object.keys(p.map).length && `${Object.keys(p.map).length} of ${STORIES.length} stories, now on level ${reading.levelOf(k.id)} (${LEVELS[reading.levelOf(k.id) - 1].name})`,
+  memory: k => H.stars('memory', k.id) && `${H.stars('memory', k.id)} of ${MEMORY} stars`,
 };
 function report(k) {
   const {esc} = H, off = L.setOf(k.id).off, time = timeOf(k.id), last7 = [...Array(7)].map((_, i) => L.plus(today(), -i)), p = progress('math', k.id), saved = {};
@@ -88,10 +90,11 @@ function todo() {
 }
 function calendar() {
   const {esc} = H, m = month(today(), by), kid = kids().find(k => k.id === whose), most = m.weeks.length > 5 ? 4 : 5, name = id => kids().find(k => k.id === id)?.name;
-  const on = d => (kid ? E.forKid(kid.id, d) : E.on(d).filter(e => secret || !e.secret)).filter(e => weekly || e.repeat !== 'week');
+  const on = d => (kid ? E.forKid(kid.id, d) : E.on(d).filter(e => secret || !e.secret)).filter(e => (weekly || e.repeat !== 'week') && !E.quiet(e, d));
+  const inMonth = m.weeks.flat().filter(d => d.slice(0, 7) === m.id), going = E.all().filter(e => inMonth.some(d => E.quiet(e, d) && E.isOn(e, d) && (kid ? E.forKid(kid.id, d).some(x => x.id === e.id) : secret || !e.secret)));
   const item = e => { const w = kid ? '' : [...e.kids.map(name), ...e.folks].filter(Boolean).join(', '); return `<li class="k-${e.kind}">${e.time ? `${esc(E.clock(e.time))} ` : ''}<b>${esc(e.text)}</b>${w ? ` ${esc(w)}` : ''}</li>`; };
   const cell = d => { if (d.slice(0, 7) !== m.id) return '<td class="prout"></td>'; const l = on(d), cut = l.length > most ? most - 1 : most; return `<td><b class="prday">${+d.slice(8)}</b><ul>${l.slice(0, cut).map(item).join('')}</ul>${l.length > cut ? `<small>and ${l.length - cut} more</small>` : ''}</td>`; };
-  return page(`prmonth w${m.weeks.length}`, 'Month calendar', date(m.id + '-01', {month: 'long', year: 'numeric'}), kid ? `${esc(kid.name)}'s plans` : 'Our family', `<table><thead><tr>${m.weeks[0].map(d => `<th scope="col">${DAYS[L.dow(d)]}</th>`).join('')}</tr></thead><tbody>${m.weeks.map(w => `<tr>${w.map(cell).join('')}</tr>`).join('')}</tbody></table>`, secret && !kid ? 'For parents' : '');
+  return page(`prmonth w${m.weeks.length}${going.length ? ' going' : ''}`, 'Month calendar', date(m.id + '-01', {month: 'long', year: 'numeric'}), kid ? `${esc(kid.name)}'s plans` : 'Our family', `${going.length ? `<p class="prgoing"><b>Going on:</b> ${going.map(e => `${esc(e.text)} (${date(e.date)} to ${date(e.to)})`).join(', ')}</p>` : ''}<table><thead><tr>${m.weeks[0].map(d => `<th scope="col">${DAYS[L.dow(d)]}</th>`).join('')}</tr></thead><tbody>${m.weeks.map(w => `<tr>${w.map(cell).join('')}</tr>`).join('')}</tbody></table>`, secret && !kid ? 'For parents' : '');
 }
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.900-4.800 4.600 1.200 6.700L12 17.600l-5.900 3.200 1.200-6.700-4.800-4.600 6.600-.900z" fill="#fff" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/></svg>';
 function log(k) { const pics = sheets.styleOf(k) === 'pics';

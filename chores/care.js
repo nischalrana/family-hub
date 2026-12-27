@@ -16,9 +16,10 @@ const sheet = (k, cls, label, inside) => `<article class="sheet ${cls}" style="-
 const cut = 'There is more here than fits on one sheet. Shorten the notes a little.';
 const header = (k, sub) => `<header class="ptop slim"><div><h2>${H.esc(k.name)}</h2><p><b>${H.esc(sub)}</b></p></div></header>`;
 
-function helper(k) { const {esc} = H, day = L.plus(today(), when), w = L.week(k.id, L.monday(day)), c = care(k.id), calls = (care('family').calls || '').split('\n').map(x => x.trim()).filter(Boolean), cs = w.list(day).filter(x => x.days !== 'once'), {different, usual} = changes(k.id, day), events = [...different, ...usual];
+const still = l => l.length ? `<p class="pgoing"><b>Still going on:</b> ${H.esc(l.join(', '))}</p>` : '';
+function helper(k) { const {esc} = H, day = L.plus(today(), when), w = L.week(k.id, L.monday(day)), c = care(k.id), calls = (care('family').calls || '').split('\n').map(x => x.trim()).filter(Boolean), cs = w.list(day).filter(x => x.days !== 'once'), {different, usual, going} = changes(k.id, day), events = [...different, ...usual];
   return sheet(k, 'helper', `Helper sheet for ${k.name}`, `${header(k, `For my helper, ${L.label(day, {weekday: 'long', month: 'long', day: 'numeric'})}`)}
-  ${events.length ? `<section class="pdiff"><h3>Today's plans</h3>${events.map(e => `<p><span class="picon">${e.icon}</span><b>${esc([e.time, e.text].filter(Boolean).join(': '))}</b>${esc([e.where, e.by && `with ${e.by}`].filter(Boolean).join(', '))}</p>`).join('')}</section>` : ''}
+  ${events.length ? `<section class="pdiff"><h3>Today's plans</h3>${events.map(e => `<p><span class="picon">${e.icon}</span><b>${esc([e.time, e.text].filter(Boolean).join(': '))}</b>${esc([e.where, e.by && `with ${e.by}`].filter(Boolean).join(', '))}</p>`).join('')}</section>` : ''}${still(going)}
   <div class="plist"><h3>My routine</h3>${L.groupsOf(cs).map(([n, l]) => `<section><h4>${n}</h4>${l.map(x => { const s = L.stepsOf(x, k.id); return `<p class="hrow">${box}<span><b>${esc(x.text)}</b>${s.length ? `: ${esc(s.map(y => y.t).join(', '))}` : x.how ? `: ${esc(x.how)}` : ''}</span></p>`; }).join('')}</section>`).join('') || lines(3)}</div>
   ${NOTES.map(([f, n]) => `<section class="hnote"><h3>${n}</h3>${c[f] ? `<p>${esc(c[f])}</p>` : lines(2)}</section>`).join('')}
   <section class="hnote"><h3>Who to call</h3>${calls.length ? `<p>${esc(calls.join('\n'))}</p>` : lines(2)}</section>
