@@ -4,7 +4,7 @@
 import {COUNTRIES, LEVELS} from './countries.js';
 import {nextRating} from '../math/skills.js';
 export const ALL = Object.values(COUNTRIES);
-export const levelOf = (skills, start) => skills.lv?.rate || (start === 'early' ? 1 : 2);
+export const levelOf = (skills, start) => skills.lv?.rate || (start === 'early' ? 1 : start === 'third' ? 3 : 2);
 export const found = skills => ALL.filter(c => skills[c.id]?.r > 0).length;
 export const nextLevel = (lv, o) => nextRating(lv, {...o, max: LEVELS + .99});
 const roll = (list, weight, rnd) => { let n = rnd() * list.reduce((a, x) => a + weight(x), 0); return list.find(x => (n -= weight(x)) < 0) || list.at(-1); };

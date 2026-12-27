@@ -1,16 +1,16 @@
 /* Setting up a family: the choices on the forms, checking them, and the documents they turn into. No screens here.
    Demo families (demo/setup.js) and new families (start/start.js) share this file. Every menu reads its options from
    here, so a new activity or look is one more line. */
-import {newId, today} from '../shared/store.js';
+import {newId, today, names} from '../shared/store.js';
 import {GAMES, limitsOf} from '../shared/games.js';
 import * as L from '../chores/logic.js';
 import {THEMES as CHARTS} from '../chores/themes.js';
 
 /* ---------- menus ---------- */
 export const PEOPLE = ['Mom', 'Dad', 'Mama', 'Papa', 'Grandma', 'Grandpa', 'Aunt', 'Uncle', 'Guardian'];
-export const TITLES = {hub: f => `${f} Family Hub`, the: f => `The ${f} Family`, hq: f => `${f} Family HQ`, home: f => `${f} Home Base`, plain: () => 'Family Hub'};
-export const HELP = {evenings: 'Busy weekday evenings', chores: 'Chores and routines', learning: 'Learning a little every day', screens: 'Less screen time', together: 'Keeping both parents in the loop'};
-export const COVERS = {'': 'Mountains', dance: 'Dance stage', sport: 'Sports field', ocean: 'Ocean', space: 'Space', dino: 'Dinosaur valley', race: 'Race track', train: 'Train line'};
+export const TITLES = {the2: f => `The ${f} Family Hub`, hub: f => `${f} Family Hub`, the: f => `The ${f} Family`, hq: f => `${f} Family HQ`, home: f => `${f} Home Base`, plain: () => 'Family Hub'};
+export const HELP = {evenings: 'Busy weekday evenings', chores: 'Chores and routines', learning: 'Learning a little every day', screens: 'Less screen time', together: 'Keeping every grown-up in the loop'};
+export const COVERS = {'': 'Mountains', dance: 'Dance stage', sport: 'Sports field', ocean: 'Ocean', space: 'Space', dino: 'Dinosaur valley', race: 'Race track', train: 'Train line', princess: 'Princess castle', unicorn: 'Unicorn meadow', mermaid: 'Mermaid lagoon', fairy: 'Fairy garden'};
 export const COLORS = {'': ['Blue', '#1c6fa8'], green: ['Green', '#1f7a45'], teal: ['Teal', '#0c6f7f'], purple: ['Purple', '#6a3fb0'], berry: ['Berry', '#b3264a'], brown: ['Brown', '#8a5200']};
 export const ICONS = {'': 'Mountain', '🩰': '🩰 Ballet shoes', '⚽': '⚽ Soccer ball', '🏀': '🏀 Basketball', '🎵': '🎵 Music', '🎨': '🎨 Paint', '🐾': '🐾 Paw prints', '🏡': '🏡 House', '⭐': '⭐ Star'};
 export const SAMPLE = {week: 'One good week', month: 'A full month', new: 'Just starting, nothing done yet'};
@@ -49,7 +49,8 @@ export const SETS = {
   none: ['None, just their activities', () => []],
 };
 export const AGES = Object.fromEntries([3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => [n, `${n} years old`]));
-export const MATH = {early: 'Counting', first: '1st grade'};
+export const MATH = {early: 'Counting', first: '1st grade', second: '2nd grade', third: '3rd grade and up'};
+export const startFor = age => +age < 6 ? 'early' : +age < 7 ? 'first' : +age < 8 ? 'second' : 'third';
 export const WORLDS = {dino: 'Dinosaurs', space: 'Space', peak: 'Mountains'};
 export const LABELS = {act: 'Named for their activities', name: 'Named for the child', plain: 'Chores'};
 export const SHEETS = {'': 'Automatic, from the math level', pics: 'Big pictures, few words', words: 'More words'};
@@ -62,7 +63,7 @@ export const MOST = 6;
 
 /* ---------- a setup ---------- */
 export const newKid = (n, p = {}) => ({id: 'kid' + n, name: '', age: '6', start: 'first', acts: [['', '1'], ['', '1'], ['', '1']], theme: 'race', label: 'act', set: 'routine', goal: '0.75', reward: L.REWARDS[0], world: 'dino', sheet: '', jobs: [], off: [], ...p});
-export const blank = p => ({v: 1, id: newId(), family: '', title: 'hub', g: ['Mom', 'Dad'], help: 'evenings', cover: '', color: '', icon: '', lock: 'open', sample: 'week', limit: '15', open: 'show', target: '0.8', kids: [newKid(1)], extra: {}, ...p});
+export const blank = p => ({v: 1, id: newId(), family: '', title: 'hub', g: ['Mom', 'Dad'], help: ['evenings'], cover: '', color: '', icon: '', lock: 'open', sample: 'week', limit: '15', open: 'show', target: '0.8', kids: [newKid(1)], extra: {}, ...p});
 export const nameOf = s => s.family ? `${s.family} family` : 'Unnamed family';
 export const titleOf = s => TITLES[s.title] ? (s.family ? TITLES[s.title](s.family) : 'Family Hub') : s.title;
 export const kidName = (s, i) => s.kids[i].name || (s.kids.length > 1 ? `Explorer ${i + 1}` : 'Big Explorer');
@@ -72,20 +73,24 @@ export const labelOf = (s, i) => { const k = s.kids[i]; if (!LABELS[k.label]) re
 /* Setups come back from this device's storage or from a link, so anything that is not on a menu is dropped. */
 const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', from = (menu, v, or) => Object.hasOwn(menu, String(v)) ? String(v) : or;
 const some = (v, list) => Array.isArray(v) ? list.filter(x => v.includes(x)) : [];
+const grown = v => { const l = names(v); return l.length ? l : ['Grown-up']; }; // any number of them, one or more
+export const goals = v => Object.keys(HELP).filter(k => [v].flat().includes(k)); // older setups hold one goal as plain text
+export const mainGoal = s => goals(s.help)[0] || 'evenings';
 const GOALS = Object.fromEntries(L.GOALS);
 export function clean(s) {
   const b = blank(), o = {...b, ...(s && typeof s === 'object' ? s : {})}, seen = new Set();
   const list = (Array.isArray(o.kids) ? o.kids : []).slice(0, MOST).map((k, i) => { const d = newKid(i + 1); k = {...d, ...(k && typeof k === 'object' ? k : {})};
     let id = /^\w{1,20}$/.test(k.id) ? k.id : d.id; while (seen.has(id)) id = 'kid' + (seen.size + 1) + newId(); seen.add(id);
     return {id, name: str(k.name, 20), age: from(AGES, k.age, d.age), start: from(MATH, k.start, d.start), acts: [0, 1, 2].map(n => [from(ACTIVITIES, k.acts?.[n]?.[0], ''), /^[0-6]{1,7}$/.test(k.acts?.[n]?.[1]) ? String(k.acts[n][1]) : '1']), theme: from(CHART, k.theme, d.theme), label: str(k.label, 30) || 'plain', set: from(SETS, k.set, d.set), goal: from(GOALS, k.goal, d.goal), reward: str(k.reward, 60) || d.reward, world: from(WORLDS, k.world, d.world), sheet: from(SHEETS, k.sheet, ''), jobs: some(k.jobs, JOBS), off: some(k.off, GAMES.map(g => g.id))}; });
-  return {v: 1, id: str(o.id, 30) || b.id, family: str(o.family, 30), title: str(o.title, 40) || 'hub', g: [str(o.g?.[0], 20) || 'Mom', str(o.g?.[1], 20)], help: from(HELP, o.help, b.help), cover: from(COVERS, o.cover, ''), color: from(COLORS, o.color, ''), icon: from(ICONS, o.icon, ''), lock: from(LOCKS, o.lock, 'open'), sample: from(SAMPLE, o.sample, 'week'), limit: from(LIMITS, o.limit, '0'), open: from(OPEN, o.open, 'show'), target: from(TARGETS, o.target, '0.8'), kids: list.length ? list : b.kids, extra: o.extra && typeof o.extra === 'object' ? o.extra : {}};
+  return {v: 1, id: str(o.id, 30) || b.id, family: str(o.family, 30), title: str(o.title, 40) || 'hub', g: grown(o.g), help: goals(o.help).length ? goals(o.help) : b.help, cover: from(COVERS, o.cover, ''), color: from(COLORS, o.color, ''), icon: from(ICONS, o.icon, ''), lock: from(LOCKS, o.lock, 'open'), sample: from(SAMPLE, o.sample, 'week'), limit: from(LIMITS, o.limit, '0'), open: from(OPEN, o.open, 'show'), target: from(TARGETS, o.target, '0.8'), kids: list.length ? list : b.kids, extra: o.extra && typeof o.extra === 'object' ? o.extra : {}};
 }
 /* A link carries menu choices only. Names, typed text and pictures stay behind. */
-export function toLink(s) { const c = clean(s), menu = (m, v, or) => from(m, v, or), P = v => PEOPLE.includes(v) ? v : '';
-  const o = {t: menu(TITLES, c.title, 'hub'), g: [P(c.g[0]), P(c.g[1])], h: c.help, c: c.cover, o: c.color, i: c.icon, l: c.lock, s: c.sample, m: c.limit, d: c.target, k: c.kids.map(k => [k.age, k.start, k.acts.filter(a => a[0]), k.theme, menu(LABELS, k.label, 'act'), k.set, k.goal, Math.max(0, L.REWARDS.indexOf(k.reward)), k.world, k.sheet])};
+const PLAIN = /^Grown-up( \d\d?)?$/;
+export function toLink(s) { const c = clean(s), menu = (m, v, or) => from(m, v, or), P = (v, i) => PEOPLE.includes(v) || PLAIN.test(v) ? v : i ? `Grown-up ${i + 1}` : 'Grown-up'; // a typed name becomes a plain one
+  const o = {t: menu(TITLES, c.title, 'hub'), g: c.g.map(P), h: c.help, c: c.cover, o: c.color, i: c.icon, l: c.lock, s: c.sample, m: c.limit, d: c.target, k: c.kids.map(k => [k.age, k.start, k.acts.filter(a => a[0]), k.theme, menu(LABELS, k.label, 'act'), k.set, k.goal, Math.max(0, L.REWARDS.indexOf(k.reward)), k.world, k.sheet])};
   return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
-export function fromLink(t) { try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))), P = v => PEOPLE.includes(v) ? v : '';
-  return clean({title: from(TITLES, o.t, 'hub'), g: [P(o.g?.[0]), P(o.g?.[1])], help: o.h, cover: o.c, color: o.o, icon: o.i, lock: o.l, sample: o.s, limit: o.m, target: o.d, kids: o.k.map((k, i) => ({id: 'kid' + (i + 1), age: k[0], start: k[1], acts: k[2], theme: k[3], label: from(LABELS, k[4], 'act'), set: k[5], goal: k[6], reward: L.REWARDS[k[7]], world: k[8], sheet: k[9]}))}); } catch { return null; } }
+export function fromLink(t) { try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))), P = v => PEOPLE.includes(v) || PLAIN.test(v) ? v : '';
+  return clean({title: from(TITLES, o.t, 'hub'), g: Array.isArray(o.g) ? o.g.map(P) : [], help: o.h, cover: o.c, color: o.o, icon: o.i, lock: o.l, sample: o.s, limit: o.m, target: o.d, kids: o.k.map((k, i) => ({id: 'kid' + (i + 1), age: k[0], start: k[1], acts: k[2], theme: k[3], label: from(LABELS, k[4], 'act'), set: k[5], goal: k[6], reward: L.REWARDS[k[7]], world: k[8], sheet: k[9]}))}); } catch { return null; } }
 
 /* ---------- from a setup to saved documents ----------
    Writes what the form asked for and nothing else: players, chores, activities and settings. put(id, kind, data) saves one.
@@ -94,7 +99,7 @@ const actDays = v => [...String(v)].map(Number), packing = ([a, d]) => { const [
 export const CLASS = d => /^[06]/.test(d) ? '10:30' : '17:30'; // weekends in the morning, school days after work
 export const event = (put, id, d, at) => put('event.' + id, 'event', {text: '', kind: 'appt', date: '', to: '', time: '', end: '', repeat: '', days: [], until: '', skip: {}, kids: [], folks: [], by: '', where: '', note: '', secret: false, at, ...d});
 export function write(put, s, at, begin, sample = false) {
-  const by = s.g.filter(Boolean);
+  const by = names(s.g);
   put('settings', 'settings', {title: titleOf(s), cal: '', links: [], grownups: by, ...limitsOf(+s.limit), target: +s.target, cover: s.cover, color: s.color, icon: s.icon});
   for (const id of ['kid1', 'kid2']) if (!s.kids.some(k => k.id === id)) put('kid.' + id, 'kid', null); // the hub's two placeholder players
   s.kids.forEach((k, i) => {
@@ -109,7 +114,7 @@ export function write(put, s, at, begin, sample = false) {
 /* ---------- a new family's answers ----------
    While the form is being filled in, a child's theme and jobs can still be empty. These choose something sensible,
    and the form shows every choice before it is used. */
-export const GRADES = {4: 'Preschool', 5: 'Kindergarten', 6: '1st grade', 7: '2nd grade', 8: '3rd grade', 9: '4th grade', 10: '5th grade', 11: '6th grade'}; // by usual age
+export const GRADES = {4: 'PreK (ages 3 to 5)', 5: 'Kindergarten (ages 5 to 6)', 6: '1st grade (ages 6 to 7)', 7: '2nd grade (ages 7 to 8)', 8: '3rd grade (ages 8 to 9)', 9: '4th grade (ages 9 to 10)', 10: '5th grade (ages 10 to 11)'}; // saved as the youngest usual age, and 4 for PreK
 const PLANS = {
   evenings: ['Pack my school bag', 'Set the table', 'Clear my plate', 'Put my toys away', 'Put dirty clothes in the hamper'],
   chores: ['Make my bed', 'Set the table', 'Put dirty clothes in the hamper', 'Clear my plate', 'Put my toys away'],
@@ -117,18 +122,22 @@ const PLANS = {
   screens: ['Make my bed', 'Put my shoes and coat away', 'Set the table', 'Water the plants', 'Help make a meal'], // the first two hold back the games
   together: ['Make my bed', 'Clear my plate', 'Pack my school bag', 'Put my shoes and coat away', 'Put my toys away'],
 };
-// Every common chore that suits a child's age, the best matches for the family's goal first.
-export const fitting = (age, help) => { const l = Object.values(L.COMMON).flat().filter(c => c[2] <= age).map(c => c[1]), top = PLANS[help].filter(t => l.includes(t)); return [...top, ...l.filter(t => !top.includes(t))]; };
+// Every common chore that suits a child's age, the best matches for the family's goals first. Several goals take turns.
+// "Less screen time" goes first, because its chores are the daytime ones that games wait for.
+export const fitting = (age, help) => { const l = Object.values(L.COMMON).flat().filter(c => c[2] <= age).map(c => c[1]), g = goals(help).sort((a, b) => (b === 'screens') - (a === 'screens'));
+  const top = [...new Set([0, 1, 2, 3, 4].flatMap(n => g.map(k => PLANS[k][n])))].filter(t => l.includes(t)); return [...top, ...l.filter(t => !top.includes(t))]; };
 export const suggested = (age, help) => fitting(age, help).slice(0, 3); // a few done well stick better than many
 export const packs = k => k.acts.filter(a => a[0]).map(packing);
 // Games that open after chores wait only for morning and daytime ones, so a child with none of those never waits.
 export const waits = k => k.jobs.map(pick).some(c => c.days !== 'once' && c.when !== 'eve');
-export const themeFor = (k, i) => { const kinds = k.acts.map(a => ACTIVITIES[a[0]]?.[1]); return kinds.includes('Dance') ? 'dance' : kinds.includes('Sports') ? 'sport' : ['race', 'dino', 'space', 'ocean', 'train', 'peak'][i % 6]; };
-export const playFor = help => help === 'screens' ? {open: 'after', limit: '10'} : {open: 'show', limit: '15'};
+export const themeFor = (k, i) => { const kinds = k.acts.map(a => ACTIVITIES[a[0]]?.[1]); return kinds.includes('Dance') ? 'dance' : kinds.includes('Sports') ? 'sport' : ['peak', 'ocean', 'unicorn', 'space', 'kitten', 'train'][i % 6]; };
+export const playFor = help => goals(help).includes('screens') ? {open: 'after', limit: '10'} : {open: 'show', limit: '15'};
+/* The top of the page. "Smith" becomes "The Smith Family Hub"; words that already read like a title stay as typed. */
+export const topOf = v => { v = v.trim(); if (!v) return {family: '', title: 'hub'}; if (/\b(famil(y|ies)|hub|homes?|house|household|hq|crew|team|clan)\b/i.test(v)) return {family: v.replace(/^the\s+/i, '').replace(/(\s+(family|hub|home|house|household|hq|base))+$/i, '').slice(0, 30), title: v}; return {family: v.replace(/^the\s+/i, ''), title: 'the2'}; };
 /* Turns finished answers into a setup. */
 export function finish(d) { const play = playFor(d.help);
-  return clean({...d, g: [d.g[0]?.trim() || 'Grown-up', d.g[1]], sample: 'new', lock: 'open', open: d.open || play.open, limit: d.limit || play.limit, extra: {},
-    kids: d.kids.map((k, i) => { const theme = k.theme || themeFor(k, i); return {...k, start: +k.age < 6 ? 'early' : 'first', set: 'none', jobs: k.jobs || suggested(+k.age, d.help), theme, world: ['space', 'dino'].includes(theme) ? theme : 'peak'}; })}); }
+  return clean({...d, ...topOf(d.family), sample: 'new', lock: 'open', open: d.open || play.open, limit: d.limit || play.limit, extra: {},
+    kids: d.kids.map((k, i) => { const theme = k.theme || themeFor(k, i); const age = GRADES[k.age] ? k.age : '6'; return {...k, age, start: startFor(age), set: 'none', jobs: k.jobs || suggested(+age, d.help), theme, world: ['space', 'dino'].includes(theme) ? theme : 'peak'}; })}); }
 /* A blank-slate family: what they chose, with no made-up messages, to-dos, scores or times. Returns [document id, record] pairs. */
 export function family(s, at) { const out = [], put = (id, k, d) => out.push([id, d ? {k, d, u: at} : {k, d: {}, u: at, x: 1}]);
   write(put, s, at, today(new Date(at))); for (const k of s.kids) { put('pref.' + k.id, 'pref', {theme: k.world, reading: {lv: Math.min(6, Math.max(1, k.age - 4)), auto: true, at}}); // stories start at the child's grade, then follow their reading

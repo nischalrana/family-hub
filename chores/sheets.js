@@ -1,4 +1,4 @@
-/* Paper versions of the chore chart, sized for an 8 x 10 inch frame, and the screen where a grown-up enters the ticks.
+/* Paper versions of the chore chart, sized for an 8 x 10 inch frame, and the screen where a grown-up enters what was done, so the points add up.
    Each sheet sits in the top left corner of Letter paper, so only the right and bottom edges need cutting. */
 import {kids, local, today} from '../shared/store.js';
 import * as L from './logic.js';
@@ -30,7 +30,7 @@ function idea(k, day) { const l = IDEAS[styleOf(k)], n = Math.round(Date.parse(d
 /* ---------- sheets ---------- */
 // Turns a picture into an outline to color in. Eyes and the checks on a flag stay dark, or they would vanish.
 const dark = c => { const n = parseInt(c.length === 4 ? c.replace(/\w/g, '$&$&').slice(1) : c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 < 85; };
-const picture = (svg, eyes) => opt.art === 'line' ? svg.replace(/fill="(#[0-9a-f]{3,6})"/gi, (m, c) => eyes && dark(c) ? m : 'fill="#fff"') : svg;
+const picture = (svg, eyes) => opt.art === 'line' ? svg.replace(/fill="(#[0-9a-f]{3,6})"/gi, (m, c) => eyes && dark(c) ? m : 'fill="#fff"').replace(/(class="inner"[^>]* stroke=")#\w+/g, '$1#fff') : svg;
 const PART = {am: '🌅', pm: '🏠', eve: '🌙', any: '⭐', once: '📅'};
 const check = on => `<span class="pbox">${on ? '<svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</span>`;
 const dots = n => n ? `<span class="pdots" aria-label="${points(n)}">${'<i></i>'.repeat(n)}</span>` : '';
@@ -95,7 +95,7 @@ let fonts;
 export function after() { if (!$('.shfit')) return; fit(); fonts ||= Promise.all(['600 20px "Baloo 2"', '800 20px "Baloo 2"', '400 20px Andika', '700 20px Andika'].map(f => document.fonts.load(f))).then(fit, () => {}); }
 addEventListener('resize', () => { if ($('.shfit')) fit(); });
 
-/* ---------- entering ticks from the paper ---------- */
+/* ---------- Enter Points: checking off what the paper shows ---------- */
 let entry = 'day', eday = '', asOf = '';
 const first = () => L.plus(L.monday(), -7); // last week stays open, for a sheet that is entered late
 const dayOf = () => { const t = today(); if (asOf !== t) { asOf = t; eday = t; } return eday; };
@@ -109,10 +109,10 @@ export function ticks() {
     const row = c => wk ? `<li class="tkweek"><span class="chi" aria-hidden="true">${esc(c.icon)}</span><b>${esc(c.text)}</b><div class="tkcells">${c.days === 'once' ? cell(k, c, w, on || mon < L.monday() ? L.plus(mon, 6) : now, 'Done this week', 'any day') : L.weekDays(mon).map(d => w.planned(c, d) ? cell(k, c, w, d, DAYS[L.dow(d)], L.label(d, {weekday: 'long'})) : '<span></span>').join('')}</div></li>`
       : `<li><button class="chore ${w.tick(c, day)?.on ? 'on' : ''}" id="tk-${esc(k.id)}-${esc(c.id)}" data-a="tk" data-k="${esc(k.id)}" data-id="${esc(c.id)}" data-d="${day}" aria-pressed="${!!w.tick(c, day)?.on}"><span class="chi" aria-hidden="true">${esc(c.icon)}</span><span class="cht"><b>${esc(c.text)}</b></span><span class="chc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></li>`;
     if (L.setOf(k.id).paper) return `<section class="tkkid"><div class="tkhead"><h2>${esc(k.name)}</h2></div><p>${esc(k.name)} uses paper only, so there is nothing to enter.</p><button class="btn alt" data-a="chsetup" data-k="${esc(k.id)}">Change in the chore chart</button></section>`;
-    return `<section class="tkkid" style="--t:${themeOf(L.setOf(k.id).theme).main};--ts:${themeOf(L.setOf(k.id).theme).soft}"><div class="tkhead"><h2>${esc(k.name)}</h2>${left > 1 ? `<button class="btn alt" id="tkall-${esc(k.id)}" data-a="tkall" data-k="${esc(k.id)}" aria-label="Tick all of the day's chores for ${esc(k.name)}">Tick all</button>` : ''}</div>
+    return `<section class="tkkid" style="--t:${themeOf(L.setOf(k.id).theme).main};--ts:${themeOf(L.setOf(k.id).theme).soft}"><div class="tkhead"><h2>${esc(k.name)}</h2>${left > 1 ? `<button class="btn alt" id="tkall-${esc(k.id)}" data-a="tkall" data-k="${esc(k.id)}" aria-label="Mark all of the day's chores done for ${esc(k.name)}">Mark all done</button>` : ''}</div>
     <p class="none">${w.need ? `${w.pts} of ${points(w.need)} ${mon === L.monday() ? 'this' : 'that'} week.${w.won ? ' Goal reached.' : ''}` : 'No weekly goal yet.'}</p>${wk ? '' : easier(k, day)}${L.groupsOf(cs).map(([n, l]) => `<div class="chgroup"><h3>${n}</h3><ul>${l.map(row).join('')}</ul></div>`).join('') || '<p class="none">No chores for this day.</p>'}</section>`; };
-  return `<div class="tkpage"><div class="tkbar" style="--t:var(--main)"><div class="chwho" role="group" aria-label="Enter ticks for">${[['day', 'One day'], ['week', 'Whole week']].map(([v, n]) => `<button id="tkm-${v}" data-a="tkmode" data-m="${v}" aria-pressed="${entry === v}">${n}</button>`).join('')}</div><div class="tkday">${arrow(-1, 'M15 6l-6 6 6 6', wk ? 'Week before' : 'Day before', back)}<b role="status">${name}</b>${arrow(1, 'M9 6l6 6-6 6', wk ? 'Week after' : 'Day after', on)}</div></div>
-  <p class="none">Tap what is ticked on the paper. It saves by itself. Entering ticks is optional: skip a day, or choose <b>Paper only</b> in the chore chart.</p><div class="tkkids">${ks.map(kid).join('')}</div></div>`;
+  return `<div class="tkpage"><div class="tkbar" style="--t:var(--main)"><div class="chwho" role="group" aria-label="Enter points for">${[['day', 'One day'], ['week', 'Whole week']].map(([v, n]) => `<button id="tkm-${v}" data-a="tkmode" data-m="${v}" aria-pressed="${entry === v}">${n}</button>`).join('')}</div><div class="tkday">${arrow(-1, 'M15 6l-6 6 6 6', wk ? 'Week before' : 'Day before', back)}<b role="status">${name}</b>${arrow(1, 'M9 6l6 6-6 6', wk ? 'Week after' : 'Day after', on)}</div></div>
+  <p class="none">Tap each chore that is checked off on the paper chart. The points add up from that, and it saves by itself. This is optional: skip a day, or choose <b>Paper only</b> in the chore chart.</p><div class="tkkids">${ks.map(kid).join('')}</div></div>`;
 }
 
 export const ACT = {
@@ -120,7 +120,7 @@ export const ACT = {
   tkmode: d => { dayOf(); entry = d.m; H.render(); },
   tkgo: d => { const wk = entry === 'week', now = today(), to = L.plus(dayOf(), d.by * (wk ? 7 : 1)); if (wk ? L.monday(to) < first() || L.monday(to) > L.monday() : to < first() || to > now) return; eday = to > now ? now : to; H.render(); },
   tk: d => { const c = L.choresOf(d.k).find(c => c.id === d.id); if (!c) return; const on = !L.week(d.k, L.monday(d.d)).tick(c, d.d)?.on; L.toggle(d.k, c, d.d, on); $('#live').textContent = `${c.text}: ${on ? 'done' : 'not done'}.`; },
-  tkall: d => { const day = dayOf(), w = L.week(d.k, L.monday(day)); w.plans[day].filter(c => !w.tick(c, day)?.on).forEach(c => L.toggle(d.k, c, day, true)); $('#live').textContent = 'All ticked.'; },
+  tkall: d => { const day = dayOf(), w = L.week(d.k, L.monday(day)); w.plans[day].filter(c => !w.tick(c, day)?.on).forEach(c => L.toggle(d.k, c, day, true)); $('#live').textContent = 'All done.'; },
 };
 export const CHG = {
   sheet: e => { const n = e.dataset.n; if (n === 'when') when = +e.value; else if (n === 'week') week = e.value; else return keep({[n]: e.value}); H.render(); },

@@ -82,8 +82,14 @@ const DEF_KIDS = [{id: 'kid1', name: 'Big Explorer', start: 'first', ord: 1}, {i
 export const kids = () => { const m = new Map(DEF_KIDS.map(k => [k.id, k])); for (const r of store._raw) if (r[1].k === 'kid') { const id = r[0].slice(4); r[1].x ? m.delete(id) : m.set(id, {id, ...r[1].d}); } return [...m.values()].sort((a, b) => (a.ord || 9) - (b.ord || 9)); };
 export const saveKid = k => { const {id, u, ...d} = k; store.set('kid.' + id, 'kid', d); };
 export const dropKid = id => { if (!store._raw.has('kid.' + id)) store.set('kid.' + id, 'kid', {}); store.del('kid.' + id); };
-export const settings = () => ({cal: '', limit: 0, target: .8, grownups: ['Mom', 'Dad'], links: [], ...store.get('settings')});
-export const saveSettings = p => store.set('settings', 'settings', {...settings(), ...p});
+/* Grown-ups' names are never guessed. Until someone types them the hub says "Grown-up", and that stand-in is not saved,
+   so named() can tell whether this family still needs to be asked. */
+const START = {cal: '', limit: 0, target: .8, links: []}, NOBODY = ['Grown-up'];
+export const MOST_GROWN = 10;
+export const names = v => { const l = (Array.isArray(v) ? v : [v]).flatMap(x => typeof x === 'string' ? x.split(',') : []).map(x => x.trim().slice(0, 30).trim()).filter(Boolean), low = l.map(x => x.toLowerCase()); return l.filter((x, i) => low.indexOf(low[i]) === i).slice(0, MOST_GROWN); };
+export const named = () => !!store.get('settings')?.grownups?.length;
+export const settings = () => { const s = {...START, ...store.get('settings')}; return s.grownups?.length ? s : {...s, grownups: NOBODY}; };
+export const saveSettings = p => store.set('settings', 'settings', {...START, ...store.get('settings'), ...p});
 export const prefs = kid => ({theme: 'dino', sound: true, music: false, read: true, ...store.get('pref.' + kid)});
 export const savePrefs = (kid, p) => store.set('pref.' + kid, 'pref', {...prefs(kid), ...p});
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
