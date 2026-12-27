@@ -2,6 +2,7 @@
 import {store,kids,settings,prefs,progress,slice,saveSlice,today,local} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
+import {speech} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
 import {creature,stageOf} from '../math/art.js';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -41,83 +42,13 @@ $('players').addEventListener('click',e=>{const b=e.target.closest('[data-kid]')
 let AC=null;
 function tone(f,d,type,when){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(when||0);o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05);}catch(e){}}
 const sfx={move:()=>tone(520,.1,'triangle'),star:()=>{tone(880,.14);tone(1320,.2,'sine',.08);},cap:()=>{tone(330,.12,'square');tone(220,.14,'square',.07);},bad:()=>tone(200,.25,'sawtooth'),win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',i*.12))};
-// Voices: rank the device's voices so the most natural one wins, then layer characters on top.
-const NOVELTY=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|pipe organ|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i;
-const FEM=/female|woman|samantha|zira|aria|jenny|karen|moira|tessa|serena|ava|allison|susan|victoria|fiona|emma|libby|sonia|natasha|michelle|ana\b|joanna|salli|kimberly|ivy|kendra|nicole|olivia|amy|catherine|hazel|heera|neerja|clara|nancy|sara|jane|elizabeth|ashley|cora|emily|monica/i;
-const MALE=/\bmale|man\b|daniel|alex\b|david|guy|mark|fred|ryan|aaron|tom\b|christopher|eric|andrew|brian|arthur|oliver|rishi|george|james|matthew|joey|justin|russell|william|thomas|liam|davis|tony|jason|roger|steffan|ralph|junior/i;
-let VOICES=[];
-function score(v){let s=0;const n=v.name;
-  if(/natural|neural|online|wavenet|studio/i.test(n))s+=60;
-  if(/premium/i.test(n))s+=50;if(/enhanced/i.test(n))s+=40;
-  if(/google/i.test(n))s+=25;
-  if(/espeak|mbrola/i.test(n))s-=40;
-  if(NOVELTY.test(n))s-=100;
-  if(/^en[-_]US/i.test(v.lang))s+=6;else if(/^en[-_](GB|AU|CA|IE|NZ)/i.test(v.lang))s+=4;
-  if(v.localService===false)s+=3;
-  return s;}
-const gender=v=>FEM.test(v.name)&&!/\bmale\b/i.test(v.name)?'f':MALE.test(v.name)?'m':'?';
-function loadVoices(){try{VOICES=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>score(b)-score(a));if(!$('vpanel').classList.contains('hide'))drawVoicePanel();}catch(e){}}
-try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}catch(e){}
-function bestVoice(g,allowNovelty){
-  if(P.vname){const v=VOICES.find(v=>v.name===P.vname);if(v)return v;}
-  const ok=VOICES.filter(v=>allowNovelty||!NOVELTY.test(v.name));
-  if(!ok.length)return null;
-  // prefer the wanted gender, but never trade a natural voice for a much worse one
-  const top=score(ok[0]);
-  return (g&&ok.find(v=>gender(v)===g&&score(v)>=top-30))||ok[0];
-}
-// Character voices. pitch 0..2, rate multiplier.
-const VCHARS=[
-  {id:'story',name:'Storyteller',desc:'Warm and natural. The clearest voice.',g:null,pitch:1,rate:.95,line:'Once upon a time, in the Kingdom of Sixty-Four, the pieces got ready to play.'},
-  {id:'fairy',name:'Sunny the fairy',desc:'Bright, cheerful and a little sparkly.',g:'f',pitch:1.45,rate:1.05,line:'Hello, little champion! Let\u2019s go collect some stars!'},
-  {id:'wizard',name:'Old wizard',desc:'Deep, slow and wise.',g:'m',pitch:.65,rate:.82,line:'Ahh, young one. Every great player once started with a single pawn.'},
-  {id:'mouse',name:'Squeaky mouse',desc:'Tiny, fast and very silly.',g:null,pitch:2,rate:1.2,line:'Squeak! I can hop onto any square I like! Well, almost.'},
-  {id:'giant',name:'Friendly giant',desc:'Big, booming and gentle.',g:'m',pitch:.3,rate:.78,line:'Fee, fi, fo, fum. I smell a checkmate coming!'},
-  {id:'robot',name:'Robo buddy',desc:'Beep boop. A robot on purpose.',g:null,pitch:.6,rate:1,novelty:true,line:'Beep boop. Chess computer ready. Let us play.'},
-  {id:'cast',name:'Every piece talks',desc:'Each piece has its own voice.',g:null,pitch:1,rate:1,line:'I am King Kip. And I am Hoppy the Horse! Neigh!'}
-];
-// Used by "Every piece talks": who is speaking depends on the level's piece.
+// The voices and the panel to choose one are in shared/speech.js. Here, each piece can also have its own voice.
 const PIECEV={K:{g:'m',pitch:.75,rate:.88},Q:{g:'f',pitch:1.15,rate:.95},R:{g:'m',pitch:.55,rate:.85},B:{g:'f',pitch:1.35,rate:1},N:{g:null,pitch:1.5,rate:1.12},P:{g:null,pitch:1.75,rate:1.1}};
-function voiceFor(chId){
-  let c=VCHARS.find(x=>x.id===chId)||VCHARS[0];
-  if(c.id==='cast'){const pc=(G&&G.L.ch)||'K';c=Object.assign({},c,PIECEV[pc]);}
-  if(c.id==='robot'){const r=VOICES.find(v=>/zarvox|trinoids|robot/i.test(v.name));if(r&&!P.vname)return {v:r,pitch:1,rate:c.rate};}
-  return {v:bestVoice(c.g,c.novelty),pitch:c.pitch,rate:c.rate};
-}
-let lastSpoken='',chain=0;
-function speakWith(t,chId){
-  try{speechSynthesis.cancel();}catch(e){return;}
-  const vc=voiceFor(chId),my=++chain;
-  // Speak one sentence at a time: sounds more natural and avoids long-utterance cutoffs in Chrome.
-  const parts=t.replace(/\u2019/g,"'").match(/[^.!?\u2026]+[.!?\u2026]*/g)||[t];
-  parts.forEach(s=>{s=s.trim();if(!s)return;const u=new SpeechSynthesisUtterance(s);
-    if(vc.v){u.voice=vc.v;u.lang=vc.v.lang;}u.pitch=vc.pitch;u.rate=Math.min(2,vc.rate*(P.vrate||1));
-    u.onstart=()=>{if(my!==chain)try{speechSynthesis.cancel();}catch(e){}};
-    try{speechSynthesis.speak(u);}catch(e){}});
-}
-function speak(t){lastSpoken=t;if(!P.voice)return;speakWith(t,P.vchar||'story');}
-
-// ---------- voice panel ----------
-function drawVoicePanel(){
-  const cur=P.vchar||'story';
-  $('vchars').innerHTML=VCHARS.map(c=>`<div class="vc${c.id===cur?' on':''}"><button class="vpick" data-v="${c.id}" aria-pressed="${c.id===cur}"><b>${c.name}</b><span>${c.desc}</span></button><button class="vtry" data-t="${c.id}" aria-label="Try ${c.name}">Try</button></div>`).join('');
-  const sel=$('vlist'),best=VOICES[0];
-  sel.innerHTML=`<option value="">Automatic${best?' ('+best.name.replace(/^Microsoft |^Google /,'').slice(0,40)+')':''}</option>`+VOICES.map(v=>{const n=v.name.replace(/</g,'&lt;');const tag=score(v)>=40?' \u2605 natural':'';return `<option value="${n.replace(/"/g,'&quot;')}"${P.vname===v.name?' selected':''}>${n} (${v.lang})${tag}</option>`;}).join('');
-  $('vrate').value=P.vrate||1;
-  const good=VOICES.some(v=>score(v)>=40);
-  $('vtip').innerHTML=!VOICES.length?'This browser has no voices installed yet, so read-aloud can\u2019t play. Try Chrome, Edge or Safari.':good?'Voices marked \u2605 natural sound the most human.':
-    'This device only has basic voices, so they may sound robotic. For much better voices: <b>iPhone/iPad</b>: Settings \u203a Accessibility \u203a Spoken Content \u203a Voices \u203a English, then download an <i>Enhanced</i> or <i>Premium</i> voice. <b>Windows</b>: open this page in Microsoft Edge (its \u201cOnline (Natural)\u201d voices are excellent). <b>Android/Chromebook</b>: use Chrome with Google voices.';
-}
-function openVoice(){loadVoices();drawVoicePanel();$('vpanel').classList.remove('hide');$('vpanel').querySelector('.vpc').scrollTop=0;$('vchars').querySelector('.vpick')?.focus({preventScroll:true});}
-$('vchars').addEventListener('click',e=>{const p=e.target.closest('[data-v]'),t=e.target.closest('[data-t]');
-  if(p){P.vchar=p.dataset.v;save();drawVoicePanel();const c=VCHARS.find(x=>x.id===P.vchar);speakWith(c.line,c.id);}
-  if(t){const c=VCHARS.find(x=>x.id===t.dataset.t);speakWith(c.line,c.id);}});
-$('vlist').onchange=()=>{P.vname=$('vlist').value||null;save();const c=VCHARS.find(x=>x.id===(P.vchar||'story'));speakWith(c.line,c.id);};
-$('vrate').oninput=()=>{P.vrate=+$('vrate').value;save();};
-$('vrate').onchange=()=>speakWith('This is how fast I will talk.',P.vchar||'story');
-$('vdone').onclick=()=>$('vpanel').classList.add('hide');
-$('vpanel').addEventListener('click',e=>{if(e.target.id==='vpanel')$('vpanel').classList.add('hide');});
-$('tVoiceSet').onclick=openVoice;$('pVoice').onclick=openVoice;
+const reader=speech({prefs:()=>P,save:()=>save(),
+  lines:{story:'Once upon a time, in the Kingdom of Sixty-Four, the pieces got ready to play.',fairy:'Hello, little champion! Let\u2019s go collect some stars!',wizard:'Ahh, young one. Every great player once started with a single pawn.',mouse:'Squeak! I can hop onto any square I like! Well, almost.',giant:'Fee, fi, fo, fum. I smell a checkmate coming!',robot:'Beep boop. Chess computer ready. Let us play.'},
+  extra:[{id:'cast',name:'Every piece talks',desc:'Each piece has its own voice.',voice:()=>PIECEV[(G&&G.L.ch)||'K'],line:'I am King Kip. And I am Hoppy the Horse! Neigh!'}]});
+const speak=reader.speak;
+$('tVoiceSet').onclick=reader.open;$('pVoice').onclick=reader.open;
 function msg(t,kind,talk){const m=$('msg');m.textContent=t;m.className='msg'+(kind?' '+kind:'');if(talk!==false)speak(t);}
 
 // ---------- home ----------
@@ -304,7 +235,7 @@ $('hint').onclick=hint;
 $('undo').onclick=()=>{if(!G||!G.hist.length||G.over||G.busy)return;restore(G.hist.pop());msg('Move taken back. Try again!','',false);draw();};
 $('restart').onclick=()=>G&&openLevel(G.L.id);
 $('back').onclick=home;
-$('hear').onclick=()=>{const t=lastSpoken||$('msg').textContent;const was=P.voice;P.voice=true;speak(t);P.voice=was;};
+$('hear').onclick=()=>{const t=reader.last()||$('msg').textContent;const was=P.voice;P.voice=true;speak(t);P.voice=was;};
 
 // ---------- results ----------
 function confetti(){const cs=['#d62839','#ffc93c','#2a9d8f','#fb8500','#3fa7ff'];for(let k=0;k<40;k++){const c=document.createElement('i');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=cs[k%5];c.style.animationDuration=(1.6+Math.random()*1.8)+'s';c.style.animationDelay=Math.random()*.4+'s';$('ov').appendChild(c);setTimeout(()=>c.remove(),4200);}}
@@ -339,6 +270,6 @@ function lose(text){
 
 // ---------- start ----------
 // Stars arriving from another device show up on the map, but never interrupt a level.
-store.on(why=>{if(why==='local'||G)return;if(!kid)return chooser();P.stars=starsOf(kid);if($('vpanel').classList.contains('hide')){const y=scrollY;home();scrollTo(0,y);}});
+store.on(why=>{if(why==='local'||G)return;if(!kid)return chooser();P.stars=starsOf(kid);if(!reader.isOpen()){const y=scrollY;home();scrollTo(0,y);}});
 chooser();startCloud();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
