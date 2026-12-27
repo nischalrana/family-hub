@@ -21,7 +21,7 @@ const tag = (t, c) => `<span class="tag ${c}">${H.esc(t)}</span>`;
 
 /* ---------- the paper ---------- */
 const show = e => opt.secret || !e.secret;
-const line = (e, d) => { const {esc} = H, more = [e.where, e.by && `${e.by} takes them`, e.note].filter(Boolean); return `<li class="k-${e.kind}"><span class="wt">${e.time ? esc(E.clock(e.time)) + (e.end ? `<small>to ${esc(E.clock(e.end))}</small>` : '') : 'All day'}</span><span class="wx"><b>${esc(e.text)}</b>${e.to && !e.repeat ? ` <em>day ${dayNo(e, d)}</em>` : ''}${e.secret ? ' <em class="wsec">parents only</em>' : ''}${more.length ? `<small>${more.map(esc).join(' · ')}</small>` : ''}</span><span class="ww">${esc(whoOf(e) || 'Everyone')}</span></li>`; };
+const line = (e, d) => { const {esc} = H, more = [e.where, e.by && `${e.by} takes them`, e.note].filter(Boolean); return `<li class="k-${e.kind}"><span class="wt">${e.time ? esc(E.clock(e.time)) + (e.end ? `<small>to ${esc(E.clock(e.end))}${E.overnight(e) ? ' next day' : ''}</small>` : '') : 'All day'}</span><span class="wx"><b>${esc(e.text)}</b>${e.to && !e.repeat ? ` <em>day ${dayNo(e, d)}</em>` : ''}${e.secret ? ' <em class="wsec">parents only</em>' : ''}${more.length ? `<small>${more.map(esc).join(' · ')}</small>` : ''}</span><span class="ww">${esc(whoOf(e) || 'Everyone')}</span></li>`; };
 const dayNo = (e, d) => { let n = 1, x = e.date; while (x < d && n < 400) { x = L.plus(x, 1); n++; } return n; };
 function sheet(mon) {
   const {esc} = H, days = L.weekDays(mon), sun = days[6], live = mon === L.monday(), ks = kids();
@@ -76,7 +76,7 @@ function editor(id) { const {esc} = H, now = today(), e = (id && E.get(id)) || {
   ${pick('repeat', 'How often', [['', 'Once'], ['week', 'Every week'], ['year', 'Every year']], v => v === e.repeat)}
   <div class="plweek">${pick('day', 'Days', [1, 2, 3, 4, 5, 6, 0].map(d => [d, DAYS[d]]), v => e.days.includes(v), 'checkbox')}</div>
   <div class="pltwo"><label><span class="plfirst">First day</span><input type="date" id="pf-date" value="${esc(e.date)}" required></label><label class="plonce">Last day, if longer<input type="date" id="pf-to" value="${esc(e.to)}"></label><label class="plweek">Stops after (optional)<input type="date" id="pf-until" value="${esc(e.until)}"></label></div>
-  <div class="pltwo"><label>Starts<input type="time" id="pf-time" value="${esc(e.time)}"></label><label>Ends<input type="time" id="pf-end" value="${esc(e.end)}"></label></div><p class="none">Leave the times empty for all day.</p>
+  <div class="pltwo"><label>Starts<input type="time" id="pf-time" data-c="pltime" value="${esc(e.time)}"></label><label>Ends<input type="time" id="pf-end" data-c="pltime" value="${esc(e.end)}"></label></div><p class="none" id="pf-times" role="status">${timesNote(e)}</p>
   ${pick('who', 'Who it is for (none means everyone)', people, v => v[0] === 'k' ? e.kids.includes(v.slice(2)) : e.folks.includes(v.slice(2)), 'checkbox')}
   ${pick('by', 'Who takes them', [['', 'Not set'], ...[...new Set([...folk, e.by])].filter(Boolean).map(g => [g, g])], v => v === e.by)}
   <label>Where<input id="pf-where" value="${esc(e.where)}" maxlength="80" autocomplete="off"></label><label>Notes for parents<input id="pf-note" value="${esc(e.note)}" maxlength="160" autocomplete="off" placeholder="Bring the insurance card"></label>
@@ -92,7 +92,10 @@ export const ACT = {
 export const FORM = {
   plan: f => { const v = n => f.querySelector(`[name=${n}]:checked`)?.value || '', many = n => [...f.querySelectorAll(`[name=${n}]:checked`)].map(e => e.value), x = i => $('#pf-' + i).value.trim(), err = m => { f.querySelector('.err').textContent = m; };
     const repeat = v('repeat'), days = many('day').map(Number), day = x('date'), to = repeat ? '' : x('to'), until = repeat === 'week' ? x('until') : '', time = x('time'), end = x('end'), who = many('who');
-    if (!x('text')) return err('Say what it is.'); if (repeat === 'week' && !days.length) return err('Choose at least one day of the week.'); if ((to && to < day) || (until && until < day)) return err('The last day is before the first day.'); if (end && !time) return err('Add a start time too.'); if (end && end <= time && !(to > day)) return err('The end time is before the start.');
+    if (!x('text')) return err('Say what it is.'); if (repeat === 'week' && !days.length) return err('Choose at least one day of the week.'); if ((to && to < day) || (until && until < day)) return err('The last day is before the first day.'); if (end && !time) return err('Add a start time too.'); if (end && end === time && !(to > day)) return err('The start and end times are the same.');
     E.save(f.dataset.id, {text: x('text'), kind: v('kind'), date: day, to: to === day ? '' : to, time, end, repeat, days: repeat === 'week' ? days : [], until, kids: who.filter(w => w[0] === 'k').map(w => w.slice(2)), folks: who.filter(w => w[0] === 'g').map(w => w.slice(2)), by: v('by'), where: x('where'), note: x('note'), secret: $('#pf-secret').checked}); H.close(); },
 };
-export const CHG = { plopt: e => { opt[e.dataset.n] = e.checked; local.set('fam:plan', JSON.stringify(opt)); H.render(); } };
+// Says so when an end time means the next day, so a slip such as AM for PM is easy to see.
+const timesNote = e => E.overnight(e) ? `<b>Ends at ${E.clock(e.end)} the next day.</b>` : 'Leave the times empty for all day. A night shift can end the next morning.';
+const times = () => { const v = i => $('#pf-' + i)?.value || '', day = v('date'), rep = $('[name=repeat]:checked')?.value; $('#pf-times').innerHTML = timesNote({time: v('time'), end: v('end'), to: !rep && v('to') > day ? v('to') : ''}); };
+export const CHG = { pltime: times, plopt: e => { opt[e.dataset.n] = e.checked; local.set('fam:plan', JSON.stringify(opt)); H.render(); } };

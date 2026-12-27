@@ -1,7 +1,7 @@
 /* Setting up a family: the choices on the forms, checking them, and the documents they turn into. No screens here.
    Demo families (demo/setup.js) and new families (start/start.js) share this file. Every menu reads its options from
    here, so a new activity or look is one more line. */
-import {newId, today, names} from '../shared/store.js';
+import {newId, today, names, store} from '../shared/store.js';
 import {GAMES, limitsOf} from '../shared/games.js';
 import {START_NAMES} from '../math/skills.js';
 import * as L from '../chores/logic.js';
@@ -139,6 +139,14 @@ export const topOf = v => { v = v.trim(); if (!v) return {family: '', title: 'hu
 export function finish(d) { const play = playFor(d.help);
   return clean({...d, ...topOf(d.family), sample: 'new', lock: 'open', open: d.open || play.open, limit: d.limit || play.limit, extra: {},
     kids: d.kids.map((k, i) => { const theme = k.theme || themeFor(k, i); const age = GRADES[k.age] ? k.age : '6'; return {...k, age, start: startFor(age), set: 'none', jobs: k.jobs || suggested(+age, d.help), theme, world: ['space', 'dino'].includes(theme) ? theme : 'peak'}; })}); }
+/* A family from a backup file, to start on a device that has none: {setup, docs, kids}. Throws when the file is not a backup. */
+export function fromBackup(j) {
+  const l = store.readBackup(j); if (!l.length) throw Error('This backup is empty.');
+  const docs = l.map(r => [r.id, {k: r.k, d: r.d, u: r.u}]), kids = l.filter(r => r.k === 'kid').map(r => ({id: r.id.slice(4), name: str(r.d.name, 20), ord: r.d.ord || 9})).sort((a, b) => a.ord - b.ord);
+  // The hub's two placeholder players would join a family that has neither. Older backups do not list who was removed, so a player with nothing saved counts as gone.
+  if (kids.length) for (const id of ['kid1', 'kid2']) if (!kids.some(k => k.id === id) && (Array.isArray(j.gone) ? j.gone.includes('kid.' + id) : !JSON.stringify(l).includes(id))) docs.push(['kid.' + id, {k: 'kid', d: {}, u: Math.max(...l.map(r => r.u)), x: 1}]);
+  return {setup: clean({title: 'hub', g: l.find(r => r.id === 'settings')?.d.grownups, kids, sample: 'new', lock: 'open'}), docs, kids};
+}
 /* A blank-slate family: what they chose, with no made-up messages, to-dos, scores or times. Returns [document id, record] pairs. */
 export function family(s, at) { const out = [], put = (id, k, d) => out.push([id, d ? {k, d, u: at} : {k, d: {}, u: at, x: 1}]);
   write(put, s, at, today(new Date(at))); for (const k of s.kids) { put('pref.' + k.id, 'pref', {theme: k.world, reading: {lv: Math.min(6, Math.max(1, k.age - 4)), auto: true, at}}); // stories start at the child's grade, then follow their reading

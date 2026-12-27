@@ -48,7 +48,8 @@ Menu names in Firebase change from time to time, so look for the closest match.
 - **Routine and care supports:** *Parents > Chore chart* has easier days, small steps with photos, paper-only tracking, and games that wait for chores or stay hidden. *Parents > Printables* also has a sheet for a sitter, a "first, then" card and step cards. Changes from *Family week* show as "Different today" on the kids' chart and sheets, unless they are marked for parents only.
 - **What families are told about their data:** `shared/privacy.js`. Update it whenever saving, syncing or signing in changes.
 - **Lost device:** change the family password in Firebase, then sign in again on the devices you still have.
-- **Backups:** the free plan has no automatic backups. Use *Parents > Links, sync and backup* now and then.
+- **Matching devices over Wi-Fi (test page):** `nearby/` copies a trial family straight from one device to another on the same Wi-Fi, with no server, account or database. Each time, the two devices scan a code from each other's screens. It works with trial families only, and it is not copied to the live site yet.
+- **Backups:** the free plan has no automatic backups. Use *Parents > Links, sync and backup* now and then. A new device can start a trial from a backup on the welcome page, without the five screens. Restoring into a trial that holds other children replaces it after asking, so two families never mix.
 - **More families:** each email account has its own separate data. To let other families join this copy, set `openSignups` to `true` in `shared/config.js` and turn on *Enable create (sign-up)* in Firebase. Their data would then sit in your Firebase project, so leave both off until you are ready to look after it.
 - **Clean-up:** messages are removed after 90 days.
 
@@ -81,10 +82,11 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `shared/screen.js` | Counting screen time, and adding it up from all devices |
 | `shared/unlock.js`, `lock.css` | Asking for the PIN or pattern inside a game, and its look |
 | `shared/speech.js`, `speech.css` | Reading aloud and choosing a voice, for the two board games and Story Trail |
+| `nearby/match.js`, `link.js`, `nearby.js`, `jsqr.js` | Test page for matching two devices over Wi-Fi: what to send, the direct connection, the screens, and reading codes (jsQR 1.4.0, Apache License 2.0) |
 | `shared/cloud.js` | Syncing with Firestore |
 | `shared/lock.js` | The PIN and pattern lock |
 | `shared/firebase-bundle.js` | Firebase 13.5.1, bundled so the app works offline |
 
-Check the questions after changing `skills.js`: `node test/engine.mjs`. Check the chess levels after changing them: `node test/chess.cjs`. Check the chore rules: `node test/chores.mjs`. Check events and repeats: `node test/events.mjs`. Check demo families: `node test/demo.mjs`. Check the map game: `node test/world.mjs`. Check the checkers rules and levels: `node test/checkers.mjs`. Check Mancala: `node test/mancala.mjs`. Check screen time: `node test/screen.mjs`. Check the stories and reading levels: `node test/reading.mjs`. Check a new family's setup: `node test/start.mjs`. Check guest play: `node test/guest.mjs`
+Check the questions after changing `skills.js`: `node test/engine.mjs`. Check the chess levels after changing them: `node test/chess.cjs`. Check the chore rules: `node test/chores.mjs`. Check events and repeats: `node test/events.mjs`. Check demo families: `node test/demo.mjs`. Check the map game: `node test/world.mjs`. Check the checkers rules and levels: `node test/checkers.mjs`. Check Mancala: `node test/mancala.mjs`. Check screen time: `node test/screen.mjs`. Check the stories and reading levels: `node test/reading.mjs`. Check a new family's setup: `node test/start.mjs`. Check guest play: `node test/guest.mjs`. Check matching over Wi-Fi: `node test/nearby.mjs`
 
 When you change any file, raise the number in `familyhub-v1` in `sw.js`.

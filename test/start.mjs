@@ -43,4 +43,10 @@ ok('messages are safe to open', W.address('a@example.com', 'x & y?\nz').endsWith
 // The end of 14 days never erases anything. Only a person does.
 const f = flag(); f.trial.ask = 1; box.set('hubdemo', JSON.stringify(f)); const late = await load('late'); ok('an old trial is still there', late.demo.on && late.demo.trial().ask === 1); late.demo.goOn(); ok('keep going gives 14 more days', flag().trial.ask > Date.now() + 13 * DAY && flag().id === f.id);
 late.demo.end(); ok('erasing leaves nothing of the trial', ![...box.keys()].some(k => k.startsWith('demo:') || k === 'hubdemo')); ok('the real family is untouched', same(Object.fromEntries(Object.keys(real).map(k => [k, box.get(k)])), real));
+// A backup file starts the whole family on another device.
+{ const doc = (id, k, d, u = 5) => ({id, k, d, u}), kid = (n, name) => doc('kid.kid' + n, 'kid', {name, start: 'first', ord: n}), file = (docs, more) => ({app: 'family-hub', v: 1, docs, ...more}), gone = b => b.docs.filter(([, r]) => r.x).map(([id]) => id);
+  const two = F.fromBackup(file([kid(2, 'Bo'), kid(1, 'Al'), doc('settings', 'settings', {grownups: ['Nana']}), doc('lock', 'lock', {h: 1}), {id: 'broken'}, null])); ok('children in order, no lock, nothing broken', same(two.kids.map(k => k.name), ['Al', 'Bo']) && two.docs.length === 3 && !gone(two).length, two); ok('its setup is whole', same(F.clean(two.setup), two.setup) && same(two.setup.g, ['Nana']));
+  ok('one child brings no placeholder', same(gone(F.fromBackup(file([kid(1, 'Al')]))), ['kid.kid2']) && same(gone(F.fromBackup(file([kid(3, 'Cy')], {gone: ['kid.kid1', 'kid.kid2']}))), ['kid.kid1', 'kid.kid2']));
+  ok('a player who was never renamed stays', !gone(F.fromBackup(file([kid(1, 'Al'), doc('pref.kid2', 'pref', {})]))).length && !gone(F.fromBackup(file([kid(1, 'Al')], {gone: []}))).length);
+  for (const j of [null, {}, {app: 'other', docs: []}, file([]), file('x')]) { let t = 0; try { F.fromBackup(j); } catch { t = 1; } ok('not a backup', t, j); } }
 console.log(bad ? bad + ' problems' : 'New family checks passed'); process.exit(bad ? 1 : 0);
