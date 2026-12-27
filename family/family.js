@@ -3,6 +3,7 @@
    here, so a new activity or look is one more line. */
 import {newId, today, names, store} from '../shared/store.js';
 import {GAMES, limitsOf} from '../shared/games.js';
+import {START_NAMES} from '../math/skills.js';
 import * as L from '../chores/logic.js';
 import {THEMES as CHARTS} from '../chores/themes.js';
 
@@ -49,8 +50,8 @@ export const SETS = {
   none: ['None, just their activities', () => []],
 };
 export const AGES = Object.fromEntries([3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => [n, `${n} years old`]));
-export const MATH = {early: 'Counting', first: '1st grade', second: '2nd grade', third: '3rd grade and up'};
-export const startFor = age => +age < 6 ? 'early' : +age < 7 ? 'first' : +age < 8 ? 'second' : 'third';
+export const MATH = START_NAMES;
+export const startFor = age => +age < 6 ? 'early' : +age < 7 ? 'first' : +age < 8 ? 'second' : +age < 9 ? 'third' : +age < 10 ? 'fourth' : 'fifth';
 export const WORLDS = {dino: 'Dinosaurs', space: 'Space', peak: 'Mountains'};
 export const LABELS = {act: 'Named for their activities', name: 'Named for the child', plain: 'Chores'};
 export const SHEETS = {'': 'Automatic, from the math level', pics: 'Big pictures, few words', words: 'More words'};

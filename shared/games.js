@@ -5,7 +5,7 @@
      limit  its daily-limit setting
      kind   added to the name where a grown-up may not know what it is */
 export const GAMES = [
-  {id: 'math', name: 'Math Quest', about: 'Battles and creatures', for: 'Math, from counting to 2nd grade', href: 'math/', limit: 'limit', kind: ''},
+  {id: 'math', name: 'Math Quest', about: 'Battles and creatures', for: 'Math, from counting to 5th grade', href: 'math/', limit: 'limit', kind: ''},
   {id: 'piano', name: 'Key Steps', about: 'Piano lessons', for: 'Piano lessons, best with a keyboard', href: '../key-steps-piano/', limit: 'limitPiano', kind: 'piano'},
   {id: 'chess', name: 'Kingdom of 64', about: 'Chess lessons and games', for: 'Chess, from the first move', href: 'chess/', limit: 'limitChess', kind: 'chess'},
   {id: 'world', name: 'Country Quest', about: 'Guess the country', for: 'Countries on a world map', href: 'world/', limit: 'limitWorld', kind: 'maps'},
