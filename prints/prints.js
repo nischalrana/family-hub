@@ -6,7 +6,7 @@
 import {store, kids, settings, progress, today, demo} from '../shared/store.js';
 import {GAMES, fullName} from '../shared/games.js';
 import {timeOf, total, say} from '../shared/screen.js';
-import {SKILLS, openRatings, finished, listed} from '../math/skills.js';
+import {SKILLS, openRatings, standing, listed} from '../math/skills.js';
 import * as reading from '../reading/logic.js';
 import {LEVELS, STORIES} from '../reading/stories.js';
 import * as L from '../chores/logic.js';
@@ -57,7 +57,7 @@ function report(k) {
   const {esc} = H, off = L.setOf(k.id).off, time = timeOf(k.id), last7 = [...Array(7)].map((_, i) => L.plus(today(), -i)), p = progress('math', k.id), saved = {};
   for (const s in p.skills) if (p.skills[s].rate) saved[s] = p.skills[s].rate;
   const at = openRatings(saved, k.start), games = GAMES.filter(g => !off.includes(g.id)).map(g => ({cells: [fullName(g), FAR[g.id]?.(k, progress(g.id, k.id)) || 'Not started yet', say(total(time, last7, g.id))]}));
-  const skill = s => { const S = SKILLS[s], x = p.skills[s], lv = at[s] ? Math.min(S.max, Math.floor(at[s])) : 0, hard = x && x.t >= 10 && x.r / x.t < .6; return {cells: [S.n, `<span class="prlv" role="img" aria-label="Level ${lv} of ${S.max}">${S.levels.map((_, i) => `<i class="${i + 1 < lv || finished(s, at) ? 'on' : i + 1 === lv ? 'now' : ''}"></i>`).join('')}</span>`, finished(s, at) ? 'Finished, with some review' : lv ? S.levels[lv - 1] : 'Opens later', x?.t ? `${pct(x.r, x.t)} of ${x.t}${hard ? '<br><b>Needs help</b>' : ''}` : 'New']}; };
+  const skill = s => { const S = SKILLS[s], x = p.skills[s], is = standing(s, at, x?.t), hard = x && x.t >= 10 && x.r / x.t < .6; return {cells: [S.n, `<span class="prlv" role="img" aria-label="${is.label}">${is.boxes.map(b => `<i class="${b}"></i>`).join('')}</span>`, {done: 'Finished, with some review', now: is.level, new: `Not checked yet${is.level ? `. Starts at: ${is.level}` : ''}`, later: 'Opens later'}[is.is], x?.t ? `${pct(x.r, x.t)} of ${x.t}${hard ? '<br><b>Needs help</b>' : ''}` : 'New']}; };
   const set = L.setOf(k.id), w = L.week(k.id), before = L.weeksOf(k.id).filter(m => m < L.monday()).slice(0, 4).map(m => L.week(k.id, m)).filter(x => x.need);
   const chores = set.paper ? `<p>${esc(k.name)}'s chores are kept on paper only.</p>` : !w.need && !before.length ? '<p>No chores yet.</p>' : `<p>${w.need ? `This week so far: <b>${w.pts} of ${w.need} points</b>${w.won ? ', goal reached' : ''}.` : ''}</p>${before.length ? `<ul class="prweeks">${before.map(x => `<li><b>Week of ${date(x.week)}</b> ${x.pts} of ${x.need} points${x.won ? ', goal reached' : ''}</li>`).join('')}</ul>` : ''}`;
   return page('prreport', `Progress report for ${k.name}`, k.name, `Progress report, ${date(today(), {month: 'long', day: 'numeric', year: 'numeric'})}`, `

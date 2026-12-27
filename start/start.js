@@ -126,7 +126,7 @@ function putBack(b) { const was = demo.trial(), kept = Object.entries(localStora
   try { sessionStorage.removeItem(KEY); } catch {} reload('#restored'); return ''; }
 const NOT = 'That file is not a Family Hub backup. Look in your downloads for a name that starts with family-hub-backup.';
 async function open(e) { try { const j = JSON.parse(await e.files[0].text()); return {j, b: F.fromBackup(j)}; } catch { return null; } finally { e.value = ''; } }
-const add = () => { const n = store.importAll(back.j); return n ? `Backup restored. ${n} ${n === 1 ? 'item was' : 'items were'} new or changed.` : 'Everything in that backup is already here.'; };
+const add = () => { const n = F.addBackup(back.j); return n ? `Backup restored. ${n} ${n === 1 ? 'item was' : 'items were'} new or changed.` : 'Everything in that backup is already here.'; };
 /* The Restore button under Parents. say() shows one line beside it. */
 export async function restore(e, say) { if (!e.files[0]) return; back = await open(e); if (!back) return say(NOT); back.say = say;
   const here = kids(), theirs = back.b.kids, l = k => `<b>${H.esc(and(k.map(x => x.name)))}</b>`, same = theirs.every(k => here.some(h => h.id === k.id && h.name === k.name)), trial = !!demo.trial();

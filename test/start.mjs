@@ -48,5 +48,12 @@ late.demo.end(); ok('erasing leaves nothing of the trial', ![...box.keys()].some
   const two = F.fromBackup(file([kid(2, 'Bo'), kid(1, 'Al'), doc('settings', 'settings', {grownups: ['Nana']}), doc('lock', 'lock', {h: 1}), {id: 'broken'}, null])); ok('children in order, no lock, nothing broken', same(two.kids.map(k => k.name), ['Al', 'Bo']) && two.docs.length === 3 && !gone(two).length, two); ok('its setup is whole', same(F.clean(two.setup), two.setup) && same(two.setup.g, ['Nana']));
   ok('one child brings no placeholder', same(gone(F.fromBackup(file([kid(1, 'Al')]))), ['kid.kid2']) && same(gone(F.fromBackup(file([kid(3, 'Cy')], {gone: ['kid.kid1', 'kid.kid2']}))), ['kid.kid1', 'kid.kid2']));
   ok('a player who was never renamed stays', !gone(F.fromBackup(file([kid(1, 'Al'), doc('pref.kid2', 'pref', {})]))).length && !gone(F.fromBackup(file([kid(1, 'Al')], {gone: []}))).length);
+  // Moving a trial into a new hub, after names were typed there.
+  const trial = file([kid(1, 'Al'), doc('settings', 'settings', {title: 'Family Hub', grownups: ['Papa', 'Nana'], limit: 10, limitChess: 10, target: .8, links: []})]), into = (docs, j) => { store.wipe(); for (const d of docs) store._put(d.id, {k: d.k, d: d.d, u: d.u}); return F.addBackup(j); };
+  const typed = (d, u = 9) => doc('settings', 'settings', {cal: '', limit: 0, target: .8, links: [], grownups: ['Papa', 'Jo'], ...d}, u);
+  into([typed()], trial); ok('moving in keeps the limits and every name', settings().limit === 10 && settings().limitChess === 10 && same(settings().grownups, ['Papa', 'Nana', 'Jo']), settings()); ok('and brings no placeholder player', same(kids().map(k => k.name), ['Al']), kids());
+  into([typed({title: 'Ours', limit: 30})], trial); ok('a choice already made here wins', settings().title === 'Ours' && settings().limit === 30 && settings().limitChess === 10);
+  into([typed(), kid(1, 'Al'), doc('pref.kid2', 'pref', {})], trial); ok('a hub in use keeps its newer settings and its players', settings().limit === 0 && kids().length === 2);
+  into([typed(), doc('prog.math.kid2.x', 'prog', {kid: 'kid2', game: 'math'})], trial); ok('a placeholder player with progress is never removed', kids().some(k => k.id === 'kid2'));
   for (const j of [null, {}, {app: 'other', docs: []}, file([]), file('x')]) { let t = 0; try { F.fromBackup(j); } catch { t = 1; } ok('not a backup', t, j); } }
 console.log(bad ? bad + ' problems' : 'New family checks passed'); process.exit(bad ? 1 : 0);
