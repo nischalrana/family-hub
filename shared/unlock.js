@@ -4,7 +4,9 @@ import * as lock from './lock.js';
 const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('lock.css', import.meta.url); document.head.append(css);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let asking = null;
-export function askParent() { return asking ||= new Promise(done => {
+// A parent who already unlocked the hub is not asked again. A code typed in a game counts for that one moment,
+// because the device usually goes straight back to a child.
+export function askParent() { if (lock.isOpen()) return Promise.resolve(true); return asking ||= new Promise(done => {
   const back = document.activeElement, box = document.createElement('div'), rest = [...document.body.children].filter(e => !e.inert), a = 12 + Math.floor(Math.random() * 7), b = 6 + Math.floor(Math.random() * 3);
   let sum = '';
   const close = ok => { removeEventListener('keydown', keys, true); lock.reset(); box.remove(); rest.forEach(e => { e.inert = false; }); asking = null; back?.focus?.({preventScroll: true}); done(ok); };

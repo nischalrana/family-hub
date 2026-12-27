@@ -9,6 +9,13 @@ const ROUNDS = 150000, MOST = 15 * 6e4, NAME = {pin: 'PIN', pattern: 'pattern'};
 let ctx, step = 'pick', kind = 'pin', buf = [], first = '', msg = '', busy = false, last = '', drag = null;
 let proof = ''; // how a grown-up was checked: first (new lock), reset (family password) or change (old code)
 const rec = () => { const l = store.get('lock'); return NAME[l?.kind] && l.salt && l.hash ? l : null; };
+/* One unlock lasts for the session: across both tabs and the games, until the hub is closed, someone taps Lock now,
+   or nothing is touched for 30 minutes. It is kept only in this browser tab. */
+const IDLE = 30 * 6e4, OPEN = 'fam:open', mark = v => { try { v ? sessionStorage.setItem(OPEN, v) : sessionStorage.removeItem(OPEN); } catch {} };
+export const isOpen = () => { let t = 0; try { t = +sessionStorage.getItem(OPEN); } catch {} return !!t && Math.abs(Date.now() - t) < IDLE; };
+export const openUp = () => mark(Date.now());
+export const shut = () => mark(0);
+for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { if (isOpen()) openUp(); }, {capture: true, passive: true});
 export const has = () => !!rec();
 export const active = () => !!proof || !!buf.length; // someone is typing a code or choosing a new one
 export const setUp = c => { ctx = c; };
