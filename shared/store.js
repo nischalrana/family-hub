@@ -46,7 +46,8 @@ export const demo = {
   forget(id) { const l = demo.sets().filter(s => s.id !== id); l.length ? disk.set(SETS, JSON.stringify(l)) : disk.del(SETS); },
 };
 // A page left over from before a demo started or ended may not save into it. In a demo, every key gets the "demo:" start.
-const key = k => mine ? DEMO + k : k, ls = {get: k => disk.get(key(k)), set: (k, v) => !(mine && moved()) && disk.set(key(k), v), del: k => disk.del(key(k))};
+let sealed = false; export const seal = () => { sealed = true; }; // after erasing everything, this page may not save again
+const key = k => mine ? DEMO + k : k, ls = {get: k => disk.get(key(k)), set: (k, v) => !sealed && !(mine && moved()) && disk.set(key(k), v), del: k => disk.del(key(k))};
 const PRE = key(PRE0);
 try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) try { mem.set(k.slice(PRE.length), JSON.parse(localStorage.getItem(k))); } catch {} } } catch {}
 const tell = why => subs.forEach(f => f(why));

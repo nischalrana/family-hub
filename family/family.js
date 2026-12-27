@@ -11,7 +11,7 @@ import {THEMES as CHARTS} from '../chores/themes.js';
 export const PEOPLE = ['Mom', 'Dad', 'Mama', 'Papa', 'Grandma', 'Grandpa', 'Aunt', 'Uncle', 'Guardian'];
 export const TITLES = {the2: f => `The ${f} Family Hub`, hub: f => `${f} Family Hub`, the: f => `The ${f} Family`, hq: f => `${f} Family HQ`, home: f => `${f} Home Base`, plain: () => 'Family Hub'};
 export const HELP = {evenings: 'Busy weekday evenings', chores: 'Chores and routines', learning: 'Learning a little every day', screens: 'Less screen time', together: 'Keeping every grown-up in the loop'};
-export const COVERS = {'': 'Mountains', dance: 'Dance stage', sport: 'Sports field', ocean: 'Ocean', space: 'Space', dino: 'Dinosaur valley', race: 'Race track', train: 'Train line', princess: 'Princess castle', unicorn: 'Unicorn meadow', mermaid: 'Mermaid lagoon', fairy: 'Fairy garden'};
+export const COVERS = {'': 'Family photos, a new one each visit', hills: 'Mountains', dance: 'Dance stage', sport: 'Sports field', ocean: 'Ocean', space: 'Space', dino: 'Dinosaur valley', race: 'Race track', train: 'Train line', princess: 'Princess castle', unicorn: 'Unicorn meadow', mermaid: 'Mermaid lagoon', fairy: 'Fairy garden'};
 export const COLORS = {'': ['Blue', '#1c6fa8'], green: ['Green', '#1f7a45'], teal: ['Teal', '#0c6f7f'], purple: ['Purple', '#6a3fb0'], berry: ['Berry', '#b3264a'], brown: ['Brown', '#8a5200']};
 export const ICONS = {'': 'Mountain', '🩰': '🩰 Ballet shoes', '⚽': '⚽ Soccer ball', '🏀': '🏀 Basketball', '🎵': '🎵 Music', '🎨': '🎨 Paint', '🐾': '🐾 Paw prints', '🏡': '🏡 House', '⭐': '⭐ Star'};
 export const SAMPLE = {week: 'One good week', month: 'A full month', new: 'Just starting, nothing done yet'};

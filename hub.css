@@ -4,7 +4,7 @@ body{color:var(--ink);background:#fff}
 .wrap{max-width:1080px;margin:auto;padding-inline:max(18px,4vw)}
 .cover{display:block;width:100%;height:clamp(120px,17vw,210px)}
 #hero{position:relative}
-.cover.photo{object-fit:cover;height:clamp(130px,22vw,300px)}
+.cover.photo{background:#e8e3dc;object-fit:cover;height:clamp(130px,22vw,300px)}
 .now,#crop{display:block;border-radius:12px;border:1px solid var(--line);max-width:100%}.now.icon,#crop.icon{width:180px;border-radius:24px}.now.banner,#crop.banner{width:100%}input[type=range]{padding:0;border:0;min-height:44px;accent-color:var(--main)}
 .pageicon{object-fit:cover;background:#fff;display:block;width:84px;height:84px;border-radius:20px;margin-top:-46px;position:relative;box-shadow:0 0 0 5px #fff}
 h1{font-size:clamp(34px,5vw,46px);font-weight:800;margin-top:14px}.date{color:var(--soft)}
@@ -63,5 +63,7 @@ dialog{border:0;border-radius:16px;color:var(--ink);padding:22px;width:min(480px
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.games{grid-template-columns:1fr;gap:10px}.game{min-height:72px;padding-block:8px}.game svg{width:52px;height:52px}}
 @media(max-width:620px){.players{flex-wrap:wrap;justify-content:center}.player{width:calc(50% - 6px)}.parents{margin-inline:auto;gap:12px 24px;justify-content:center}.parent .cr{width:88px;height:76px}.kidrow{grid-template-columns:1fr auto}.kidrow label:first-child{grid-column:1/3}.sk{grid-template-columns:1fr auto}.sk .track{grid-column:1/3;grid-row:2}.sk small{grid-column:1/3}}
 .show{display:flex!important;align-items:center;gap:10px!important;font-weight:400!important;min-height:44px}.show input{width:22px;height:22px;min-height:0}
+/* The recovery code, on screen and on paper */
+.reccode{font:800 34px/1.2 "Baloo 2",sans-serif;letter-spacing:.08em;text-align:center;background:var(--wash);border-radius:12px;padding:14px 8px;user-select:all}.recslip{padding:.8in;font-size:18px}.recslip .reccode{border:2px dashed #8b98a6;margin:.3in 0;font-size:48px}
 /* On a short, wide screen the banner shrinks so the whole pad fits. */
 @media(min-width:621px) and (max-height:860px){body:has(.lock) .cover{height:64px}body:has(.lock) .pageicon{display:none}body:has(.lock) .views{margin:6px 0 14px}.lock{gap:8px;padding-bottom:20px}.keys{gap:8px 18px}.keys button{height:54px}.pat{width:240px}}

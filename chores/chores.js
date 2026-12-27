@@ -19,7 +19,7 @@ export const gamesNow = () => { const k = current(); return k ? {k: k.id, ...L.g
 export const without = id => L.setOf(id).off; // games a grown-up left out for this child
 export const hides = id => L.setOf(id).games === 'hide';
 const steps = (c, k) => { const s = L.stepsOf(c, k.id); return s.length ? `<ol class="chsteps" aria-label="Steps for ${H.esc(c.text)}">${s.map(x => `<li><span aria-hidden="true">${H.face('s-' + x.id, x.i)}</span>${H.esc(x.t)}</li>`).join('')}</ol>` : ''; };
-const diff = (k, d) => { const {different, usual} = changes(k, d), box = (l, n, cls = '') => l.length ? `<div class="chdiff ${cls}"><h3>${n}</h3>${l.map(e => `<p><span aria-hidden="true">${e.icon}</span><span><b>${H.esc(e.text)}</b>${e.time ? `, ${H.esc(e.time)}` : ''}</span></p>`).join('')}</div>` : '', on = d === today(); return box(different, on ? 'Different today' : 'Different this day') + box(usual, on ? 'Also today' : 'Also this day', 'usual'); };
+const diff = (k, d) => { const {different, usual, going} = changes(k, d), box = (l, n, cls = '') => l.length ? `<div class="chdiff ${cls}"><h3>${n}</h3>${l.map(e => `<p><span aria-hidden="true">${e.icon}</span><span><b>${H.esc(e.text)}</b>${e.time ? `, ${H.esc(e.time)}` : ''}</span></p>`).join('')}</div>` : '', on = d === today(); return box(different, on ? 'Different today' : 'Different this day') + box(usual, on ? 'Also today' : 'Also this day', 'usual') + (going.length ? `<p class="chgoing">Still going on: ${H.esc(going.join(', '))}</p>` : ''); };
 export function chart() {
   const {esc} = H, k = current(); if (!k) return '';
   const s = L.setOf(k.id), t = themeOf(s.theme), w = L.week(k.id), cs = L.choresOf(k.id), now = today(), list = w.list(day), pct = w.need ? Math.min(1, w.pts / w.need) : 0;
