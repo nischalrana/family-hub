@@ -47,8 +47,8 @@ Menu names in Firebase change from time to time, so look for the closest match.
 - **Routine and care supports:** *Parents > Chore chart* has easier days, small steps with photos, paper-only tracking, and games that wait for chores or stay hidden. *Parents > Printables* also has a sheet for a sitter, a "first, then" card and step cards. Changes from *Family week* show as "Different today" on the kids' chart and sheets, unless they are marked for parents only.
 - **What families are told about their data:** `shared/privacy.js`. Update it whenever saving, syncing or signing in changes.
 - **Lost device:** change the family password in Firebase, then sign in again on the devices you still have.
-- **Matching devices over Wi-Fi (test page):** `nearby/` copies a trial family straight from one device to another on the same Wi-Fi, with no server, account or database. Each time, the two devices scan a code from each other's screens. It works with trial families only, and nothing in the hub links to it yet.
-- **Backups:** the free plan has no automatic backups. Use *Parents > Links, sync and backup* now and then.
+- **Matching devices over Wi-Fi (test page):** `nearby/` copies a trial family straight from one device to another on the same Wi-Fi, with no server, account or database. Each time, the two devices scan a code from each other's screens. It works with trial families only, and it is not copied to the live site yet.
+- **Backups:** the free plan has no automatic backups. Use *Parents > Links, sync and backup* now and then. A new device can start a trial from a backup on the welcome page, without the five screens. Restoring into a trial that holds other children replaces it after asking, so two families never mix.
 - **More families:** each email account has its own separate data. To let other families join this copy, set `openSignups` to `true` in `shared/config.js` and turn on *Enable create (sign-up)* in Firebase. Their data would then sit in your Firebase project, so leave both off until you are ready to look after it.
 - **Clean-up:** messages are removed after 90 days.
 

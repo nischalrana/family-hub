@@ -23,7 +23,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir -p _site
-          cp -r index.html hub.css hub.js sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png .nojekyll math chess world checkers mancala reading chores demo family start guest plan prints nearby shared _site/
+          cp -r index.html hub.css hub.js sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png .nojekyll math chess world checkers mancala reading chores demo family start guest plan prints shared _site/
           # Stop here, before anything goes live, if a file the hub needs was not copied.
           for f in $(grep -ohE "'(chores|demo|family|start|guest|plan|prints|math|chess|world|checkers|mancala|reading)/[a-z.]+'" sw.js | tr -d "'"); do test -f "_site/$f" || { echo "Missing from the site: $f"; exit 1; }; done
       - uses: actions/configure-pages@v5
