@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Memory Mountain</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3f4a9c"><meta name="robots" content="noindex">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="memory.css">
+<link rel="stylesheet" href="../shared/tohub.css">
+</head><body>
+<div id="app">
+<main id="who"><a class="tohub corner" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a><h1>Memory Mountain</h1><p>Who is climbing today?</p><div class="pl" id="players"></div></main>
+<main id="home" hidden>
+  <header class="hero"><div class="in"><a class="tohub" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a></div><div class="in"><div class="face" id="momo"></div><div><h1>Memory Mountain</h1><p><span id="hello"></span> Find the tiles that match. Every match helps you climb with Momo the yeti.</p></div></div></header>
+  <section id="next" aria-label="Your next board"></section>
+  <section id="climb" aria-label="Your climb"></section>
+  <div class="bar"><b id="total"></b><div class="tog" id="chips"></div></div>
+  <section id="sets"></section>
+  <section id="badges" aria-label="Badges"></section>
+</main>
+<main id="play" hidden>
+  <div class="top"><a class="tohub" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a><button class="btn" data-a="home">&larr; Map</button><h1 id="title"></h1><button class="btn sun" id="peek" data-a="peek">Peek</button><button class="btn" data-a="again">Start over</button></div>
+  <div class="talk"><p id="msg" aria-live="polite"></p><p id="stats"></p></div>
+  <div id="board" role="group" aria-label="Tiles"></div>
+</main>
+</div>
+<div id="over" hidden></div>
+<script type="module" src="memory.js"></script>
+</body></html>
