@@ -18,7 +18,7 @@ export function bar(trial) { const el = $('#demobar'); if (!el) return; const d 
   if (h !== drawn) { drawn = h; el.innerHTML = h; el.hidden = !h; } }
 
 /* ---------- the list of setups ---------- */
-const about = s => { const a = [...new Set(s.kids.flatMap(k => k.acts.filter(x => x[0]).map(x => S.ACTIVITIES[x[0]][0])))]; return `${s.kids.length} ${s.kids.length === 1 ? 'child' : 'children'}${a.length ? `, ${a.join(', ').toLowerCase()}` : ''}`; };
+const about = s => { const a = [...new Set(s.kids.flatMap(k => k.acts.filter(x => x[0]).map(x => S.activity(x)[0])))]; return `${s.kids.length} ${s.kids.length === 1 ? 'child' : 'children'}${a.length ? `, ${a.join(', ').toLowerCase()}` : ''}`; };
 function list() { const {esc} = H, saved = demo.sets().map(S.clean);
   return `<div class="set dmlist"><h2>Demo families</h2><p>A demo fills the whole hub with a made-up family: both tabs, chores, fridge sheets and the games. Your own family's data stays closed until you end it.</p>
   ${note ? `<p class="saved" role="status">${esc(note)}</p>` : ''}
