@@ -80,7 +80,7 @@ export const CHG = {
     if (keys[0] === 'count') { const n = +v; while (form.kids.length < n) { const i = [1, 2, 3, 4, 5, 6].find(i => !form.kids.some(k => k.id === 'kid' + i)); form.kids.push(S.newKid(i, {theme: ['race', 'dino', 'space', 'ocean', 'train', 'build'][form.kids.length % 6]})); } form.kids.length = n; return H.soon(); }
     let o = form; for (const k of keys.slice(0, -1)) o = o[k]; o[keys.at(-1)] = v;
     // A choice made here replaces an earlier change to the same thing on another screen.
-    const x = form.extra, kid = keys[0] === 'kids' && form.kids[keys[1]]; if (keys[0] === 'cover') delete x['img.banner']; if (keys[0] === 'icon') delete x['img.icon']; if (keys[0] === 'limit' && x.settings?.d) for (const l of ['limit', 'limitChess', 'limitPiano', 'limitWorld']) delete x.settings.d[l];
+    const x = form.extra, kid = keys[0] === 'kids' && form.kids[keys[1]]; if (keys[0] === 'cover') delete x['img.banner']; if (keys[0] === 'icon') delete x['img.icon']; if (keys[0] === 'limit' && x.settings?.d) for (const l of ['limit', 'limitChess', 'limitPiano', 'limitWorld', 'limitMancala']) delete x.settings.d[l];
     if (kid && keys[2] === 'reward' && x['chset.' + kid.id]?.d) delete x['chset.' + kid.id].d.rewards; if (kid && keys[2] === 'theme') delete x['img.chore-' + kid.id];
     if (kid && keys[2] === 'age') kid.start = +v < 6 ? 'early' : 'first';
     H.soon(); },
