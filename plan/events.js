@@ -31,6 +31,9 @@ export function isOn(e, day) {
 }
 // Everything on one day: all-day things first, then by time.
 export const on = day => all().filter(e => isOn(e, day)).sort((a, b) => a.time.localeCompare(b.time) || a.at - b.at);
+// Something that lasts more than a week, such as a parent being away, is news on its first and last day. In between it only needs a quiet mention.
+export const long = e => !e.repeat && !!e.to && e.to > plus(e.date, 7);
+export const quiet = (e, day) => long(e) && day !== e.date && day !== e.to;
 // What one child may see: their own events and whole-family ones, never the private ones.
 export const forKid = (kid, day) => on(day).filter(e => !e.secret && (e.kids.includes(kid) || (!e.kids.length && !e.folks.length)));
 // The next time something happens, from a day on, or '' if it is over.

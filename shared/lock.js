@@ -35,12 +35,26 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')
 export async function scramble(code, salt, n = ROUNDS) { const t = new TextEncoder(), key = await crypto.subtle.importKey('raw', t.encode(code), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: t.encode(salt), iterations: n}, key, 256)); }
 export const matches = async (code, l) => await scramble(code, l.salt, l.rounds) === l.hash;
 export async function make(kind, code) { const salt = hex(crypto.getRandomValues(new Uint8Array(16))); return {kind, salt, hash: await scramble(code, salt), rounds: ROUNDS}; }
+/* A trial, or a hub with no family email, has no password to fall back on. A recovery code takes its place: shown once when the
+   lock is made, for a grown-up to write down or print. Only a scrambled form is saved, inside the lock. */
+export const needsCode = () => demo.on ? !!demo.trial() : !firebaseConfig;
+export const hasCode = () => !!store.get('lock')?.rec?.hash;
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', tidy = s => s.toUpperCase().replace(/[^A-Z0-9]/g, ''); // no letters that look like numbers
+const fresh = () => { let s = ''; while (s.length < 8) for (const b of crypto.getRandomValues(new Uint8Array(16))) if (b < 248 && s.length < 8) s += LETTERS[b % 31]; return s.slice(0, 4) + '-' + s.slice(4); };
+async function newCode() { const code = fresh(), {kind, ...rec} = await make('code', tidy(code)); return {code, rec}; }
+export async function giveCode() { const {code, rec} = await newCode(); store.set('lock', 'lock', {...store.get('lock'), rec}); return code; }
+// Returns '' when the code is right, or what to tell the person. A right code works once: choosing the new PIN makes a new one.
+export async function redeem(text) { const stop = waiting(CODES); if (stop) return stop; const t = tries(CODES);
+  if (tidy(text).length !== 8) return 'A recovery code has 8 letters and numbers.';
+  local.set(CODES, JSON.stringify({n: t.n + 1, until: pause(t.n + 1) && Date.now() + pause(t.n + 1)}));
+  if (!await matches(tidy(text), store.get('lock').rec)) return 'That code is not right. Try again.';
+  local.del(CODES); return ''; }
 // 1111, 1234 and 4321 are the first things a child tries.
 export const weak = pin => { const d = [...pin].map(Number), s = d.slice(1).map((x, i) => x - d[i]); return s.every(x => x === s[0]) && Math.abs(s[0]) < 2; };
 // Five wrong tries start a wait, which doubles each time up to 15 minutes.
 export const pause = n => n < 5 ? 0 : Math.min(MOST, 3e4 * 2 ** (n - 5));
-const tries = () => { try { return {n: 0, until: 0, ...JSON.parse(local.get(TRIES()))}; } catch { return {n: 0, until: 0}; } };
-const waiting = () => { const s = Math.min(MOST, tries().until - Date.now()) / 1000; return s <= 0 ? '' : `Too many tries. Wait ${s > 90 ? Math.ceil(s / 60) + ' minutes' : Math.ceil(s) + ' seconds'}, then try again.`; };
+const CODES = 'fam:tries.r', tries = (k = TRIES()) => { try { return {n: 0, until: 0, ...JSON.parse(local.get(k))}; } catch { return {n: 0, until: 0}; } };
+const waiting = k => { const s = Math.min(MOST, tries(k).until - Date.now()) / 1000; return s <= 0 ? '' : `Too many tries. Wait ${s > 90 ? Math.ceil(s / 60) + ' minutes' : Math.ceil(s) + ' seconds'}, then try again.`; };
 
 function mode(change) {
   if (change) return proof === 'change' || (demo.on && !has()) ? step : 'old'; // a trial starts with no lock
@@ -63,7 +77,7 @@ export function view(change = false) {
   if (m === 'welcome') return ctx.welcome();
   if (m === 'wait') return `<div class="lock"><h2>Getting your family's settings</h2><p>${cloud.state === 'offline' ? 'Connect this device to the internet once to finish setting up.' : cloud.state === 'error' ? ctx.esc(cloud.error) : 'This takes a moment.'}</p></div>`;
   if (m === 'ask') return `<div class="lock"><h2>Set a PIN or pattern</h2><p>It opens the Parents tab on all your family's devices. Answer one last question so we know you're a grown-up.</p><div class="quick"><button class="btn" data-a="ask">Start</button></div></div>`;
-  if (m === 'pick') return `<div class="lock"><h2>PIN or pattern?</h2><p>The same one opens the Parents tab ${demo.on ? 'until you change it' : "on all your family's devices"}.</p><div class="kinds"><button class="btn" data-a="lockkind" data-k="pin">4-digit PIN</button><button class="btn" data-a="lockkind" data-k="pattern">Pattern</button></div><p class="none">A PIN is quicker on a Chromebook keyboard. A pattern suits phones and tablets.</p></div>`;
+  if (m === 'pick') return `<div class="lock"><h2>PIN or pattern?</h2><p>The same one opens the Parents tab ${demo.on ? 'until you change it' : "on all your family's devices"}.</p><div class="kinds"><button class="btn" data-a="lockkind" data-k="pin">4-digit PIN</button><button class="btn" data-a="lockkind" data-k="pattern">Pattern</button></div><p class="none">A PIN is quicker on a Chromebook keyboard. A pattern suits phones and tablets.</p>${proof === 'change' && needsCode() ? '<button type="button" class="quiet" data-a="lockcode">Keep it, and get a new recovery code</button>' : ''}</div>`;
   if (m === 'done') return `<div class="lock"><h2>Saved</h2><p>Use the new ${NAME[kind]} ${demo.on ? 'to open the Parents tab' : 'on all your devices'}.</p></div>`;
   const k = m === 'open' || m === 'old' ? rec()?.kind || 'pin' : kind, stop = m === 'open' || m === 'old' ? waiting() : '';
   return `<div class="lock"><h2>${m === 'open' && by === 'glock' ? "Enter the visiting grown-up's PIN" : HEAD[m](k)}</h2><p class="err" role="alert">${stop || msg}</p>${k === 'pin' ? pinPad() : patPad()}${k === 'pattern' && m === 'new' ? '<p class="none">Join at least 4 dots.</p>' : ''}${m === 'open' || m === 'old' ? `<button type="button" class="quiet" data-a="forgot">Forgot the ${NAME[k]}?</button>${m === 'open' && !only && usual() === 'glock' ? `<button type="button" class="quiet" data-a="lockwho">${by === 'glock' ? 'I am a parent here' : 'I am visiting'}</button>` : ''}` : '<button type="button" class="quiet" data-a="lockkind" data-k="">Choose the other kind</button>'}</div>`;
@@ -77,12 +91,12 @@ async function done() {
   try {
     if (asked) {
       if (!waiting()) { const t = tries(), l = rec(); local.set(TRIES(), JSON.stringify({n: t.n + 1, until: pause(t.n + 1) && Date.now() + pause(t.n + 1)}));
-        if (await matches(code, l)) { local.del(TRIES()); if (m === 'open') return ctx.unlock(); prove('change'); } else msg = `That ${NAME[k]} is not right. Try again.`; }
+        if (await matches(code, l)) { local.del(TRIES()); if (m === 'open') { ctx.unlock(); if (ctx.code && by === 'lock' && needsCode() && !l.rec) ctx.code(await giveCode()); return; } prove('change'); } else msg = `That ${NAME[k]} is not right. Try again.`; }
     } else if (m === 'new') { if (k === 'pin' && weak(code)) msg = 'That one is too easy to guess. Choose another.'; else { first = code; step = 'again'; } }
     else if (m === 'again') {
       if (code !== first) { step = 'new'; clear(`The two ${NAME[k]}s did not match. Start again.`); }
-      else { store.set('lock', 'lock', await make(k, code)); local.del('fam:tries'); navigator.storage?.persist?.().catch(() => {}); clear();
-        if (changing) { proof = 'change'; step = 'done'; openUp(); } else { reset(); return ctx.unlock(); } }
+      else { const kept = proof === 'change' && store.get('lock')?.rec, extra = ctx.code && needsCode() && !kept ? await newCode() : null, rec = extra?.rec || kept; store.set('lock', 'lock', {...await make(k, code), ...(rec ? {rec} : {})}); local.del('fam:tries'); navigator.storage?.persist?.().catch(() => {}); clear();
+        if (changing) { proof = 'change'; step = 'done'; openUp(); } else { reset(); ctx.unlock(); } ctx.render(); if (extra) ctx.code(extra.code); return; }
     }
   } finally { busy = false; }
   ctx.render();
@@ -95,6 +109,7 @@ function paint(x, y) { const el = document.querySelector('.pat'); if (!el) retur
 
 export const ACT = {
   key: d => press(d.k), patdone: () => done(), patclear: () => { buf = []; msg = ''; ctx.render(); },
+  lockcode: async () => { if (proof === 'change') ctx.code(await giveCode()); },
   lockwho: () => { clear(); by = by === 'glock' ? 'lock' : 'glock'; ctx.render(); },
   lockkind: d => { clear(); if (d.k) { kind = d.k; step = 'new'; } else step = 'pick'; ctx.render(); },
 };
