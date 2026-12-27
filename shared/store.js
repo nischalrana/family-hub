@@ -31,6 +31,20 @@ if (globalThis.document) {
 }
 // Guests open only the games a grown-up picked, also from a bookmark.
 if (mine?.guest && globalThis.document && !document.getElementById('hero')) { const at = location.pathname.split('/').at(-2), game = at === 'key-steps-piano' ? 'piano' : at; if (!mine.setup.games?.includes(game)) { location.replace(new URL('../', import.meta.url)); throw Error('This game is not turned on for guests.'); } }
+/* Saved data can come from a backup file, so it is checked every time it comes in, whatever way it came. Only the words a
+   family types (TEXT) may hold < > " ' or `, and every page escapes those before showing them. Everything else is a number,
+   a date, a code or a menu choice, which never needs them, so they are taken out.
+   A new kind of data with typed words in it needs a line here, or its quotes and apostrophes disappear. */
+const TEXT = {todo: /^(text|who|type)$/, msg: /^(text|from)$/, pmsg: /^(text|from)$/, kid: /^name$/, settings: /^(title|grownups|cal|feedback|links\.[tu])$/, chset: /^(label|rewards)$/,
+  chore: /^(text|how|icon|steps\.[ti])$/, chw: /^m\.((pick|say\.[\d-]+)\.v|t\..+\.v\.n)$/, event: /^(text|by|where|note|folks)$/, care: /./};
+const MARKS = /[<>"'`]/g, plain = s => s.search(MARKS) < 0;
+export function checked(kind, v, path = '') {
+  if (typeof v === 'string') return TEXT[kind]?.test(path) ? v : v.replace(MARKS, '');
+  if (Array.isArray(v)) return v.map(x => checked(kind, x, path));
+  if (!v || typeof v !== 'object') return v;
+  return Object.fromEntries(Object.entries(v).filter(([k]) => k !== '__proto__' && plain(k)).map(([k, x]) => [k, checked(kind, x, path ? path + '.' + k : k)]));
+}
+const keep = (id, r) => { if (r && typeof r.k === 'string' && plain(id + r.k)) mem.set(id, {...r, d: checked(r.k, r.d)}); };
 const write = (id, r) => disk.set(DEMO + PRE0 + id, JSON.stringify(r));
 export const demo = {
   on: !!mine, guest: !!mine?.guest, now: () => (mine && running()) || null,
@@ -48,7 +62,7 @@ export const demo = {
 // A page left over from before a demo started or ended may not save into it. In a demo, every key gets the "demo:" start.
 const key = k => mine ? DEMO + k : k, ls = {get: k => disk.get(key(k)), set: (k, v) => !(mine && moved()) && disk.set(key(k), v), del: k => disk.del(key(k))};
 const PRE = key(PRE0);
-try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) try { mem.set(k.slice(PRE.length), JSON.parse(localStorage.getItem(k))); } catch {} } } catch {}
+try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) try { keep(k.slice(PRE.length), JSON.parse(localStorage.getItem(k))); } catch {} } } catch {}
 const tell = why => subs.forEach(f => f(why));
 export function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 export const device = ls.get('fam:device') || (() => { const d = newId(); ls.set('fam:device', d); return d; })();
@@ -62,7 +76,7 @@ export const store = {
   kept(id) { const r = mem.get(id); return !!r && ls.get(PRE0 + id) === JSON.stringify(r); }, // false when this browser has run out of room
   on(f) { subs.add(f); return () => subs.delete(f); },
   // used by cloud.js
-  _put(id, r) { mem.set(id, r); ls.set(PRE0 + id, JSON.stringify(r)); },
+  _put(id, r) { keep(id, r); if (mem.has(id)) ls.set(PRE0 + id, JSON.stringify(mem.get(id))); },
   _drop(id) { mem.delete(id); ls.del(PRE0 + id); },
   _raw: mem, _tell: tell,
   wipe() { for (const id of [...mem.keys()]) this._drop(id); tell('wipe'); },
@@ -70,7 +84,7 @@ export const store = {
   exportAll() { return {app: 'family-hub', v: 1, saved: new Date().toISOString(), gone: [...mem].filter(([, r]) => r.x && r.k === 'kid').map(([id]) => id), docs: [...mem].filter(([, r]) => !r.x && r.k !== 'lock').map(([id, r]) => ({id, k: r.k, d: r.d, u: r.u}))}; },
   readBackup(j) { // the usable documents in a backup file
     if (j?.app !== 'family-hub' || !Array.isArray(j.docs)) throw Error('This is not a FridgeFort backup.');
-    return j.docs.filter(r => r && typeof r.id === 'string' && typeof r.k === 'string' && r.k !== 'lock' && r.d && typeof r.d === 'object' && Number.isFinite(r.u));
+    return j.docs.filter(r => r && typeof r.id === 'string' && typeof r.k === 'string' && r.k !== 'lock' && plain(r.id + r.k) && r.d && typeof r.d === 'object' && Number.isFinite(r.u)).map(r => ({...r, d: checked(r.k, r.d)}));
   },
   importAll(j) { // adds what is missing or newer; never removes anything
     let n = 0; for (const r of this.readBackup(j)) if (!(mem.get(r.id)?.u >= r.u)) { this._put(r.id, {k: r.k, d: r.d, u: r.u, n: 1}); n++; }
@@ -78,7 +92,7 @@ export const store = {
   },
 };
 // Another tab on this device changed something.
-addEventListener('storage', e => { if (!e.key?.startsWith(PRE)) return; const id = e.key.slice(PRE.length); if (e.newValue) try { mem.set(id, JSON.parse(e.newValue)); } catch { return; } else mem.delete(id); tell('tab'); });
+addEventListener('storage', e => { if (!e.key?.startsWith(PRE)) return; const id = e.key.slice(PRE.length); if (e.newValue) try { keep(id, JSON.parse(e.newValue)); } catch { return; } else mem.delete(id); tell('tab'); });
 
 /* ---------- family data ---------- */
 const DEF_KIDS = [{id: 'kid1', name: 'Big Explorer', start: 'first', ord: 1}, {id: 'kid2', name: 'Little Explorer', start: 'early', ord: 2}];

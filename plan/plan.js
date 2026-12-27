@@ -21,7 +21,7 @@ const tag = (t, c) => `<span class="tag ${c}">${H.esc(t)}</span>`;
 
 /* ---------- the paper ---------- */
 const show = e => opt.secret || !e.secret;
-const line = (e, d) => { const {esc} = H, more = [e.where, e.by && `${e.by} takes them`, e.note].filter(Boolean); return `<li class="k-${e.kind}"><span class="wt">${e.time ? esc(E.clock(e.time)) + (e.end ? `<small>to ${esc(E.clock(e.end))}${E.overnight(e) ? ' next day' : ''}</small>` : '') : 'All day'}</span><span class="wx"><b>${esc(e.text)}</b>${e.to && !e.repeat ? ` <em>day ${dayNo(e, d)}</em>` : ''}${e.secret ? ' <em class="wsec">parents only</em>' : ''}${more.length ? `<small>${more.map(esc).join(' · ')}</small>` : ''}</span><span class="ww">${esc(whoOf(e) || 'Everyone')}</span></li>`; };
+const line = (e, d) => { const {esc} = H, more = [e.where, e.by && `${e.by} takes them`, e.note].filter(Boolean); return `<li class="k-${esc(e.kind)}"><span class="wt">${e.time ? esc(E.clock(e.time)) + (e.end ? `<small>to ${esc(E.clock(e.end))}${E.overnight(e) ? ' next day' : ''}</small>` : '') : 'All day'}</span><span class="wx"><b>${esc(e.text)}</b>${e.to && !e.repeat ? ` <em>day ${dayNo(e, d)}</em>` : ''}${e.secret ? ' <em class="wsec">parents only</em>' : ''}${more.length ? `<small>${more.map(esc).join(' · ')}</small>` : ''}</span><span class="ww">${esc(whoOf(e) || 'Everyone')}</span></li>`; };
 const dayNo = (e, d) => { let n = 1, x = e.date; while (x < d && n < 400) { x = L.plus(x, 1); n++; } return n; };
 function sheet(mon) {
   const {esc} = H, days = L.weekDays(mon), sun = days[6], live = mon === L.monday(), ks = kids();
