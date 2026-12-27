@@ -1,7 +1,7 @@
 /* The parents' lock: one 4-digit PIN or one pattern for the whole family, matched on every signed-in device.
    It keeps children out of the Parents tab. The family's email and password are what protect the data online.
    Only a scrambled form of the code is saved, and it is left out of backups. */
-import {store, local} from './store.js';
+import {store, local, demo} from './store.js';
 import {cloud} from './cloud.js';
 import {firebaseConfig} from './config.js';
 
@@ -29,7 +29,7 @@ function mode(change) {
   if (change) return proof === 'change' ? step : 'old';
   if (has()) return proof === 'reset' ? step : 'open';
   if (firebaseConfig && cloud.state === 'signed-out') return 'welcome';
-  if (firebaseConfig && !cloud.synced) return 'wait'; // never make a second lock before seeing the family's own
+  if (firebaseConfig && !demo.on && !cloud.synced) return 'wait'; // never make a second lock before seeing the family's own
   return proof ? step : 'ask';
 }
 let changing = false;

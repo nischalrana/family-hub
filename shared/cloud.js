@@ -1,13 +1,13 @@
 /* Keeps store.js matched with the family's Cloud Firestore database, live. */
-import {store, local} from './store.js';
+import {store, local, demo} from './store.js';
 import {firebaseConfig} from './config.js';
 let api, db, auth, stop, uid = null, timer, sending = new Set(); const subs = new Set();
-export const cloud = {state: firebaseConfig ? 'starting' : 'off', error: '', email: '', synced: false, on(f) { subs.add(f); f(cloud); }};
+export const cloud = {state: demo.on ? 'demo' : firebaseConfig ? 'starting' : 'off', error: '', email: '', synced: false, on(f) { subs.add(f); f(cloud); }};
 const set = (state, error = '') => { cloud.state = state; cloud.error = error; subs.forEach(f => f(cloud)); };
 const col = () => api.collection(db, 'families', uid, 'docs');
 
 export async function startCloud() {
-  if (!firebaseConfig) return;
+  if (!firebaseConfig || demo.on) return; // a demo family never goes online
   try { api = await import('./firebase-bundle.js'); } catch { return set('offline'); }
   try {
     const app = api.initializeApp(firebaseConfig);
