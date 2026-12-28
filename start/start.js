@@ -6,6 +6,8 @@ import {cloud} from '../shared/cloud.js';
 import * as F from '../family/family.js';
 import {GAMES} from '../shared/games.js';
 import {THEMES, scene} from '../chores/themes.js';
+import {setOf} from '../chores/logic.js';
+import * as steps from './steps.js';
 
 let H, at = 0, d = null, to = '', err = '', bad = '', more = {}, note = ''; // bad: the field err is about; at: 0 welcome, 1 to 5 the screens, 'ready' the last page; d: the answers; to: where feedback goes
 export const setUp = h => { H = h; };
@@ -106,18 +108,15 @@ function suggest() { if (at === 4) d.kids.forEach(k => { k.jobs ||= F.suggested(
 // The first thing to fix on this screen, as [the field, what to say], or ''.
 function check() { if (at === 1 && !d.help.length) return ['tr-help-evenings', 'Choose at least one to go on.']; if (at === 2) { const i = d.kids.findIndex(k => !k.age); if (i >= 0) return ['tr-age-' + i, `Choose a grade for ${F.kidName(d, i)}.`]; const w = wrong(d.g); return w && ['tr-g-0', w]; } if (at === 3) for (const [i, k] of d.kids.entries()) for (const [n, a] of k.acts.entries()) if (!a[1]) return [`tr-day-${i}-${n}-1`, `Pick at least one day for ${F.kidName(d, i)}'s ${a[0] === 'own' ? a[2] : F.activity(a)[0].toLowerCase()}, or tap it again to remove it.`]; return ''; }
 
-const NEXT = { // the first thing to try, for each goal
-  evenings: ['plan', 'Add times to your week', 'Your activities are in the family week. Add when they start and who drives.'],
-  chores: ['chores', 'Look over the chore chart', 'Change the words, order, points and rewards.'],
-  learning: ['players', 'Check the starting levels', 'Math and stories start near each child\'s grade, then adjust.'],
-  screens: ['chores', 'Check when games open', 'Any time or after chores, for each child.'],
-  together: ['plan', 'Fill in your week', 'Appointments, dates and who takes whom, with a page to print.'],
-};
-const WEEK = ['plan', 'Add one appointment', 'Then see your family\'s week on one page, ready to print.']; // suggested to everyone, whatever they chose
 let copied = false; // the hub came from a backup file, not from the five screens
 const and = l => new Intl.ListFormat('en-US').format(l), restored = () => `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Your hub is restored</h2><p><b>${H.esc(and(kids().map(k => k.name)))}</b> and everything else in the backup are now in this browser.</p><p class="none">This is a copy. What you change here does not appear on your other device. To bring changes across, save a new backup there and restore it here.</p><div><button class="btn" data-a="trhome">Open the hub</button></div></div>`;
-function ready() { if (copied) return restored(); const s = F.clean(demo.now()?.setup), rows = [...[...s.help.map(h => NEXT[h]), WEEK].filter((x, i, l) => l.findIndex(y => y[0] === x[0]) === i), ['sheets', 'Print the first chore chart', 'A sheet for the fridge or an 8 x 10 frame.'], ['lock', 'Set a PIN for grown-ups', 'It keeps children out of the Parents tab.']];
-  return `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Your hub is ready</h2><p>Everything you chose is in place. From now on it works on this device without internet. Good things to do first:</p><ol class="trnext">${rows.map(([t, n, about]) => `<li><button class="opt" data-a="grown" data-t="${t}"><span><b>${n}</b>${about}</span><i aria-hidden="true">›</i></button></li>`).join('')}</ol><div><button class="btn" data-a="trhome">Open the hub</button></div></div>`; }
+/* The end of the setup: good news and one button. What to do next is shown inside the hub, by steps.js. */
+let cheered = false;
+function ready() { if (copied) return restored(); const ks = kids(), t = F.pageName(settings().title), them = H.esc(and(ks.map(k => k.name)));
+  if (!cheered) { cheered = true; steps.begin(); steps.party(); }
+  return `<div class="trwelcome trready"><div class="trcast" aria-hidden="true">${ks.map(k => { const id = THEMES[setOf(k.id).theme] ? setOf(k.id).theme : 'race'; return `<span class="chthumb">${scene(id)}<span class="${THEMES[id].tall ? 'tall' : ''}">${THEMES[id].move}</span></span>`; }).join('')}</div>
+  <h2 id="trhead" tabindex="-1">Hooray! ${t === 'FridgeFort' ? 'Your FridgeFort' : H.esc(t)} is ready!</h2><p>Everything you picked for <b>${them}</b> is waiting inside. We'll show you around, one step at a time.</p>
+  <div class="quick"><button class="btn big" data-a="trin">Open our hub</button></div><p class="none">From now on it works on this device without internet.</p></div>`; }
 
 export function view() { if (at === 'ready') return ready(); if (!at) return WELCOME(); suggest(); const [q, about, body] = STEP[at];
   return `<form class="trform" data-f="trnext"><div class="trtop"><span>Step ${at} of ${LAST}</span><div class="trbar" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= at ? 'on' : ''}"></i>`).join('')}</div></div><h2 id="trhead" tabindex="-1">${q}</h2><p>${about}</p>
@@ -158,6 +157,7 @@ export function manage() { const t = demo.trial(); if (!t) return ''; return `<d
   <h2>Keep going</h2><p>You can keep using this trial for as long as you like. The hub asks again every 14 days.</p><div><button class="btn alt" data-a="trkeep">Keep going</button></div>`
     : `<p>The hub asks how it went on <b>${when(t.ask)}</b>. Nothing is erased that day, and you can keep using the trial for as long as you like. ${SALE}</p>
   <div class="quick"><button class="btn" data-a="trsay">Send feedback</button></div>`}
+  ${steps.on() ? '' : steps.again()}
   <h2>Pass it on</h2><p>Know a family who might like this? They can set up their own free trial. Nothing from yours goes with it.</p><div><button class="btn alt" data-a="tab" data-t="share">Share a free trial</button></div>${H.credit()}
   <h2>Keep a copy</h2><p>The trial lives in this browser only, and clearing the browser erases it. A backup file keeps your setup and progress.</p><div><button class="btn alt" data-a="tab" data-t="setup">Go to backups</button></div>
   <h2>Start over or erase</h2><p>Both remove everything in the trial from this browser, including names, chores and game progress.</p><div class="quick"><button class="btn alt" data-a="trask" data-k="over">Start over</button><button class="btn alt" data-a="trask" data-k="erase">Erase this trial</button></div></div>`; }
@@ -190,6 +190,7 @@ export const ACT = {
   trgadd: () => { const l = listed(); l.push(''); save(); H.render(); $(`#tr-g-${l.length - 1}`)?.focus(); }, trgdrop: x => { listed().splice(+x.i, 1); err = bad = ''; save(); H.render(); $('#tr-g-0')?.focus(); },
   trdrop: x => { d.kids.splice(+x.i, 1); err = bad = ''; save(); H.render(); $('#tr-name-0')?.focus(); }, trown: x => { const n = addOwn(+x.i); err = bad = ''; if (n < 0) $('#tr-mine-' + x.i)?.focus(); else toDays(x.i, n); }, trmore: x => { more[x.k] = 1; H.render(); },
   trhome: () => { history.replaceState(null, '', location.pathname); H.page('home'); scrollTo(0, 0); },
+  trin: () => { history.replaceState(null, '', location.pathname); H.tab('parents'); $('#sthead')?.focus({preventScroll: true}); },
   trput: x => { H.close(); if (back) back.say(x.k === 'all' ? putBack(back.b) : add()); back = null; },
   trkeep: () => { demo.goOn(); note = 'Good to have you. Everything stays as it is.'; H.render(); note = ''; },
   trask: x => { const e = x.k === 'erase'; H.open(`<div class="stackf"><h2>${e ? 'Erase this trial?' : 'Start over?'}</h2><p>Names, chores, messages and game progress are removed from this browser. This cannot be undone.</p><div class="quick"><button class="btn" data-a="trend" data-k="${x.k}">${e ? 'Erase it' : 'Start over'}</button><button class="btn alt" data-a="close">Cancel</button></div></div>`); },

@@ -37,6 +37,9 @@ ok('piano knows the children, with nothing played', store.all('prog').length ===
 ok('a game left out stays out', L.games('kid1', 'chess').hide && L.games('kid2', 'chess').hide === undefined); L.openGames('kid1', true); ok('a grown-up can open it for the day', L.games('kid1', 'chess').open);
 ok('games wait for chores', !L.games('kid2').open); ok('a single child starts with no placeholder', (() => { for (const [id, r] of F.family(F.finish({...answers, kids: [answers.kids[0]]}), at)) store._put(id, r); return kids().length === 1; })());
 
+{ const {listFor} = await import('../start/steps.js'), of = (help, acts = [['dance', '24']]) => listFor(F.finish({...answers, help, kids: [{...answers.kids[0], acts}]}));
+  ok('first steps follow the goals', same(of(['evenings', 'chores', 'learning']), ['week', 'chores', 'levels', 'print', 'lock']), of(['evenings', 'chores', 'learning'])); ok('every family gets its week, a printed chart and a PIN', Object.keys(F.HELP).every(h => ['week', 'print', 'lock'].every(x => of([h]).includes(x))));
+  ok('with no activities the first step is to add something', of(['together'], [])[0] === 'fill' && !of(['together'], []).includes('week')); }
 globalThis.location = {origin: 'https://x.test', pathname: '/hub/index.html', hash: ''}; const W = await import('../start/start.js');
 ok('addresses', W.contact(' a.b@example.com ') === 'a.b@example.com' && W.contact('+1 (555) 010-0199') === '+15550100199'); ok('other text is refused', ['javascript:alert(1)', 'a@b', 'a@b.co?bcc=x@y.zz', '<b>@x.yy', '12', null].every(v => W.contact(v) === ''));
 ok('links', W.linkTo('') === 'https://x.test/hub/#trial' && /#trial=[\w-]+$/.test(W.linkTo('a@example.com')) && !W.linkTo('a@example.com').includes('example'));
