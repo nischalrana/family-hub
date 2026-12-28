@@ -45,12 +45,11 @@ let AC=null;
 function tone(f,d,type,when){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(when||0);o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05);}catch(e){}}
 const sfx={move:()=>tone(520,.1,'triangle'),star:()=>{tone(880,.14);tone(1320,.2,'sine',.08);},cap:()=>{tone(330,.12,'square');tone(220,.14,'square',.07);},bad:()=>tone(200,.25,'sawtooth'),win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',i*.12))};
 // The voices and the panel to choose one are in shared/speech.js. Here, each piece can also have its own voice.
-const PIECEV={K:{g:'m',pitch:.75,rate:.88},Q:{g:'f',pitch:1.15,rate:.95},R:{g:'m',pitch:.55,rate:.85},B:{g:'f',pitch:1.35,rate:1},N:{g:null,pitch:1.5,rate:1.12},P:{g:null,pitch:1.75,rate:1.1}};
-const reader=speech({prefs:()=>P,save:()=>save(),
+const PIECEV={K:{id:'pK',g:'m',pitch:.75,rate:.88},Q:{id:'pQ',g:'f',pitch:1.15,rate:.95},R:{id:'pR',g:'m',pitch:.55,rate:.85},B:{id:'pB',g:'f',pitch:1.35,rate:1},N:{id:'pN',g:null,pitch:1.5,rate:1.12},P:{id:'pP',g:null,pitch:1.75,rate:1.1}};
+const reader=speech({who:()=>kid,prefs:()=>P,save:()=>save(),
   lines:{story:'Once upon a time, in the Kingdom of Sixty-Four, the pieces got ready to play.',fairy:'Hello, little champion! Let\u2019s go collect some stars!',wizard:'Ahh, young one. Every great player once started with a single pawn.',mouse:'Squeak! I can hop onto any square I like! Well, almost.',giant:'Fee, fi, fo, fum. I smell a checkmate coming!',robot:'Beep boop. Chess computer ready. Let us play.'},
-  extra:[{id:'cast',name:'Every piece talks',desc:'Each piece has its own voice.',voice:()=>PIECEV[(G&&G.L.ch)||'K'],line:'I am King Kip. And I am Hoppy the Horse! Neigh!'}]});
+  extra:[{id:'cast',name:'Every piece talks',desc:'Each piece has its own voice.',pieces:Object.values(PIECEV),voice:()=>PIECEV[(G&&G.L.ch)||'K'],line:'I am King Kip. And I am Hoppy the Horse! Neigh!'}]});
 const speak=reader.speak;
-$('tVoiceSet').onclick=reader.open;$('pVoice').onclick=reader.open;
 function msg(t,kind,talk){const m=$('msg');m.textContent=t;m.className='msg'+(kind?' '+kind:'');if(talk!==false)speak(t);}
 
 // ---------- home ----------

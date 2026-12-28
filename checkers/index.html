@@ -13,7 +13,7 @@
 <main id="who"><a class="tohub corner" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a><h1>Frog Pond</h1><p>Who is playing checkers?</p><div class="pl" id="players"></div></main>
 <main id="home" class="hide">
   <header class="hero"><div class="wrap">
-    <a class="tohub" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a>
+    <a class="tohub" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a><button type="button" class="tohub tovoice" data-voice aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg><span>Voice</span></button>
     <h1>Frog Pond</h1>
     <p><span id="hello"></span> Learn checkers with Fern the Frog. Collect stars, jump over Mudge’s toads, and make kings.</p>
     <div class="cast" id="cast"></div>
@@ -23,7 +23,6 @@
     <div class="badges" id="badges"></div>
     <div class="tog">
       <button class="chip" id="tVoice" aria-pressed="true">Read aloud</button>
-      <button class="chip" id="tVoiceSet">Choose voice</button>
       <button class="chip" id="tMoves" aria-pressed="true">Show moves</button>
       <button class="chip" id="swap">Change player</button>
     </div>
@@ -32,10 +31,9 @@
 </main>
 <main id="play" class="hide">
   <div class="top">
-    <a class="tohub" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a>
+    <a class="tohub" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a><button type="button" class="tohub tovoice" data-voice aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg><span>Voice</span></button>
     <button class="btn" id="back">&larr; Map</button>
     <h2 id="ltitle"></h2>
-    <button class="btn" id="pVoice">Voice</button>
     <button class="btn sun" id="hear">Hear again</button>
   </div>
   <div class="stage">

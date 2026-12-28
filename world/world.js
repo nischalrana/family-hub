@@ -7,6 +7,7 @@ import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
 import {track} from '../shared/screen.js';
 import {toGames} from '../shared/games.js';
+import {speech, TALK} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
 import {creature, stageOf} from '../math/art.js';
 
@@ -18,14 +19,13 @@ const K = () => kids().find(k => k.id === kid), P = id => progress('world', id |
 const edit = (game, f) => { const s = slice(game, kid); f(s); saveSlice(game, kid, s); }, inc = (t, k, n = 1) => { t[k] = (t[k] || 0) + n; };
 
 /* ---------- sound and speech: the same two switches as Math Quest ---------- */
-let ac, voice, turn = 0;
+let ac, turn = 0;
 const wake = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch {} };
 function sfx(notes) { if (!ac || !kid || !pf().sound) return; notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .09; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .22); }); }
-const voices = () => { try { const v = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); voice = ['Samantha', 'Ava', 'Aria', 'Jenny', 'Google US English', 'Google UK English Female', 'Female'].map(n => v.find(x => x.name.includes(n))).find(Boolean) || v.find(x => /en.US/i.test(x.lang)) || v[0]; } catch {} };
-voices(); try { speechSynthesis.addEventListener('voiceschanged', voices); } catch {}
+const reader = speech({who: () => kid, onopen: () => hush(), lines: {story: 'Once upon a time, we set off to see the whole world.', fairy: 'Hello, explorer! Where shall we fly today?', wizard: 'Ahh, young traveler. Every map holds a secret.', mouse: 'Squeak! Is there a country made of cheese?', giant: 'Fee, fi, fo, fum. I cross an ocean, one by one.', robot: 'Beep boop. Next country found.'}});
 const hush = () => { turn++; try { speechSynthesis.cancel(); } catch {} document.querySelectorAll('.pick.on').forEach(e => e.classList.remove('on')); };
 // Says each part in order. A part can be [words, country], and that country's button lights up while it is read.
-function say(parts, force) { hush(); if (!force && !pf().read) return; const mine = turn; for (const [text, id] of parts) { try { const u = new SpeechSynthesisUtterance(text); if (voice) u.voice = voice; u.rate = .88; u.pitch = 1.08;
+function say(parts, force) { hush(); if (!force && !pf().read) return; const mine = turn; for (const [text, id] of parts) { try { const u = reader.utter(text, .93);
   if (id) { const lit = on => mine === turn && document.querySelector(`.pick[data-id=${id}]`)?.classList.toggle('on', on); u.onstart = () => lit(true); u.onend = () => lit(false); } speechSynthesis.speak(u); } catch {} } }
 const speak = (first, ids = [], force) => say([[first], ...ids.map(id => [COUNTRIES[id].say + '.', id])], force);
 async function spoken(least, most) { await wait(least); for (let t = least; t < most; t += 100) { try { if (!speechSynthesis.speaking) return; } catch { return; } await wait(100); } }
@@ -56,7 +56,7 @@ new ResizeObserver(() => { if (view) { moveTo(Q && near ? close(Q.id) : world(),
 
 /* ---------- a question ---------- */
 const SPK = '<svg viewBox="0 0 24 24" width="28" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="#fff"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>';
-function top() { $('#top').innerHTML = kid ? `${toGames()}<button class="mini" data-a="who">Back</button><b>${esc(K().name)}</b><span>${found(P().skills)} of ${ALL.length}<i> found</i></span><button class="mini" data-a="read" aria-pressed="${!!pf().read}">${pf().read ? 'Reading on' : 'Reading off'}</button>` : ''; }
+function top() { $('#top').innerHTML = kid ? `${toGames()}${TALK}<button class="mini" data-a="who">Back</button><b>${esc(K().name)}</b><span>${found(P().skills)} of ${ALL.length}<i> found</i></span><button class="mini" data-a="read" aria-pressed="${!!pf().read}">${pf().read ? 'Reading on' : 'Reading off'}</button>` : ''; }
 function panel() { const q = Q, line = q.done === 'tell' ? `<p>This is <b>${esc(COUNTRIES[q.id].name)}</b>. It is in ${partText(COUNTRIES[q.id].part)}. You will see it again soon.</p>` : q.done ? `<h1>Yes! ${esc(COUNTRIES[q.id].name)}!</h1>` : q.no ? `<p>Not quite. ${esc(q.clue.text)} Try again!</p>` : '<h1>Which country is this?</h1>';
   $('#ask').innerHTML = `<div class="say"><button class="spk" data-a="again" aria-label="Read it to me">${SPK}</button>${line}</div>` + (q.done === 'tell' ? '<div class="next"><button class="btn" data-a="next">Next country</button></div>' : `<div class="picks n${q.picks.length}">${q.picks.map(id => { const n = COUNTRIES[id].name, no = q.no === id; return `<div class="pick ${no ? 'no' : q.done ? (id === q.id ? 'yes' : 'dim') : ''}" data-id="${id}"><button class="go" data-a="pick" data-id="${id}" ${no || q.done ? 'disabled' : ''}>${esc(n)}</button><button class="hear" data-a="hear" data-id="${id}" aria-label="Hear ${esc(n)}">${SPK}</button></div>`; }).join('')}</div>`);
   fitNames(); }
