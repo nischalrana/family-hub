@@ -2,7 +2,7 @@
 // Nothing is recorded: the child listens to the word and decides. The stories are in stories.js, the levels in logic.js.
 import {STORIES, LEVELS} from './stories.js';
 import {TOP, POINTS, COINS, BADGES, words, pieceEnd, nextRate, rateOf, levelOf, auto, setLevel, readsOf, nextStory} from './logic.js';
-import {store, kids, settings, prefs, progress, slice, saveSlice, today, local} from '../shared/store.js';
+import {store, kids, settings, prefs, progress, slice, saveSlice, today} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
 import {track} from '../shared/screen.js';
@@ -11,11 +11,11 @@ import {games} from '../chores/logic.js';
 import {creature, stageOf} from '../math/art.js';
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), over = $('#over');
-let kid = null, G = null, more = 0, taught = '', V = {}; // V: this child's voice on this device
+let kid = null, G = null, more = 0, taught = '';
 const K = () => kids().find(k => k.id === kid), P = id => progress('reading', id || kid);
 const edit = (game, f) => { const s = slice(game, kid); f(s); saveSlice(game, kid, s); }, inc = (t, k, n = 1) => { t[k] = (t[k] || 0) + n; };
 const GUIDE = creature('danphe', 1, {label: false});
-const reader = speech({prefs: () => V, save: () => local.set('fam:reading:' + kid, JSON.stringify(V)), lines: {
+const reader = speech({who: () => kid, onopen: () => { pause(); reader.stop(); }, lines: {
   story: 'Once upon a time, a good story was waiting to be read.', fairy: 'Hello, reader! Let’s open a sparkly new story!', wizard: 'Ahh, young reader. Every great book begins with one word.',
   mouse: 'Squeak! Is there cheese in this story? Please?', giant: 'Fee, fi, fo, fum. I love a big book.', robot: 'Beep boop. Story loaded. Ready to read.'}});
 
@@ -102,9 +102,9 @@ function stop(title, text, open) { home(); card(`<div class="face">${GUIDE}</div
 function levelCard(focus) { const lv = levelOf(kid), L = LEVELS[lv - 1]; home(); card(`<h2>${esc(K().name)}’s reading level</h2><div class="lvnow"><b>Level ${lv} of ${TOP}: ${L.name}</b>${L.about}, ${L.grade}</div><div class="two"><button class="btn" data-a="step" data-t="-1" ${lv < 2 ? 'disabled' : ''}>Easier</button><button class="btn" data-a="step" data-t="1" ${lv >= TOP ? 'disabled' : ''}>Harder</button></div><button class="chip" data-a="auto" aria-pressed="${auto(kid)}">Adjust by itself: ${auto(kid) ? 'on' : 'off'}</button><p>${auto(kid) ? 'Four good stories in a row move up a level. Two hard ones in a row move down.' : 'It stays at this level until you change it.'}</p><button class="btn go" data-a="shut">Done</button>`); if (focus) (over.querySelector(focus + ':not(:disabled)') || over.firstChild).focus({preventScroll: true}); }
 
 const ACT = {
-  kid: d => { kid = d.k; V = {voice: true, vchar: 'story', vname: null, vrate: 1}; try { Object.assign(V, JSON.parse(local.get('fam:reading:' + kid) || '{}')); } catch {} pace = 1; home(); }, who, home, open: d => open(d.t), main, yes: () => answer(true), no: () => answer(false),
+  kid: d => { kid = d.k; pace = 1; home(); }, who, home, open: d => open(d.t), main, yes: () => answer(true), no: () => answer(false),
   word: (d, e) => { if (!e.classList.contains('now')) return; if (G.state === 'heard') reader.read(G.ws[G.at].w, {rate: SLOW[0]}); else if (G.state === 'guess') main(); },
-  shut: () => { reader.stop(); shut(); }, voice: () => { pause(); reader.open(); },
+  shut: () => { reader.stop(); shut(); },
   level: async () => { if (await askParent()) levelCard(); }, step: d => { setLevel(kid, {lv: levelOf(kid) + +d.t}); levelCard(`[data-t="${d.t}"]`); }, auto: () => { setLevel(kid, {on: !auto(kid)}); levelCard('[data-a=auto]'); },
   more: async () => { if (await askParent()) { more += 10; home(); } },
 };

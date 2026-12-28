@@ -13,12 +13,13 @@
 .chdays i{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-height:8px}.chdays u{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #93a5b6}.chdays u.on{background:var(--t);box-shadow:none}
 .chgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px 28px}.chgroup h3{color:var(--soft);margin-bottom:6px}.chgroup ul{display:grid;gap:8px}
 .chore{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);text-align:left;font-family:Andika,"Trebuchet MS",sans-serif;line-height:1.3}.chore:hover{background:var(--wash)}.chore.on{background:var(--ts);border-color:transparent}
-.chi{font-size:32px;line-height:1;width:40px;text-align:center;flex:none}.cht{flex:1;overflow-wrap:anywhere}.cht b{display:block;font-size:18px}.cht small{color:var(--soft);font-size:15px;display:block}.cht em{font-style:normal;color:var(--t);font-weight:700;display:block;font-size:15px}
+/* The picture sets its own width, so it never runs into the words when a browser makes text larger. */
+.chi{font-size:32px;line-height:1;min-width:40px;width:max-content;text-align:center;flex:none}.cht{flex:1;overflow-wrap:anywhere}.cht b{display:block;font-size:18px}.cht small{color:var(--soft);font-size:15px;display:block}.cht em{font-style:normal;color:var(--t);font-weight:700;display:block;font-size:15px}
 .chp{font-size:14px;color:var(--soft);text-align:center;flex:none}.chp b{display:block;font:800 22px/1 "Baloo 2",sans-serif;color:var(--t)}
 .chc{width:40px;height:40px;border-radius:50%;border:2px solid #93a5b6;flex:none;display:grid;place-items:center;color:transparent}.chc svg{width:26px}.on .chc{background:var(--t);border-color:var(--t);color:#fff}
 .chwonpic{background:var(--ts);border-radius:14px;padding:18px;display:grid;place-items:center}.chwonpic svg,.chwonpic img{width:170px;border-radius:14px}
 .chset{padding-top:4px}.chset h2{margin-top:28px}.chcols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 52px}.chcols>div>h2:first-child{margin-top:0}.chset label{font-weight:700}
-.chrow{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:56px;padding-block:6px}.chrow .chi{font-size:26px;width:34px}.chrow .cht b{font-size:17px}
+.chrow{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:56px;padding-block:6px}.chrow .chi{font-size:26px;min-width:34px}.chrow .cht b{font-size:17px}
 .chpart{color:var(--soft);margin-top:14px}.chacts{display:flex;align-items:center;gap:6px;flex:none}.chacts .btn{padding-inline:14px;font-size:16px;min-height:44px}.charr{width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--main);display:grid;place-items:center;padding:0}.charr svg{width:24px}.charr:hover{background:var(--wash)}.charr[aria-disabled=true]{color:#b9c4ce;cursor:default;background:none}
 .chadd{margin-top:16px}.chtip{background:#fdf3d3;border-radius:12px;padding:12px 14px;margin-top:12px;display:grid;gap:10px;justify-items:start}
 .chowe{background:#e6f3e7;border-radius:14px;padding:14px 16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
@@ -26,8 +27,12 @@
 .chpic{display:flex;gap:16px;align-items:center;margin-top:16px}.chpic img{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none}.chpic .quick{margin-top:10px}
 .chset .stackf{margin-top:14px}.chnew{display:flex;gap:8px;margin-top:12px}.chnew input{flex:1}.chset details{margin-top:28px}.chset summary{cursor:pointer;min-height:44px;font-weight:700;padding-block:8px}.chwhy{list-style:disc;padding-left:22px;display:grid;gap:6px}
 .chform fieldset{border:0;padding:0;margin:0}.chform legend{font-weight:700;padding:0}.chform:has([value=once]:checked) .cfdays{display:none}.cfdays{display:grid;gap:12px}
-.chcat{display:grid}.chopt[hidden]{display:none!important}.chopt:not([hidden]){display:flex!important;align-items:center;gap:10px!important;min-height:52px;border-bottom:1px solid var(--line);cursor:pointer;font-weight:400!important}.chopt input{width:22px;height:22px;min-height:0;flex:none;margin:0 4px;accent-color:var(--main)}.chopt .chi{font-size:26px;width:34px}.chopt small{display:block;color:var(--soft);font-size:15px}
+.chcat{display:grid}.chopt[hidden]{display:none!important}.chopt:not([hidden]){display:flex!important;align-items:center;gap:10px!important;min-height:52px;border-bottom:1px solid var(--line);cursor:pointer;font-weight:400!important}.chopt input{width:22px;height:22px;min-height:0;flex:none;margin:0 4px;accent-color:var(--main)}.chopt .chi{font-size:26px;min-width:34px}.chopt small{display:block;color:var(--soft);font-size:15px}
 .chstick{position:sticky;bottom:-22px;background:#fff;padding-block:12px}
 @media(max-width:760px){.chcols{grid-template-columns:minmax(0,1fr)}.chcols>div+div>h2:first-child{margin-top:28px}}
-@media(max-width:480px){.chore{gap:8px;padding-inline:8px}.chi{font-size:28px;width:34px}.chdays button{font-size:14px}.chc{width:36px;height:36px}}
+@media(max-width:480px){.chore{gap:8px;padding-inline:8px}.chi{font-size:28px;min-width:34px}.chdays button{font-size:14px}.chc{width:36px;height:36px}}
 @media(max-width:1000px){.chedits{flex-wrap:wrap}.chacts{width:100%;padding-left:44px}}
+/* Today, for whoever is helping */
+.tdpage{padding-block:20px 44px}.tdpage>p{color:var(--soft)}.tdkids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px 40px;margin-top:18px;align-items:start}
+.tdkid{border-top:4px solid var(--t);padding-top:12px}.tdkid h2{overflow-wrap:anywhere}.tdkid h3{margin-top:14px}.tdkid h4{margin:10px 0 0;color:var(--soft);font-size:16px}.tdkid li{display:flex;align-items:center;gap:12px;min-height:56px;padding-block:6px;border-bottom:1px solid var(--line)}.tdkid li.done b{font-weight:400;color:var(--soft)}.tdkid li>em{font-style:normal;font-weight:700;color:#1f7a45;flex:none}.tdkid>p{margin-top:8px}
+@media(min-width:981px){.chscene{height:150px}}

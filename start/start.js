@@ -7,13 +7,13 @@ import * as F from '../family/family.js';
 import {GAMES} from '../shared/games.js';
 import {THEMES, scene} from '../chores/themes.js';
 
-let H, at = 0, d = null, to = '', err = '', more = {}, note = ''; // at: 0 welcome, 1 to 5 the screens, 'ready' the last page; d: the answers; to: where feedback goes
+let H, at = 0, d = null, to = '', err = '', bad = '', more = {}, note = ''; // bad: the field err is about; at: 0 welcome, 1 to 5 the screens, 'ready' the last page; d: the answers; to: where feedback goes
 export const setUp = h => { H = h; };
 const $ = s => document.querySelector(s), KEY = 'hubtrial', LAST = 5;
 const DAYS = [['1', 'Mon'], ['2', 'Tue'], ['3', 'Wed'], ['4', 'Thu'], ['5', 'Fri'], ['6', 'Sat'], ['0', 'Sun']];
 // Half-finished answers last until this browser tab closes, so a reload or the Back button loses nothing.
 const save = () => { if (d) try { sessionStorage.setItem(KEY, JSON.stringify({d, to})); } catch {} };
-const child = n => ({...F.newKid(n), age: '', acts: [], theme: '', jobs: null});
+const child = n => ({...F.newKid(n), age: '', acts: [], theme: '', jobs: null, off: null});
 const fresh = () => ({help: [], family: '', g: [''], open: '', limit: '', kids: [child(1)]});
 function recall() { if (d) return; let s; try { s = JSON.parse(sessionStorage.getItem(KEY)); } catch {} to ||= contact(s?.to); d = Array.isArray(s?.d?.kids) ? {...s.d, help: F.goals(s.d.help), kids: s.d.kids.map(k => ({...k, age: F.GRADES[k.age] ? k.age : ''}))} : fresh(); }
 
@@ -29,17 +29,19 @@ export function route(hash) {
   if (!m) return false;
   if (demo.trial()) { history.replaceState(null, '', location.pathname); return false; } // already set up here
   if (m[2]) to = contact(unpack(m[2])); recall(); save(); at = m[1] && d.help.length ? +m[1] : m[1] ? 1 : 0; err = ''; return true; }
-function go(n, back) { at = n; err = ''; save(); history[back ? 'replaceState' : 'pushState'](null, '', n ? `#trial-${n}` : '#trial'); H.page('start'); scrollTo(0, 0); $('#trhead')?.focus({preventScroll: true}); }
+function go(n, back) { at = n; err = bad = ''; save(); history[back ? 'replaceState' : 'pushState'](null, '', n ? `#trial-${n}` : '#trial'); H.page('start'); scrollTo(0, 0); $('#trhead')?.focus({preventScroll: true}); }
 
 /* ---------- pieces ---------- */
 const name = i => H.esc(F.kidName(d, i)), input = (type, id, p, v, on, more = '') => `<input type="${type}" id="tr-${id}" name="tr-${type === 'radio' ? p : id}" value="${H.esc(v)}" data-c="tr" data-p="${p}" ${on ? 'checked' : ''} ${more}>`;
 const chip = (type, id, p, v, on, label, more) => `<label class="trchip">${input(type, id, p, v, on, more)}<span>${label}</span></label>`;
 const menu = (id, p, label, list, v, none = '') => `<label>${label}<select id="tr-${id}" data-c="tr" data-p="${p}">${none && !v ? `<option value="" selected>${none}</option>` : ''}${Object.entries(list).map(([k, n]) => `<option value="${H.esc(k)}" ${String(v) === k ? 'selected' : ''}>${H.esc(n)}</option>`).join('')}</select></label>`;
+// What to fix is said right beside the field it is about. An error about nothing on the screen stays by the buttons.
+const oops = id => err && bad === id ? `<p class="err trerr" id="trerr" role="alert">${H.esc(err)}</p>` : '', fail = ([id, text]) => { bad = id; err = text; H.render(); const f = document.getElementById(id); f?.setAttribute('aria-describedby', 'trerr'); f?.setAttribute('aria-invalid', 'true'); f?.focus({preventScroll: true}); ($('#trerr') || f)?.scrollIntoView({block: 'center'}); };
 const each = f => d.kids.map((k, i) => f(k, i)).join('');
 const group = (i, inside) => `<fieldset class="trkid"><legend>${name(i)}</legend>${inside}</fieldset>`;
 
 /* Grown-ups' names, one box each. The setup screens and a signed-in family that has saved none both use this. */
-const folks = l => `<p>What do the children call each of you? Any names work, and one is enough.</p>${l.map((g, i) => `<div class="trrow trgrown"><label>${i ? 'Another grown-up' : 'Grown-up'}<input id="tr-g-${i}" data-c="trg" data-i="${i}" value="${H.esc(g)}" list="trpeople" maxlength="20" autocomplete="off"></label>${l.length > 1 ? `<button type="button" class="btn alt" data-a="trgdrop" data-i="${i}" aria-label="Remove ${H.esc(g) || `grown-up ${i + 1}`}">Remove</button>` : ''}</div>`).join('')}
+const folks = l => `<p>What do the children call each of you? Any names work, and one is enough.</p>${oops('tr-g-0')}${l.map((g, i) => `<div class="trrow trgrown"><label>${i ? 'Another grown-up' : 'Grown-up'}<input id="tr-g-${i}" data-c="trg" data-i="${i}" value="${H.esc(g)}" list="trpeople" maxlength="20" autocomplete="off"></label>${l.length > 1 ? `<button type="button" class="btn alt" data-a="trgdrop" data-i="${i}" aria-label="Remove ${H.esc(g) || `grown-up ${i + 1}`}">Remove</button>` : ''}</div>`).join('')}
     ${l.length < MOST_GROWN ? '<div><button type="button" class="btn alt" data-a="trgadd">Add another grown-up</button></div>' : ''}<datalist id="trpeople">${F.PEOPLE.map(p => `<option value="${p}">`).join('')}</datalist>`;
 const typed = l => l.flatMap(x => x.split(',')).filter(x => x.trim()).length;
 const wrong = l => !typed(l) ? 'Type a name for at least one grown-up. A nickname is fine.' : typed(l) > MOST_GROWN ? `The hub has room for ${MOST_GROWN} grown-ups.` : names(l).length < typed(l) ? 'Two grown-ups have the same name. Change one so messages show who wrote them.' : '';
@@ -50,15 +52,15 @@ let own = null;
 export const asking = () => { const y = !demo.on && !named() && (cloud.synced || cloud.state === 'off'); if (!y) own = null; return y; };
 export function ask() { own ||= names([...store.all('pmsg'), ...store.all('msg')].map(m => m.from)).filter(n => !kids().some(k => k.name === n)); if (!own.length) own = [''];
   return `<form class="trform" data-f="trnames"><h2 id="trhead" tabindex="-1">Who are the grown-ups in your family?</h2>${folks(own)}
-  <p class="none">The hub uses these names for messages, to-dos and the family week. You can change them later under <b>Players and limits</b>.</p><p class="err" role="alert">${H.esc(err)}</p><div class="quick"><button class="btn">Save names</button></div></form>`; }
+  <p class="none">The hub uses these names for messages, to-dos and the family week. You can change them later under <b>Players and limits</b>.</p><div class="quick"><button class="btn">Save names</button></div></form>`; }
 const listed = () => $('[data-f=trnames]') ? own : d.g;
 
-const WELCOME = () => `<div class="trwelcome"><div class="trscene" aria-hidden="true">${['princess', 'dino', 'unicorn', 'space', 'peak'].map(id => `<span class="chthumb">${scene(id)}<span class="${THEMES[id].tall ? 'tall' : ''}">${THEMES[id].move}</span></span>`).join('')}</div><h2 id="trhead" tabindex="-1">One place for your family's week</h2>
+const WELCOME = () => `<div class="trwelcome"><div class="trscene" aria-hidden="true">${['princess', 'dino', 'unicorn', 'space', 'train'].map(id => `<span class="chthumb">${scene(id)}<span class="${THEMES[id].tall ? 'tall' : ''}">${THEMES[id].move}</span></span>`).join('')}</div><h2 id="trhead" tabindex="-1">One place for your family's week</h2>
   <p>Chore charts, a family week, sheets for the fridge and ${GAMES.length} learning games. Answer five short screens and the hub is set up for your children.</p>
-  <ul class="trpoints"><li><b>Free for 14 days.</b> Then you choose: keep going, start over or erase it.</li><li><b>No account.</b> Nicknames are fine, and we never ask for a diagnosis.</li><li><b>It stays in this browser.</b> The hub does not send what you type to anyone. Use the device your children will use, because other devices will not see it.</li></ul>
+  <ul class="trpoints"><li><b>Works without internet</b> once it's set up on this device.</li><li><b>Free for 14 days.</b> Then you choose: keep going, start over or erase it.</li><li><b>No account.</b> Nicknames are fine, and we never ask for a diagnosis.</li><li><b>It stays in this browser.</b> The hub does not send what you type to anyone. Use the device your children will use, because other devices will not see it.</li></ul>
   ${demo.home() ? '<p class="trnote"><b>This device already has a FridgeFort.</b> A trial covers it until you erase the trial. Your own family\'s data is not opened or changed.</p>' : ''}
   <div class="quick"><button class="btn" data-a="trgo" data-n="1">${d?.help.length ? 'Carry on' : 'Set up our hub'}</button>${d?.help.length ? '<button class="btn alt" data-a="trclear">Start over</button>' : ''}<label class="btn alt">I have a backup<input type="file" id="trback" data-c="trback" accept=".json,application/json" class="sr"></label></div>${err ? `<p class="err" role="alert">${H.esc(err)}</p>` : ''}
-  <p class="none">Already set up on another device? Save a backup there under <b>Parents</b>, then <b>Links, sync and backup</b>, and open that file here. There is no need to answer the questions again.</p>
+  <p class="none">Already set up on another device? Save a backup there under <b>Parents</b>, then <b>Links and backup</b>, and open that file here. There is no need to answer the questions again.</p>
   <p class="none">An iPhone or iPad may clear a trial after about a week without a visit. Private windows forget it when they close. <button class="quiet" data-a="where">Where is our information kept?</button></p></div>`;
 
 /* Their own activities. What is typed waits in mine until "Add your own", Enter or Next adds it. */
@@ -68,24 +70,25 @@ function addOwn(i) { const k = d.kids[i], v = ($('#tr-mine-' + i)?.value ?? mine
   k.acts.push(known ? [known, ''] : ['own', '', v]); return k.acts.length - 1; }
 const toDays = (i, n) => { save(); H.render(); $(`#tr-day-${i}-${n}-1`)?.focus(); };
 
+const daysOf = (k, i, n) => { const a = k.acts[n], what = H.esc(F.activity(a)[0]); return `<div class="trdays" role="group" aria-label="Days for ${what}"><b>${what}: which days?</b><div class="trchips">${DAYS.map(([v, t]) => chip('checkbox', `day-${i}-${n}-${v}`, `day.${i}.${n}`, v, a[1].includes(v), t)).join('')}</div>${oops(`tr-day-${i}-${n}-1`)}</div>`; }; // sits right under its activity
+const gameBox = (k, i, g) => `<label>${input('checkbox', `game-${i}-${g.id}`, 'game.' + i, g.id, !k.off.includes(g.id))}<span><b>${g.name}</b>${g.for}</span></label>`;
 const STEP = {
   1: ['What would help your family?', 'Choose all that apply. We use this to suggest chores and game limits. You can change everything later.', () =>
-    `<div class="trcards" role="group" aria-labelledby="trhead">${Object.entries(F.HELP).map(([k, n]) => `<label class="trcard">${input('checkbox', 'help-' + k, 'help', k, d.help.includes(k))}<i class="trbox" aria-hidden="true"></i><span>${n}</span></label>`).join('')}</div>`],
+    `${oops('tr-help-evenings')}<div class="trcards" role="group" aria-labelledby="trhead">${Object.entries(F.HELP).map(([k, n]) => `<label class="trcard">${input('checkbox', 'help-' + k, 'help', k, d.help.includes(k))}<i class="trbox" aria-hidden="true"></i><span>${n}</span></label>`).join('')}</div>`],
   2: ['Who is in your family?', 'Use nicknames if you like.', () =>
-    `${each((k, i) => `<div class="trrow"><label>Child ${i + 1}, first name or nickname<input id="tr-name-${i}" data-c="tr" data-p="name.${i}" value="${H.esc(k.name)}" placeholder="${H.esc(F.kidName({...d, kids: d.kids.map(x => ({...x, name: ''}))}, i))}" maxlength="20" autocomplete="off"></label>${menu('age-' + i, 'age.' + i, 'Grade', F.GRADES, k.age, 'Choose a grade')}${d.kids.length > 1 ? `<button type="button" class="btn alt" data-a="trdrop" data-i="${i}" aria-label="Remove ${name(i)}">Remove</button>` : ''}</div>`)}
+    `${each((k, i) => `<div class="trrow"><label>Child ${i + 1}, first name or nickname<input id="tr-name-${i}" data-c="tr" data-p="name.${i}" value="${H.esc(k.name)}" placeholder="${H.esc(F.kidName({...d, kids: d.kids.map(x => ({...x, name: ''}))}, i))}" maxlength="20" autocomplete="off"></label>${menu('age-' + i, 'age.' + i, 'Grade', F.GRADES, k.age, 'Choose a grade')}${d.kids.length > 1 ? `<button type="button" class="btn alt" data-a="trdrop" data-i="${i}" aria-label="Remove ${name(i)}">Remove</button>` : ''}${oops('tr-age-' + i)}</div>`)}
     ${d.kids.length < F.MOST ? '<div><button type="button" class="btn alt" data-a="tradd">Add another child</button></div>' : ''}
     <h3>Grown-ups</h3>${folks(d.g)}
     <label class="trshort">Family name for the top of the page (optional)<input id="tr-family" data-c="tr" data-p="family" value="${H.esc(d.family)}" placeholder="Eg: The Smith FridgeFort" maxlength="40" autocomplete="off"></label>${d.family ? `<p class="none">The top of the page will say <b>${H.esc(F.titleOf(F.topOf(d.family)))}</b>.</p>` : ''}`],
   3: ['What do they do each week?', `Pick up to ${F.MOST_ACTS} for each child, or add your own, then the days. Nothing regular? Skip this screen.`, () => each((k, i) => group(i,
-    `<div class="trchips">${Object.entries(F.ACTIVITIES).map(([a, x]) => { const on = k.acts.some(y => y[0] === a); return chip('checkbox', `act-${i}-${a}`, 'act.' + i, a, on, `<i aria-hidden="true">${x[2]}</i>${x[0]}`, !on && full(k) ? 'disabled' : ''); }).join('')}${k.acts.map((a, n) => a[0] === 'own' ? chip('checkbox', `own-${i}-${n}`, `drop.${i}.${n}`, a[2], true, `<i aria-hidden="true">${F.activity(a)[2]}</i>${H.esc(a[2])}`) : '').join('')}</div>
-    ${full(k) ? `<p class="none">That is ${F.MOST_ACTS}. Tap one to take it off.</p>` : `<div class="trrow trown"><label>Something else<input id="tr-mine-${i}" data-c="tr" data-p="mine.${i}" value="${H.esc(mine[k.id])}" placeholder="Eg: Choir" maxlength="${F.OWN_LENGTH}" autocomplete="off"></label><button type="button" class="btn alt" data-a="trown" data-i="${i}">Add your own</button></div>`}
-    ${k.acts.map((a, n) => [H.esc(F.activity(a)[0]), a[1], n]).map(([what, days, n]) => `<div class="trdays" role="group" aria-label="Days for ${what}"><b>${what}</b><div class="trchips">${DAYS.map(([v, t]) => chip('checkbox', `day-${i}-${n}-${v}`, `day.${i}.${n}`, v, days.includes(v), t)).join('')}</div></div>`).join('')}`))],
+    `<div class="trchips">${Object.entries(F.ACTIVITIES).map(([a, x]) => { const n = k.acts.findIndex(y => y[0] === a), on = n >= 0; return chip('checkbox', `act-${i}-${a}`, 'act.' + i, a, on, `<i aria-hidden="true">${x[2]}</i>${x[0]}`, !on && full(k) ? 'disabled' : '') + (on ? daysOf(k, i, n) : ''); }).join('')}${k.acts.map((a, n) => a[0] === 'own' ? chip('checkbox', `own-${i}-${n}`, `drop.${i}.${n}`, a[2], true, `<i aria-hidden="true">${F.activity(a)[2]}</i>${H.esc(a[2])}`) + daysOf(k, i, n) : '').join('')}</div>
+    ${full(k) ? `<p class="none">That is ${F.MOST_ACTS}. Tap one to take it off.</p>` : `<div class="trrow trown"><label>Something else<input id="tr-mine-${i}" data-c="tr" data-p="mine.${i}" value="${H.esc(mine[k.id])}" placeholder="Eg: Choir" maxlength="${F.OWN_LENGTH}" autocomplete="off"></label><button type="button" class="btn alt" data-a="trown" data-i="${i}">Add your own</button></div>`}`))],
   4: ['Which chores should they start with?', 'We chose three to begin. A few done well usually stick better than a long list.', () => each((k, i) => { const list = F.fitting(+k.age, d.help), jobs = k.jobs, show = more[k.id] ? list : list.filter((t, n) => n < 6 || jobs.includes(t));
     return group(i, `<div class="trchips">${show.map(t => { const c = F.pick(t); return chip('checkbox', `job-${i}-${t.replace(/\W/g, '')}`, 'job.' + i, t, jobs.includes(t), `<i aria-hidden="true">${c.icon}</i>${H.esc(t)}`); }).join('')}</div>${show.length < list.length ? `<div><button type="button" class="quiet" data-a="trmore" data-k="${H.esc(k.id)}">Show ${list.length - show.length} more</button></div>` : ''}${jobs.length > 5 ? '<p class="trnote">That is a lot to start with. You can add more once these feel easy.</p>' : ''}
     ${k.acts.length ? `<p class="none">Also on the chart: ${F.packs(k).map(c => `${H.esc(c.text)} (${DAYS.filter(x => c.days.includes(+x[0])).map(x => x[1]).join(', ')})`).join('; ')}.</p>` : ''}`); })],
-  5: ['Pick a look and the games', 'The theme is for the chore chart and the printed sheets. Turn off a game to leave it out.', () => `${each((k, i) => group(i,
-    `<div class="chthemes" role="radiogroup" aria-label="Chart theme for ${name(i)}">${Object.entries(THEMES).map(([id, t]) => `<label>${input('radio', `theme-${i}-${id}`, 'theme.' + i, id, k.theme === id)}<span class="chthumb">${scene(id)}<span class="${t.tall ? 'tall' : ''}">${t.move}</span></span>${t.n}</label>`).join('')}</div>
-    <div class="trgames" role="group" aria-label="Games for ${name(i)}">${GAMES.map(g => `<label>${input('checkbox', `game-${i}-${g.id}`, 'game.' + i, g.id, !k.off.includes(g.id))}<span><b>${g.name}</b>${g.for}</span></label>`).join('')}</div>`))}
+  5: ['Pick a look and the games', 'The theme is for the chore chart and the printed sheets, and the Parents tab has more. Turn off a game to leave it out.', () => `${each((k, i) => group(i,
+    `<div class="chthemes" role="radiogroup" aria-label="Chart theme for ${name(i)}">${Object.entries(THEMES).filter(([id]) => F.SETUP_THEMES.includes(id) || id === k.theme).map(([id, t]) => `<label>${input('radio', `theme-${i}-${id}`, 'theme.' + i, id, k.theme === id)}<span class="chthumb">${scene(id)}<span class="${t.tall ? 'tall' : ''}">${t.move}</span></span>${t.n}</label>`).join('')}</div>
+    <div class="trgames" role="group" aria-label="Games for ${name(i)}">${GAMES.filter(g => !F.little(k.age) || F.LITTLE.includes(g.id)).map(g => gameBox(k, i, g)).join('')}</div>${F.little(k.age) ? `<h4>Better with a grown-up</h4><p class="none">These need reading or longer turns, so they start turned off. Turn on any you would like to play together.</p><div class="trgames" role="group" aria-label="Games to play with a grown-up, for ${name(i)}">${GAMES.filter(g => !F.LITTLE.includes(g.id)).map(g => gameBox(k, i, g)).join('')}</div>` : ''}`))}
     <h3>Playing</h3><div class="trrow trpair">${menu('open', 'open', 'Games open', F.OPEN, d.open)}${menu('limit', 'limit', 'Daily limit for each game', F.LIMITS, d.limit)}</div>${d.open === 'after' ? d.kids.map((k, i) => F.waits(k) ? '' : `<p class="trnote">Games wait for morning and daytime chores, and ${name(i)} has none. Go back a screen to add one, such as Make my bed.</p>`).join('') : ''}`],
 };
 /* Shown on each screen. True for a trial, which never uses the online database. If a real account ever uses these screens,
@@ -99,8 +102,9 @@ const KEPT = {
 };
 const PADLOCK = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7 10V8a5 5 0 0110 0v2" fill="none" stroke="currentColor" stroke-width="2.500"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/></svg>';
 // Fills in the suggestions a screen starts with, once. A choice already made is kept.
-function suggest() { if (at === 4) d.kids.forEach(k => { k.jobs ||= F.suggested(+k.age, d.help); }); if (at === 5) { const p = F.playFor(d.help); d.open ||= p.open; d.limit ||= p.limit; d.kids.forEach((k, i) => { k.theme ||= F.themeFor(k, i); }); } }
-function check() { if (at === 1 && !d.help.length) return 'Choose at least one to go on.'; if (at === 2) { const i = d.kids.findIndex(k => !k.age); return i < 0 ? wrong(d.g) : `Choose a grade for ${F.kidName(d, i)}.`; } if (at === 3) for (const [i, k] of d.kids.entries()) for (const a of k.acts) if (!a[1]) return `Pick at least one day for ${F.kidName(d, i)}'s ${a[0] === 'own' ? a[2] : F.activity(a)[0].toLowerCase()}, or remove it.`; return ''; }
+function suggest() { if (at === 4) d.kids.forEach(k => { k.jobs ||= F.suggested(+k.age, d.help); }); if (at === 5) { const p = F.playFor(d.help); d.open ||= p.open; d.limit ||= p.limit; d.kids.forEach((k, i) => { k.theme ||= F.themeFor(k, i); k.off ||= F.offFor(k.age); }); } }
+// The first thing to fix on this screen, as [the field, what to say], or ''.
+function check() { if (at === 1 && !d.help.length) return ['tr-help-evenings', 'Choose at least one to go on.']; if (at === 2) { const i = d.kids.findIndex(k => !k.age); if (i >= 0) return ['tr-age-' + i, `Choose a grade for ${F.kidName(d, i)}.`]; const w = wrong(d.g); return w && ['tr-g-0', w]; } if (at === 3) for (const [i, k] of d.kids.entries()) for (const [n, a] of k.acts.entries()) if (!a[1]) return [`tr-day-${i}-${n}-1`, `Pick at least one day for ${F.kidName(d, i)}'s ${a[0] === 'own' ? a[2] : F.activity(a)[0].toLowerCase()}, or tap it again to remove it.`]; return ''; }
 
 const NEXT = { // the first thing to try, for each goal
   evenings: ['plan', 'Add times to your week', 'Your activities are in the family week. Add when they start and who drives.'],
@@ -109,21 +113,22 @@ const NEXT = { // the first thing to try, for each goal
   screens: ['chores', 'Check when games open', 'Any time or after chores, for each child.'],
   together: ['plan', 'Fill in your week', 'Appointments, dates and who takes whom, with a page to print.'],
 };
+const WEEK = ['plan', 'Add one appointment', 'Then see your family\'s week on one page, ready to print.']; // suggested to everyone, whatever they chose
 let copied = false; // the hub came from a backup file, not from the five screens
 const and = l => new Intl.ListFormat('en-US').format(l), restored = () => `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Your hub is restored</h2><p><b>${H.esc(and(kids().map(k => k.name)))}</b> and everything else in the backup are now in this browser.</p><p class="none">This is a copy. What you change here does not appear on your other device. To bring changes across, save a new backup there and restore it here.</p><div><button class="btn" data-a="trhome">Open the hub</button></div></div>`;
-function ready() { if (copied) return restored(); const s = F.clean(demo.now()?.setup), rows = [...s.help.map(h => NEXT[h]).filter((x, i, l) => l.findIndex(y => y[0] === x[0]) === i), ['sheets', 'Print the first chore chart', 'A sheet for the fridge or an 8 x 10 frame.'], ['lock', 'Set a PIN for grown-ups', 'It keeps children out of the Parents tab.']];
-  return `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Your hub is ready</h2><p>Everything you chose is in place. Good things to do first:</p><ol class="trnext">${rows.map(([t, n, about]) => `<li><button class="opt" data-a="grown" data-t="${t}"><span><b>${n}</b>${about}</span><i aria-hidden="true">›</i></button></li>`).join('')}</ol><div><button class="btn" data-a="trhome">Open the hub</button></div></div>`; }
+function ready() { if (copied) return restored(); const s = F.clean(demo.now()?.setup), rows = [...[...s.help.map(h => NEXT[h]), WEEK].filter((x, i, l) => l.findIndex(y => y[0] === x[0]) === i), ['sheets', 'Print the first chore chart', 'A sheet for the fridge or an 8 x 10 frame.'], ['lock', 'Set a PIN for grown-ups', 'It keeps children out of the Parents tab.']];
+  return `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Your hub is ready</h2><p>Everything you chose is in place. From now on it works on this device without internet. Good things to do first:</p><ol class="trnext">${rows.map(([t, n, about]) => `<li><button class="opt" data-a="grown" data-t="${t}"><span><b>${n}</b>${about}</span><i aria-hidden="true">›</i></button></li>`).join('')}</ol><div><button class="btn" data-a="trhome">Open the hub</button></div></div>`; }
 
 export function view() { if (at === 'ready') return ready(); if (!at) return WELCOME(); suggest(); const [q, about, body] = STEP[at];
   return `<form class="trform" data-f="trnext"><div class="trtop"><span>Step ${at} of ${LAST}</span><div class="trbar" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= at ? 'on' : ''}"></i>`).join('')}</div></div><h2 id="trhead" tabindex="-1">${q}</h2><p>${about}</p>
   <div class="trkept">${PADLOCK}<p>${KEPT[at]} <button type="button" class="quiet" data-a="where">Read more</button></p></div>
   ${body()}
-  <p class="err" role="alert">${H.esc(err)}</p><div class="quick trgo"><button type="button" class="btn alt" data-a="trgo" data-n="${at - 1}" data-back="1">Back</button><button class="btn">${at === LAST ? 'Finish' : 'Next'}</button></div></form>`; }
+  <p class="err" role="alert">${bad ? '' : H.esc(err)}</p><div class="quick trgo"><button type="button" class="btn alt" data-a="trgo" data-n="${at - 1}" data-back="1">Back</button><button class="btn">${at === LAST ? 'Finish' : 'Next'}</button></div></form>`; }
 
 /* ---------- starting, and looking after a trial ---------- */
 const reload = hash => { history.replaceState(null, '', location.pathname + hash); location.reload(); };
 function begin() { const s = F.finish(d); navigator.storage?.persist?.().catch(() => {});
-  try { demo.start(s, F.family(s, Date.now()), {to}); } catch { err = 'This browser has no room left to save a trial. Try another browser or device.'; return H.render(); }
+  try { demo.start(s, F.family(s, Date.now()), {to}); } catch { bad = ''; err = 'This browser has no room left to save a trial. Try another browser or device.'; return H.render(); }
   try { sessionStorage.removeItem(KEY); } catch {} reload('#ready'); }
 /* ---------- backups ----------
    On a new device a backup becomes the whole family, so nobody answers the five screens again. In a trial that already holds
@@ -146,17 +151,21 @@ export async function restore(e, say) { if (!e.files[0]) return; back = await op
     : `<div class="stackf"><h2>This backup has other children</h2><p>It is for ${l(theirs)}. This hub has ${l(here)}. Adding it would mix the two families, on every device that is signed in.</p><div class="quick"><button class="btn" data-a="close">Cancel</button>${button('add', 'Add it anyway', 1)}</div></div>`); }
 const when = t => new Date(t).toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'}), over = t => Date.now() >= t.ask;
 /* Children see this bar too, so it has no days left to count down and nothing that erases. */
-export function bar() { const t = demo.trial(); return t ? `<div class="wrap"><p><b>Trial</b> ${over(t) ? '<span class="trover">The 14 days are up. A grown-up can choose what is next.</span>' : '<span>Saved in this browser only</span>'}</p><div><button data-a="trsay">Send feedback</button><button data-a="grown" data-t="trial">Your trial</button></div></div>` : ''; }
-export function manage() { const t = demo.trial(); if (!t) return ''; return `<div class="set"><h2>Your trial</h2>${note ? `<p class="saved" role="status">${note}</p>` : ''}
-  <p>${over(t) ? '<b>Your 14 days are up.</b> Nothing has been erased. Keep going for as long as you like, start over, or erase it.' : `It runs until <b>${when(t.ask)}</b>. Nothing is erased that day. The hub asks what you want to do.`}</p>
-  <div class="quick">${over(t) ? '<button class="btn" data-a="trkeep">Keep going for 14 more days</button>' : ''}<button class="btn ${over(t) ? 'alt' : ''}" data-a="trsay">Send feedback</button></div>
+export function bar() { const t = demo.trial(); return t ? `<div class="wrap"><p><b>Trial</b> ${over(t) ? '<span class="trover">The 14 days are up. A grown-up can say what is next.</span>' : '<span>Saved in this browser only</span>'}</p><div><button data-a="trsay">Send feedback</button><button data-a="grown" data-t="trial">Your trial</button></div></div>` : ''; }
+const SALE = 'FridgeFort is not on sale yet, so there is nothing to pay.';
+export function manage() { const t = demo.trial(); if (!t) return ''; return `<div class="set"><h2>${over(t) ? 'Would you keep using FridgeFort?' : 'Your trial'}</h2>${note ? `<p class="saved" role="status">${note}</p>` : ''}
+  ${over(t) ? `<p>Your 14 days are up, and nothing has been erased. ${SALE} Your answer opens a short message you can add to before you send it.</p><div class="quick" id="trwould">${['Yes', 'Maybe', 'No'].map(v => `<button class="btn" data-a="trsay" data-v="${v}">${v}</button>`).join('')}</div>
+  <h2>Keep going</h2><p>You can keep using this trial for as long as you like. The hub asks again every 14 days.</p><div><button class="btn alt" data-a="trkeep">Keep going</button></div>`
+    : `<p>The hub asks how it went on <b>${when(t.ask)}</b>. Nothing is erased that day, and you can keep using the trial for as long as you like. ${SALE}</p>
+  <div class="quick"><button class="btn" data-a="trsay">Send feedback</button></div>`}
+  <h2>Pass it on</h2><p>Know a family who might like this? They can set up their own free trial. Nothing from yours goes with it.</p><div><button class="btn alt" data-a="tab" data-t="share">Share a free trial</button></div>${H.credit()}
   <h2>Keep a copy</h2><p>The trial lives in this browser only, and clearing the browser erases it. A backup file keeps your setup and progress.</p><div><button class="btn alt" data-a="tab" data-t="setup">Go to backups</button></div>
   <h2>Start over or erase</h2><p>Both remove everything in the trial from this browser, including names, chores and game progress.</p><div class="quick"><button class="btn alt" data-a="trask" data-k="over">Start over</button><button class="btn alt" data-a="trask" data-k="erase">Erase this trial</button></div></div>`; }
 
 /* ---------- feedback ---------- */
 const WOULD = ['Choose one', 'Yes', 'Maybe', 'No', 'Too early to say'], mail = () => demo.trial()?.to.includes('@');
-function feedback() { const c = contact(demo.trial()?.to); H.open(`<form class="stackf trsay" data-f="trsay"><h2>Send feedback</h2><p>${c ? `This opens ${mail() ? 'an email' : 'a text message'} to <b>${H.esc(c)}</b>. You can read and change it there, and nothing goes until you send it.` : 'This writes a message for you to send to whoever gave you the link. Nothing is sent by itself.'}</p>
-  <label>What worked well?<textarea id="trs-good" rows="2" maxlength="600"></textarea></label><label>What was confusing or got in the way?<textarea id="trs-bad" rows="3" maxlength="600"></textarea></label><label>Would you keep using it?<select id="trs-keep">${WOULD.map(w => `<option>${w}</option>`).join('')}</select></label>
+function feedback(keep) { const c = contact(demo.trial()?.to); H.open(`<form class="stackf trsay" data-f="trsay"><h2>Send feedback</h2><p>${c ? `This opens ${mail() ? 'an email' : 'a text message'} to <b>${H.esc(c)}</b>. You can read and change it there, and nothing goes until you send it.` : 'This writes a message for you to send to whoever gave you the link. Nothing is sent by itself.'}</p>
+  <label>What worked well?<textarea id="trs-good" rows="2" maxlength="600"></textarea></label><label>What was confusing or got in the way?<textarea id="trs-bad" rows="3" maxlength="600"></textarea></label><label>Would you keep using FridgeFort?<select id="trs-keep">${WOULD.map(w => `<option ${w === keep ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
   <p class="none">It holds only your answers and your screen size.</p><p class="saved" role="status"></p><div class="quick">${c || navigator.share ? `<button class="btn">${c ? mail() ? 'Open my email' : 'Open my messages' : 'Share it'}</button>` : ''}<button type="button" class="btn alt" data-a="trcopy">Copy it</button><button type="button" class="btn alt" data-a="close">Close</button></div></form>`); }
 export const message = (good, bad, keep, size) => `FridgeFort trial feedback\n\nWorked well: ${good.trim() || '-'}\n\nConfusing or in the way: ${bad.trim() || '-'}\n\nWould we keep using it: ${keep}\n\nScreen: ${size}`;
 const words = () => message($('#trs-good').value, $('#trs-bad').value, $('#trs-keep').selectedIndex ? $('#trs-keep').value : '-', `${innerWidth} x ${innerHeight}`);
@@ -165,10 +174,11 @@ export const address = (c, body) => c.includes('@') ? `mailto:${c}?subject=${enc
 async function copy(text, field) { try { await navigator.clipboard.writeText(text); return true; } catch { field?.select(); return false; } }
 
 /* ---------- sharing a trial ---------- */
-export function share() { const c = settings().feedback || '', u = linkTo(c); setTimeout(draw);
+// A trial passes on the feedback address it came with. A family's own hub chooses one.
+export function share() { const trial = demo.trial(), c = trial ? contact(trial.to) : settings().feedback || '', u = linkTo(c); setTimeout(draw);
   return `<div class="set trshare"><h2>Share a free trial</h2><p>Another family scans the code or opens the link, answers five screens, and gets their own hub for 14 days. It needs no sign-in, stays in their browser, and never touches your family's data.</p>
-  <label>Where should their feedback go?<input id="trto" data-c="trto" value="${H.esc(c)}" placeholder="Your email or mobile number" maxlength="80" autocomplete="off"></label><p class="err" role="alert"></p>
-  <p class="none">${c ? 'This address is inside the link and code, so anyone who has them can see it. It is not in the public code.' : 'Leave it empty and families can still copy or share their feedback to you themselves.'}</p>
+  ${trial ? c ? `<p class="none">Their <b>Send feedback</b> button writes to ${H.esc(c)}, the same as yours.</p>` : '' : `<label>Where should their feedback go?<input id="trto" data-c="trto" value="${H.esc(c)}" placeholder="Your email or mobile number" maxlength="80" autocomplete="off"></label><p class="err" role="alert"></p>
+  <p class="none">${c ? 'This address is inside the link and code, so anyone who has them can see it. It is not in the public code.' : 'Leave it empty and families can still copy or share their feedback to you themselves.'}</p>`}
   <div id="trqr" role="img" aria-label="QR code for the trial link"></div><label>Link<input id="trurl" readonly value="${H.esc(u)}"></label><p class="saved" id="trshared" role="status"></p>
   <div class="quick"><button class="btn" data-a="trlink">Copy link</button>${navigator.share ? '<button class="btn alt" data-a="trshare">Share</button>' : ''}<button class="btn alt" data-a="print">Print the code</button></div></div>`; }
 async function draw() { if (!$('#trqr')) return; const {default: qr} = await import('../shared/qrcode.js'), q = qr(0, 'M'); q.addData($('#trurl')?.value || linkTo('')); q.make(); const svg = q.createSvgTag({cellSize: 4, margin: 8, scalable: true}); if (!$('#trqr')) return; $('#trqr').innerHTML = svg;
@@ -177,32 +187,32 @@ async function draw() { if (!$('#trqr')) return; const {default: qr} = await imp
 export const ACT = {
   trnew: () => { recall(); go(0); }, trgo: x => { recall(); go(+x.n, x.back); }, trclear: () => { d = fresh(); more = {}; mine = {}; go(1); },
   tradd: () => { const n = [1, 2, 3, 4, 5, 6].find(n => !d.kids.some(k => k.id === 'kid' + n)); d.kids.push(child(n)); save(); H.render(); $(`#tr-name-${d.kids.length - 1}`)?.focus(); },
-  trgadd: () => { const l = listed(); l.push(''); save(); H.render(); $(`#tr-g-${l.length - 1}`)?.focus(); }, trgdrop: x => { listed().splice(+x.i, 1); err = ''; save(); H.render(); $('#tr-g-0')?.focus(); },
-  trdrop: x => { d.kids.splice(+x.i, 1); save(); H.render(); $('#tr-name-0')?.focus(); }, trown: x => { const n = addOwn(+x.i); err = ''; if (n < 0) $('#tr-mine-' + x.i)?.focus(); else toDays(x.i, n); }, trmore: x => { more[x.k] = 1; H.render(); },
+  trgadd: () => { const l = listed(); l.push(''); save(); H.render(); $(`#tr-g-${l.length - 1}`)?.focus(); }, trgdrop: x => { listed().splice(+x.i, 1); err = bad = ''; save(); H.render(); $('#tr-g-0')?.focus(); },
+  trdrop: x => { d.kids.splice(+x.i, 1); err = bad = ''; save(); H.render(); $('#tr-name-0')?.focus(); }, trown: x => { const n = addOwn(+x.i); err = bad = ''; if (n < 0) $('#tr-mine-' + x.i)?.focus(); else toDays(x.i, n); }, trmore: x => { more[x.k] = 1; H.render(); },
   trhome: () => { history.replaceState(null, '', location.pathname); H.page('home'); scrollTo(0, 0); },
   trput: x => { H.close(); if (back) back.say(x.k === 'all' ? putBack(back.b) : add()); back = null; },
-  trkeep: () => { demo.goOn(); note = 'Good to have you. Nothing else changes.'; H.render(); note = ''; },
+  trkeep: () => { demo.goOn(); note = 'Good to have you. Everything stays as it is.'; H.render(); note = ''; },
   trask: x => { const e = x.k === 'erase'; H.open(`<div class="stackf"><h2>${e ? 'Erase this trial?' : 'Start over?'}</h2><p>Names, chores, messages and game progress are removed from this browser. This cannot be undone.</p><div class="quick"><button class="btn" data-a="trend" data-k="${x.k}">${e ? 'Erase it' : 'Start over'}</button><button class="btn alt" data-a="close">Cancel</button></div></div>`); },
   // Start over keeps where feedback goes. Erasing on a family's own device goes back to their hub.
   trend: x => { const c = demo.trial()?.to || ''; demo.end(); reload(x.k === 'erase' && demo.home() ? '' : x.k === 'erase' ? '#trial' : c ? '#trial=' + pack(c) : '#trial'); },
-  trsay: () => feedback(), trcopy: async () => said(await copy(words()) ? 'Copied. Paste it into a message to them.' : 'This browser did not allow copying.'),
+  trsay: x => feedback(x.v), trcopy: async () => said(await copy(words()) ? 'Copied. Paste it into a message to them.' : 'This browser did not allow copying.'),
   trlink: async () => { const ok = await copy($('#trurl').value, $('#trurl')); $('#trshared').textContent = ok ? 'Copied.' : 'Press Ctrl+C, or hold the link to copy it.'; },
   trshare: () => navigator.share({title: 'FridgeFort trial', url: $('#trurl').value}).catch(() => {}),
 };
 export const FORM = {
-  trnames: () => { err = wrong(own); if (!err) { const g = names(own); own = null; saveSettings({grownups: g}); } H.render(); if (err) $('#tr-g-0')?.focus(); else scrollTo(0, 0); },
-  trnext: () => { if (at === 3) for (const i of d.kids.keys()) { const n = addOwn(i); if (n >= 0) { err = d.kids[i].acts[n][1] ? '' : `Now pick the days for ${F.activity(d.kids[i].acts[n])[0]}.`; return toDays(i, n); } }
-    err = check(); if (err) { H.render(); return; } if (at === LAST) begin(); else go(at + 1); },
+  trnames: () => { err = wrong(own); if (!err) { const g = names(own); own = null; saveSettings({grownups: g}); H.render(); scrollTo(0, 0); } else fail(['tr-g-0', err]); },
+  trnext: () => { if (at === 3) for (const i of d.kids.keys()) { const n = addOwn(i); if (n >= 0) { if (d.kids[i].acts[n][1]) return toDays(i, n); save(); return fail([`tr-day-${i}-${n}-1`, `Now pick the days for ${F.activity(d.kids[i].acts[n])[0]}.`]); } }
+    err = bad = ''; const no = check(); if (no) return fail(no); if (at === LAST) begin(); else go(at + 1); },
   trsay: () => { const c = contact(demo.trial()?.to), t = words(); if (c) { location.href = address(c, t); said(`If nothing opened, tap Copy it and paste it into a message to ${c}.`); } else navigator.share({text: t}).then(() => said('Shared. Thank you.'), () => {}); },
 };
 export const CHG = {
-  trback: async e => { if (!e.files[0]) return; const x = await open(e); err = x ? putBack(x.b) : NOT; if (err) { H.render(); $('#trback')?.focus(); } },
-  trg: e => { listed()[e.dataset.i] = e.value.trim(); err = ''; save(); H.soon(); },
-  tr: e => { const [what, i, n] = e.dataset.p.split('.'), k = d.kids[i], v = e.value; err = '';
+  trback: async e => { if (!e.files[0]) return; const x = await open(e); bad = ''; err = x ? putBack(x.b) : NOT; if (err) { H.render(); $('#trback')?.focus(); } },
+  trg: e => { listed()[e.dataset.i] = e.value.trim(); err = bad = ''; save(); H.soon(); },
+  tr: e => { const [what, i, n] = e.dataset.p.split('.'), k = d.kids[i], v = e.value; err = bad = '';
     if (what === 'help') { const was = d.kids.map(k => String(F.suggested(+k.age, d.help))); d.help = F.goals(e.checked ? [...d.help, v] : d.help.filter(h => h !== v)); d.open = d.limit = '';
       d.kids.forEach((k, n) => { if (String(k.jobs) === was[n]) k.jobs = null; }); } // new suggestions, unless a grown-up already changed them
     else if (['family', 'open', 'limit'].includes(what)) d[what] = v.trim();
-    else if (what === 'name') k.name = v.trim(); else if (what === 'theme') k.theme = v; else if (what === 'age') { k.age = v; k.jobs = null; }
+    else if (what === 'name') k.name = v.trim(); else if (what === 'theme') k.theme = v; else if (what === 'age') { const was = k.age; k.age = v; k.jobs = null; if (String(k.off) === String(F.offFor(was))) k.off = null; }
     else if (what === 'act') k.acts = e.checked ? [...k.acts, [v, '']] : k.acts.filter(a => a[0] !== v);
     else if (what === 'drop') k.acts = k.acts.filter((a, x) => x !== +n); else if (what === 'mine') mine[k.id] = v;
     else if (what === 'day') k.acts[n][1] = DAYS.map(x => x[0]).filter(x => x === v ? e.checked : k.acts[n][1].includes(x)).join('');

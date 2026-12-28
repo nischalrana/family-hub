@@ -29,6 +29,7 @@ ok('any number of names, tidied', same(S.names([' Baba ', 'nana jo, Tía Ana', '
 { const was = store.get('settings'); store.del('settings'); ok('nobody is called Mom or Dad by default', same(settings().grownups, ['Grown-up']) && !S.named()); S.saveSettings({limit: 5}); ok('another setting does not save made-up names', !S.named() && settings().limit === 5 && !('grownups' in store.get('settings')));
   store.set('settings', 'settings', {grownups: ['Mom', 'Dad'], title: 'Ours'}); S.saveSettings({limit: 5}); ok('saved names stay as they are', S.named() && same(settings().grownups, ['Mom', 'Dad']) && settings().title === 'Ours'); store.set('settings', 'settings', was); }
 ok('page name', settings().title === 'The Test FridgeFort'); ok('every game has the limit', GAMES.every(g => settings()[g.limit] === 10));
+{ const {THEMES} = await import('../chores/themes.js'); ok('setup themes exist', F.SETUP_THEMES.length === 10 && F.SETUP_THEMES.every(t => THEMES[t])); ok('setup suggests only themes it shows', [0, 1, 2, 3, 4, 5, 6].every(i => [[], [['dance', '2']], [['soccer', '2']]].every(acts => F.SETUP_THEMES.includes(F.themeFor({acts}, i))))); }
 ok('theme follows the activity', L.setOf('kid1').theme === 'dance' && L.setOf('kid2').theme === 'space'); ok('chosen chores only', same(L.choresOf('kid2').map(c => c.text), ['Make my bed']));
 ok('bags on activity days', same(L.choresOf('kid1').find(c => c.text === 'Pack my dance bag').days, [2, 4])); ok('activities are in the week with no made-up time or driver', E.all().length === 2 && E.all().every(e => !e.time && !e.by));
 ok('nothing else is made up', !['todo', 'msg', 'pmsg', 'chw', 'time', 'lock'].some(k => store.all(k).length));
@@ -56,4 +57,8 @@ late.demo.end(); ok('erasing leaves nothing of the trial', ![...box.keys()].some
   into([typed(), kid(1, 'Al'), doc('pref.kid2', 'pref', {})], trial); ok('a hub in use keeps its newer settings and its players', settings().limit === 0 && kids().length === 2);
   into([typed(), doc('prog.math.kid2.x', 'prog', {kid: 'kid2', game: 'math'})], trial); ok('a placeholder player with progress is never removed', kids().some(k => k.id === 'kid2'));
   for (const j of [null, {}, {app: 'other', docs: []}, file([]), file('x')]) { let t = 0; try { F.fromBackup(j); } catch { t = 1; } ok('not a backup', t, j); } }
+// PreK starts with three games, and every other grade with all of them. Turning the piano on later gives it a player.
+ok('three games for PreK', same(GAMES.map(g => g.id).filter(id => !F.offFor('4').includes(id)).sort(), [...F.LITTLE].sort()) && Object.keys(F.GRADES).every(a => a === '4' || !F.offFor(a).length));
+{ const t = F.finish({...answers, kids: [{...F.newKid(1), age: '4', acts: [], jobs: null, off: F.offFor('4')}]}); ok('the choice is saved', same(t.kids[0].off, F.offFor('4'))); store.wipe(); for (const [id, r] of F.family(t, at)) store._put(id, r); ok('no piano player yet', !store.all('prog').length);
+  globalThis.document ||= {querySelector: () => null, addEventListener: () => {}}; const C = await import('../chores/chores.js'); C.CHG.chgame({dataset: {k: 'kid1', g: 'piano'}, checked: true}); ok('piano gets a player when it is turned on', store.all('prog').length === 1 && !L.setOf('kid1').off.includes('piano')); }
 console.log(bad ? bad + ' problems' : 'New family checks passed'); process.exit(bad ? 1 : 0);
