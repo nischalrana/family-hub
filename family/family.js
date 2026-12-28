@@ -149,6 +149,32 @@ export const topOf = v => { v = v.trim(); if (!v) return {family: '', title: 'hu
 export function finish(d) { const play = playFor(d.help);
   return clean({...d, ...topOf(d.family), sample: 'new', lock: 'open', open: d.open || play.open, limit: d.limit || play.limit, extra: {},
     kids: d.kids.map((k, i) => { const theme = k.theme || themeFor(k, i); const age = GRADES[k.age] ? k.age : '6'; return {...k, age, start: startFor(age), set: 'none', jobs: k.jobs || suggested(+age, d.help), theme, world: ['space', 'dino'].includes(theme) ? theme : 'peak'}; })}); }
+/* ---------- a finished setup, for another device ----------
+   Holds every answer from the five screens, names and typed words included, and where feedback goes. It travels after the #
+   of a link, which browsers do not send to the website. Chores are saved as a short code made from their words, so a new
+   chore in the list never changes what an old link means. The last three characters catch a link that was cut off or changed. */
+const MARK = 46656, mark = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return (h % MARK).toString(36).padStart(3, '0'); };
+export const JOB_CODES = Object.fromEntries(JOBS.map(t => [mark(t), t]));
+const to64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), from64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const through = async (b, stream) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(stream)).arrayBuffer());
+/* The answers as the five screens hold them, from a finished setup. */
+export const answersOf = s => ({help: [...s.help], family: s.title === 'the2' ? s.family : s.title === 'hub' ? '' : s.title, g: [...s.g], open: s.open, limit: s.limit,
+  kids: s.kids.map((k, i) => ({...newKid(i + 1), name: k.name, age: GRADES[k.age] ? k.age : '6', acts: k.acts.filter(a => a[0]).map(a => [...a]), theme: k.theme, jobs: [...k.jobs], off: [...k.off]}))});
+// A hub started from a backup never had these answers, so there is nothing true to send.
+export const hasAnswers = s => !!s?.kids?.length && s.kids.every(k => k.set === 'none');
+export async function toSetup(s, to = '') { const a = answersOf(clean(s)), codeOf = t => mark(t);
+  const b = new TextEncoder().encode(JSON.stringify([a.family, a.g, a.help, a.open, a.limit, to, a.kids.map(k => [k.name, k.age, k.acts, k.theme, k.jobs.map(codeOf), k.off])]));
+  let t = 'a' + to64(b); // most families. Only a very long one is squeezed, because older browsers cannot open that kind.
+  if (t.length > 600 && globalThis.CompressionStream) try { const z = 'b' + to64(await through(b, new CompressionStream('deflate-raw'))); if (z.length < t.length) t = z; } catch {}
+  return t + mark(t); }
+/* Finds a setup in a link, or in a message with a link in it. Returns {s, to}, or null when it is damaged. */
+export async function fromSetup(text) { text = String(text ?? '').slice(0, 2e4);
+  for (const x of [text, text.replace(/\s+/g, '')]) try { const t = /setup(?:=|%3D)([\w-]{8,8000})/i.exec(x)?.[1]; if (!t || mark(t.slice(0, -3)) !== t.slice(-3)) continue;
+    let b = from64(t.slice(1, -3)); if (t[0] === 'b') b = await through(b, new DecompressionStream('deflate-raw')); else if (t[0] !== 'a') continue;
+    const [family, g, help, open, limit, to, l] = JSON.parse(new TextDecoder().decode(b)); if (!Array.isArray(l) || !l.length) continue;
+    const s = finish({family: String(family), g, help, open, limit, kids: l.map(([name, age, acts, theme, jobs, off], i) => ({id: 'kid' + (i + 1), name, age, acts, theme, jobs: jobs.map(c => JOB_CODES[c]), off}))});
+    return {s, to: String(to ?? '')}; } catch {}
+  return null; }
 /* A family from a backup file, to start on a device that has none: {setup, docs, kids}. Throws when the file is not a backup. */
 export function fromBackup(j) {
   const l = store.readBackup(j); if (!l.length) throw Error('This backup is empty.');
