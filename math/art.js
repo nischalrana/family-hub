@@ -37,8 +37,9 @@ export const CREATURES = {
 };
 // The grown-ups on the hub's front page, drawn in the same style as the creatures.
 // Any other name gets a plain picture. n changes the shirt, so two of them can be told apart.
-export function person(kind, n = 0) {
-  const mom = kind === 'mom', dad = kind === 'dad', skin = '#dca27a', hair = '#33211c', top = mom ? '#e0453f' : dad ? '#2478c8' : ['#1f8a5b', '#8a56c2', '#d9782b', '#0c7f8f'][n % 4], o = '#43261d';
+// alike.n counts the moms or dads already drawn, so a second one looks different, and alike.gray is for a grandparent.
+export function person(kind, n = 0, alike = {}) {
+  const mom = kind === 'mom', dad = kind === 'dad', skin = '#dca27a', a = (alike.n || 0) % 3, hair = alike.gray ? '#b4b7c2' : ['#33211c', '#8a4b26', '#5c3420'][a], top = mom ? ['#e0453f', '#7a4fb0', '#0c7f8f'][a] : dad ? ['#2478c8', '#1f8a5b', '#d9782b'][a] : ['#1f8a5b', '#8a56c2', '#d9782b', '#0c7f8f'][n % 4], o = '#43261d';
   const legs = M(`<rect x="82" y="160" width="14" height="22" rx="5" fill="${mom ? '#3b3f6b' : '#4a5568'}"/>` + E(87, 183, 12, 6, mom ? '#ffc72c' : '#7a4a2b'));
   const back = mom ? P('M50 78Q46 28 100 28Q154 28 150 78Q156 116 146 140Q124 148 100 146Q76 148 54 140Q44 116 50 78Z', hair) : '';
   const torso = P('M66 172Q62 126 100 124Q138 126 134 172Q100 180 66 172Z', top) + M(P('M70 134Q54 142 54 162Q62 168 68 160L74 144Z', top) + E(59, 164, 7, 7, skin)) + (mom ? P('M86 126Q100 142 114 126Q100 122 86 126Z', skin) : P('M86 126L100 142L114 126L108 122H92Z', '#fff'));
