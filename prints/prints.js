@@ -1,6 +1,6 @@
 /* Printables: the one place on the Parents tab to find, preview and print every sheet.
    Chore sheets are drawn by chores/sheets.js, helper sheets and cards by chores/care.js, and the family week by plan/plan.js.
-   The rest are here. Kids' sheets fit an 8 x 10 inch frame (.sheet) and parents' pages fill Letter paper (.wsheet).
+   The activity sheet maker is in activity.js, with its puzzles in puzzles.js. The rest are here. Kids' sheets fit an 8 x 10 inch frame (.sheet) and parents' pages fill Letter paper (.wsheet).
    To add a sheet: add it to SHEETS and GROUPS, draw a small picture for it in THUMB, and give it a function in PAPER or VIEW.
    A child's page is always about that child alone, so brothers and sisters are never compared. */
 import {store, kids, settings, progress, today, demo} from '../shared/store.js';
@@ -16,10 +16,12 @@ import * as care from '../chores/care.js';
 import * as plan from '../plan/plan.js';
 import * as E from '../plan/events.js';
 import {todoGroups, month, mins} from './lists.js';
+import * as activity from './activity.js';
 
-let H; export const setUp = h => { H = h; };
+let H; export const setUp = h => { H = h; activity.setUp({...h, sheet: id => { now = id; h.show(); }}); };
 const FRAME = '8 x 10 frame', PAGE = 'Full page';
 const SHEETS = {
+  activity: ['Activity sheets', 'A new mix of puzzles every time', FRAME], // it has the banner, not a card
   day: ['Daily chore sheet', "One day's chores, with something fun to do", FRAME], week: ['Weekly chore sheet', 'Dated, or reusable with no dates', FRAME],
   chart: ['Write-in chore chart', 'Empty rows to fill in by hand', FRAME], log: ['Reading log', 'Books and stories, with stars to color', FRAME],
   first: ['First, then card', 'What happens now and what comes next', FRAME], steps: ['Step card', 'The small steps of one chore, in pictures', FRAME],
@@ -33,7 +35,7 @@ const has = id => !demo.on || !['qr', 'share'].includes(id);
 
 /* ---------- which sheet and what is on it ---------- */
 let now = '', who = 'all', week = 'this', by = 0, person = '', whose = '', secret = false, weekly = true;
-export function pick(id, kid) { now = Object.hasOwn(SHEETS, id) && has(id) ? id : ''; if (kid) who = kid; if (now === 'day' || now === 'week') sheets.choose(now); if (['helper', 'first', 'steps'].includes(now)) care.choose(now); }
+export function pick(id, kid) { now = Object.hasOwn(SHEETS, id) && has(id) ? id : ''; if (kid) who = kid; if (now === 'activity') activity.open(kid); if (now === 'day' || now === 'week') sheets.choose(now); if (['helper', 'first', 'steps'].includes(now)) care.choose(now); }
 // Older names for these pages, still used by buttons elsewhere in the hub.
 const OLD = {sheets: 'day', care: 'helper'};
 export function route(tab) { if (OLD[tab]) { pick(OLD[tab]); return 'prints'; } if (tab === 'prints') pick(''); return tab; }
@@ -132,11 +134,11 @@ function own() { const {more, pages} = VIEW[now](), frame = SHEETS[now][2] === F
   if (!pages.length) return '<p>Add a player first, under <b>Players and limits</b>.</p>';
   return `<div class="shpage"><form class="shopts">${more}<div><button type="button" class="btn" id="prprint" data-a="print">Print${pages.length > 1 ? ` ${pages.length} pages` : ''}</button></div><p class="none">Use Letter paper at 100% scale.${frame ? ' Then cut along the dashed lines for an 8 x 10 frame.' : ''}</p></form>
   <div class="shviews">${pages.map(([h, p]) => `<div class="shview">${h && pages.length > 1 ? `<h2>${H.esc(h)}</h2>` : ''}<div class="${frame ? 'shfit' : 'wfit'}">${p}</div><p class="${frame ? 'shfull' : 'wfull'}" role="status" hidden>There is more here than fits on one page.</p></div>`).join('')}</div></div>`; }
-const inside = () => now === 'day' || now === 'week' ? sheets.printing() : ['helper', 'first', 'steps'].includes(now) ? care.screen() : now === 'plan' ? `<div class="prplan">${plan.printing()}</div>` : own();
+const inside = () => now === 'activity' ? activity.screen() : now === 'day' || now === 'week' ? sheets.printing() : ['helper', 'first', 'steps'].includes(now) ? care.screen() : now === 'plan' ? `<div class="prplan">${plan.printing()}</div>` : own();
 // Off unless a grown-up wants it. hub.css draws the line on every sheet, on screen and on paper.
 export const credit = () => `<label class="plopt"><input type="checkbox" id="credit" data-c="credit" ${settings().credit ? 'checked' : ''}>Print a small "fridgefort.com" line at the bottom of the sheets</label>`;
 export function view() {
-  if (!now) return `<div class="prall"><p>Tap a sheet to see it, make changes and print.</p>${GROUPS.map(([g, l]) => `<section><h2>${g}</h2><div class="prcards">${l.filter(has).map(id => `<button class="prcard" id="prc-${id}" ${id === 'share' ? 'data-a="tab" data-t="share"' : `data-a="sheet" data-s="${id}"`}>${thumb(id)}<span><b>${SHEETS[id][0]}</b>${SHEETS[id][1]}<small>${SHEETS[id][2]}</small></span></button>`).join('')}</div></section>`).join('')}${credit()}</div>`;
+  if (!now) return `<div class="prall">${activity.banner()}<p>Tap a sheet to see it, make changes and print.</p>${GROUPS.map(([g, l]) => `<section><h2>${g}</h2><div class="prcards">${l.filter(has).map(id => `<button class="prcard" id="prc-${id}" ${id === 'share' ? 'data-a="tab" data-t="share"' : `data-a="sheet" data-s="${id}"`}>${thumb(id)}<span><b>${SHEETS[id][0]}</b>${SHEETS[id][1]}<small>${SHEETS[id][2]}</small></span></button>`).join('')}</div></section>`).join('')}${credit()}</div>`;
   return `<div class="prhead"><button class="btn alt" id="prback" data-a="sheet" data-s="">‹ All printables</button><h2>${SHEETS[now][0]}</h2></div>${inside()}`;
 }
 // Small drawings of the pages, so a sheet can be found by its shape.
@@ -154,5 +156,5 @@ const thumb = id => `<svg viewBox="0 0 56 72" aria-hidden="true"><rect x="1" y="
 
 // Fits every page to the paper. The code is drawn first, because its library loads only when it is needed.
 export async function after() { sheets.after(); plan.after(); const q = document.querySelector('.prqr'); if (q) { q.innerHTML = await H.qr(); plan.after(); } }
-export const ACT = {sheet: d => { pick(d.s, d.k); H.show(); }};
-export const CHG = {print: e => { const v = e.value, on = e.checked; ({who: () => { who = v; }, week: () => { week = v; }, by: () => { by = +v; }, person: () => { person = v; }, whose: () => { whose = v; }, secret: () => { secret = on; }, weekly: () => { weekly = on; }})[e.dataset.n](); H.render(); }};
+export const ACT = {...activity.ACT, sheet: d => { pick(d.s, d.k); H.show(); }};
+export const CHG = {...activity.CHG, print: e => { const v = e.value, on = e.checked; ({who: () => { who = v; }, week: () => { week = v; }, by: () => { by = +v; }, person: () => { person = v; }, whose: () => { whose = v; }, secret: () => { secret = on; }, weekly: () => { weekly = on; }})[e.dataset.n](); H.render(); }};
