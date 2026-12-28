@@ -4,6 +4,7 @@ import {store, kids, today} from '../shared/store.js';
 import * as L from './logic.js';
 import {themeOf} from './themes.js';
 import {changes} from './today.js';
+import {foot} from '../prints/foot.js';
 
 let H; export const setUp = h => { H = h; };
 const $ = s => document.querySelector(s);
@@ -12,7 +13,7 @@ const NOTES = [['helps', 'What helps me', 'A five-minute warning before we chang
 const FACES = ['⭐', '🌳', '🍎', '📖', '🧩', '🎨', '🚲', '⚽', '🧸', '🎵', '🛁', '🛏️', '🚗', '🏠', '🎒', '🍽️', '🧥', '🦷'];
 const care = id => store.get('care.' + id) || {}, save = (id, p) => store.set('care.' + id, 'care', {...care(id), ...p});
 const box = '<span class="pbox"></span>', lines = n => '<u class="pwrite"></u>'.repeat(n);
-const sheet = (k, cls, label, inside) => `<article class="sheet ${cls}" style="--t:${themeOf(L.setOf(k.id).theme).main}" aria-label="${H.esc(label)}">${inside}</article>`;
+const sheet = (k, cls, label, inside) => `<article class="sheet ${cls}" style="--t:${themeOf(L.setOf(k.id).theme).main}" aria-label="${H.esc(label)}">${inside}${foot()}</article>`;
 const cut = 'There is more here than fits on one sheet. Shorten the notes a little.';
 const header = (k, sub) => `<header class="ptop slim"><div><h2>${H.esc(k.name)}</h2><p><b>${H.esc(sub)}</b></p></div></header>`;
 

@@ -15,6 +15,7 @@ import * as demos from './demo/demo.js';
 import {scene, THEMES as CHARTS} from './chores/themes.js';
 import * as plan from './plan/plan.js';
 import * as prints from './prints/prints.js';
+import {foot} from './prints/foot.js';
 import * as reading from './reading/logic.js';
 import {LEVELS, STORIES} from './reading/stories.js';
 import * as memory from './memory/logic.js';
@@ -87,7 +88,7 @@ function squeeze(c, most = 95000) { for (let k = 1; k > .2; k *= .8) { const t =
 const lockNow = id => `<button id="${id}" class="locknow" data-a="locknow" aria-label="Lock now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.500"/><rect x="4" y="11" width="16" height="11" rx="3" fill="currentColor"/></svg>Lock<span> now</span></button>`;
 function hero() { const [c, t] = SYNC[cloud.state], d = new Date();
   const art = `${banner()}<div class="wrap"><img class="pageicon" src="${iconSrc()}" alt="" width="84" height="84"></div>`;
-  document.title = hubName(); document.body.style.setProperty('--main', demos.color(settings().color)); document.body.classList.toggle('credit', !!settings().credit);
+  document.title = hubName(); document.body.style.setProperty('--main', demos.color(settings().color));
   if (!$('#art')) $('#hero').innerHTML = '<div id="art"></div><div id="head"></div>'; // an older saved page may not have these yet
   if (art !== shown) { shown = art; $('#art').innerHTML = art; $('link[rel=icon]').href = iconSrc(); } // redrawn only when changed, so photos never flicker
   $('#head').innerHTML = `<div class="wrap">${demo.on ? '' : `<button class="sync ${c}" data-a="sync"><i></i>${t}</button>`}<h1>${esc(hubName())}</h1><p class="date">${d.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}</p><nav class="views" aria-label="Dashboards">${[['kids', demo.guest ? 'Games' : 'Kids', creature('tashi', 0, {label: false})], ['parents', demo.guest ? 'Grown-up' : 'Parents', drawing(settings().grownups[0], 0, [])]].map(([k, n, pic]) => `<button id="v-${k}" data-a="view" data-t="${k}" ${dash() === k ? 'aria-current="page"' : ''}>${pic}${n}</button>`).join('')}${lock.has() && lock.isOpen() && !demo.guest ? lockNow('locknow') : ''}</nav></div>`; }
@@ -192,7 +193,7 @@ function setup() { const s = settings();
   <h2>Backup</h2><p>Save a copy now and then. Restoring adds anything missing and keeps newer changes.</p><div class="quick"><button class="btn blue" data-a="backup">Save a backup</button><label class="btn alt">Restore<input type="file" id="restore" data-c="restore" accept=".json,application/json" class="sr"></label></div><p id="bmsg" role="status">${esc(bnote)}</p>${demo.on ? '' : `<h2>Erase everything</h2><p>Removes your family's names, chores, messages, pictures and scores ${signedIn() ? 'from this device, your other devices and the online database' : 'from this browser'}.</p><div><button class="btn alt" data-a="erase">Erase everything</button></div>`}</div>`}`; }
 const signedIn = () => !!cloud.email && cloud.state !== 'signed-out';
 const qrCode = async () => { const {default: qr} = await import('./shared/qrcode.js'); const q = qr(0, 'M'); q.addData(location.href.split(/[?#]/)[0].replace(/index\.html$/, '')); q.make(); return q.createSvgTag({cellSize: 4, margin: 8, scalable: true}); };
-async function drawQR() { const el = $('#qr'); if (!el) return; el.innerHTML = await qrCode(); paper(`<div class="ppage">${el.outerHTML}</div>`); }
+async function drawQR() { const el = $('#qr'); if (!el) return; el.innerHTML = await qrCode(); paper(`<div class="ppage">${el.outerHTML}${foot()}</div>`); }
 // What the printer gets in place of the page on screen.
 let slip = ''; // a recovery code to print, while its box is open
 const paper = h => { $('#paper').innerHTML = h; };
@@ -215,7 +216,7 @@ const HUBLOCK = {esc, render: () => render(), welcome, code: showCode, unlock: (
 lock.setUp(HUBLOCK);
 // The same question the games ask. It counts for one message and does not open the Parents tab.
 const askGrownUp = async () => { const {askParent} = await import('./shared/unlock.js'), ok = await askParent(); lock.setUp(HUBLOCK); return ok; };
-function showCode(code) { slip = `<div class="ppage recslip"><h1>FridgeFort recovery code</h1><p class="reccode">${code}</p><p>Type it if you forget the parents' PIN or pattern. Keep it where a child won't find it.</p></div>`; paper(slip);
+function showCode(code) { slip = `<div class="ppage recslip"><h1>FridgeFort recovery code</h1><p class="reccode">${code}</p><p>Type it if you forget the parents' PIN or pattern. Keep it where a child won't find it.</p>${foot()}</div>`; paper(slip);
   open(`<div class="stackf"><h2>Your recovery code</h2><p class="reccode">${code}</p><p>If you forget your PIN or pattern, this code lets you choose a new one. Write it down or print it, and keep it where a child won't find it. <b>It is shown only now.</b></p><div class="quick"><button class="btn" data-a="close">I have written it down</button><button class="btn alt" data-a="print">Print it</button></div></div>`); }
 const lostCode = 'Without the code, the only way in is to clear this site in the browser settings. That removes everything saved here, so you would need a backup file to bring it back.';
 const recover = () => open(`<form class="stackf" data-f="recover"><h2>Use your recovery code</h2><label>The 8 letters and numbers you were given with your PIN or pattern<input id="reccode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABCD-2345" required></label><p class="err" role="alert"></p><div class="quick"><button class="btn">Continue</button><button type="button" class="btn alt" data-a="close">Cancel</button></div><p class="none">${lostCode}</p></form>`);
@@ -279,7 +280,7 @@ const FORM = {
 };
 const CHG = {
   cover: e => { const v = e.value; saveSettings(v === 'own' ? {banner: ''} : v === 'mix' ? {cover: '', banner: 'mix'} : {cover: v, banner: 'stock'}); },
-  credit: e => saveSettings({credit: e.checked}), opens: e => { e.checked ? local.set('fam:opens', 'parents') : local.del('fam:opens'); goTab('parents'); render(); },
+  opens: e => { e.checked ? local.set('fam:opens', 'parents') : local.del('fam:opens'); goTab('parents'); render(); },
   hubcolor: e => saveSettings({color: e.value}),
   show: e => { e.closest('form').querySelector('#pass,#erpass').type = e.checked ? 'text' : 'password'; },
   todo: e => { const t = store.get(e.dataset.id); if (t) store.set(e.dataset.id, 'todo', {...t, done: e.checked}); },
@@ -300,7 +301,7 @@ sheets.setUp({esc, render, pic, face, paper}); care.setUp({esc, render, pic, fac
 prints.setUp({esc, render, pic, show: () => { tab = 'prints'; show('grown'); }, name: hubName, qr: qrCode, stars: starsIn, countries, frogs: FROGS});
 plan.setUp({esc, open, render, paper, close: () => dlg.close()});
 demos.setUp({esc, open, render, soon: () => soon(), close: () => dlg.close(), go: to => { if (to === 'form') { page = 'demo'; } else { page = 'home'; if (location.hash) history.replaceState(null, '', location.pathname); } named = ''; render(); scrollTo(0, 0); }});
-begin.setUp({esc, open, render, soon: () => soon(), close: () => dlg.close(), grown: t => ACT.grown({t}), credit: prints.credit, page: p => { page = p; render(); }, tab: t => { goTab(t); show('home'); }});
+begin.setUp({esc, open, render, soon: () => soon(), close: () => dlg.close(), grown: t => ACT.grown({t}), page: p => { page = p; render(); }, tab: t => { goTab(t); show('home'); }});
 steps.setUp({render, locked: () => lock.has(), soon: () => soon(), grown: t => ACT.grown({t}), tab: t => { goTab(t); show('home'); }});
 guest.setUp({esc, open, render, tiles, end: () => { lock.parentsOnly(); show('guestend'); }});
 Object.assign(ACT, begin.ACT, steps.ACT, guest.ACT, chores.ACT, sheets.ACT, plan.ACT, prints.ACT, demos.ACT); Object.assign(FORM, begin.FORM, guest.FORM, chores.FORM, plan.FORM, demos.FORM); Object.assign(CHG, begin.CHG, guest.CHG, chores.CHG, sheets.CHG, care.CHG, plan.CHG, prints.CHG, demos.CHG);

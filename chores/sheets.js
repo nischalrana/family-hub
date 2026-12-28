@@ -4,6 +4,7 @@ import {kids, local, today} from '../shared/store.js';
 import * as L from './logic.js';
 import {themeOf} from './themes.js';
 import {changes} from './today.js';
+import {foot} from '../prints/foot.js';
 
 let H; // helpers handed over by hub.js
 export const setUp = h => { H = h; };
@@ -39,7 +40,7 @@ export function top(k, title, sub) { const {esc} = H, s = L.setOf(k.id), own = H
 function path(k, w, blank) { if (!w.need) return ''; const step = Math.ceil(w.need / 60), n = Math.ceil(w.need / step), got = blank ? 0 : Math.floor(w.pts / step), t = themeOf(L.setOf(k.id).theme), size = n <= 24 ? 'l' : n <= 42 ? 'm' : 's';
   return `<section class="ppath"><h3>${w.won && !blank ? 'I reached my goal this week!' : `Color a circle for ${step === 1 ? 'each point' : `every ${step} points`}`}</h3><div class="pway"><div class="pcircles ${size}">${[...Array(n)].map((_, i) => `<i class="${i < got ? 'on' : ''}">${Math.min((i + 1) * step, w.need)}</i>`).join('')}</div><div class="pgoal">${picture(t.goal, true)}</div></div>
   <p class="pline"><b>I am working toward:</b> ${w.pick && !blank ? `<span>${H.esc(w.pick)}</span>` : '<u></u>'}</p></section>`; }
-export const shell = (k, cls, inside) => `<article class="sheet ${cls}" style="--t:${themeOf(L.setOf(k.id).theme).main}" aria-label="Sheet for ${H.esc(k.name || 'any child')}">${inside}</article>`;
+export const shell = (k, cls, inside, last = '') => `<article class="sheet ${cls}" style="--t:${themeOf(L.setOf(k.id).theme).main}" aria-label="Sheet for ${H.esc(k.name || 'any child')}">${inside}${foot(last)}</article>`;
 const line = e => `<p><span class="picon">${e.icon}</span><span><b>${H.esc(e.text)}</b>${e.time ? `, ${H.esc(e.time)}` : ''}</span></p>`;
 const still = l => l.length ? `<p class="pgoing"><b>Still going on:</b> ${H.esc(l.join(', '))}</p>` : '';
 function diffs(k, day) { const {different: d, usual: u, going} = changes(k.id, day); return `${d.length ? `<section class="pdiff"><h3>Different today</h3>${d.map(line).join('')}</section>` : ''}${u.length ? `<section class="pdiff usual"><h3>Also today:</h3>${u.map(line).join('')}</section>` : ''}${still(going)}`; }
@@ -56,8 +57,7 @@ function daily(k, day) { const {esc} = H, w = L.week(k.id, L.monday(day)), pics 
   ${diffs(k, day)}
   <div class="plist">${L.groupsOf(cs).map(([n, l]) => `<section><h3><span>${PART[partOf(l)]}</span> ${n}</h3><ul>${l.map(item).join('')}</ul></section>`).join('') || '<p>No chores today. Enjoy your day.</p>'}</div>
   ${path(k, L.setOf(k.id).paper ? {...w, pts: 0, won: false, need: cs.reduce((n, c) => n + c.pts, 0)} : w)}
-  <section class="pfun"><h3>Off-screen fun</h3><p>${idea(k, day)}</p></section>
-  <footer class="pfoot"><p class="pline"><b>Screens, after chores:</b> from <u></u> until <u></u></p><p class="pline"><b>From a grown-up:</b> ${say ? `<span>${esc(say)}</span>` : '<u></u>'}</p></footer>`); }
+  <section class="pfun"><h3>Off-screen fun</h3><p>${idea(k, day)}</p></section>`, `<p class="pline"><b>Screens, after chores:</b> from <u></u> until <u></u></p><p class="pline"><b>From a grown-up:</b> ${say ? `<span>${esc(say)}</span>` : '<u></u>'}</p>`); }
 
 function weekly(k, mon, blank) { const {esc} = H, w = L.week(k.id, mon), days = L.weekDays(mon), cs = L.choresOf(k.id), pics = styleOf(k) === 'pics', order = blank ? L.weekDays(L.monday()) : days;
   const due = (c, d) => blank ? c.days.includes(L.dow(d)) : w.planned(c, d), on = (c, d) => !blank && w.tick(c, d)?.on;
@@ -66,8 +66,7 @@ function weekly(k, mon, blank) { const {esc} = H, w = L.week(k.id, mon), days = 
   ${blank ? '' : weekDiffs(k, mon)}
   <div class="plist">${cs.length ? `<table><thead><tr><td></td>${order.map(d => `<th scope="col">${DAYS[L.dow(d)]}${blank ? '' : `<small>${+d.slice(8)}</small>`}</th>`).join('')}</tr></thead>${L.groupsOf(cs).map(([n, l]) => `<tbody><tr><th colspan="8" class="ppart"><span>${PART[partOf(l)]}</span> ${n}</th></tr>${l.map(row).join('')}</tbody>`).join('')}</table>` : '<p>No chores yet.</p>'}</div>
   ${path(k, blank ? {...w, need: goal(k)} : L.setOf(k.id).paper ? {...w, pts: 0, won: false} : w, blank)}
-  <section class="pfun"><h3>Something I am proud of this week</h3></section>
-  <footer class="pfoot"><p class="pline"><b>From a grown-up:</b> <u></u></p></footer>`); }
+  <section class="pfun"><h3>Something I am proud of this week</h3></section>`, `<p class="pline"><b>From a grown-up:</b> <u></u></p>`); }
 // A reusable sheet shows the goal for a full week, even if some chores began partway through this one.
 function goal(k) { const s = L.choresOf(k.id).reduce((a, c) => a + c.pts * (c.days === 'once' ? 1 : c.days.length), 0); return s ? Math.max(1, Math.ceil(s * L.setOf(k.id).goal)) : 0; }
 
