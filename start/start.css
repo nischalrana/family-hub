@@ -14,7 +14,7 @@
 .trkid{border:1px solid var(--line);border-radius:14px;padding:6px 16px 16px;margin:0;display:grid;gap:14px}.trkid legend{font:800 22px/1.2 "Baloo 2",sans-serif;padding:0 6px;margin-left:-6px;overflow-wrap:anywhere}
 .trchips{display:flex;flex-wrap:wrap;gap:8px}.trchip{cursor:pointer;position:relative;font-weight:400!important}.trchip span{display:flex;align-items:center;gap:7px;min-height:44px;padding:5px 14px;border-radius:24px;box-shadow:inset 0 0 0 1px #93a5b6;background:#fff}.trchip i{font-style:normal}.trchip:hover span{background:var(--wash)}
 .trchip :checked+span{background:var(--main);color:#fff;box-shadow:none;font-weight:700}.trchip :disabled+span{color:#6b7988;background:#f0f3f6;box-shadow:none;cursor:default}
-.trdays{display:grid;gap:6px}.trform .chthemes{margin:4px 0}
+.trdays{display:grid;gap:6px;flex:1 0 100%;background:var(--wash);border-radius:12px;padding:10px 12px 12px;margin-bottom:4px}.trrow .trerr{grid-column:1/-1;margin:0}.trform h4{margin:4px 0 -8px;font:800 18px/1.2 "Baloo 2",sans-serif}.trform [aria-invalid=true]{border-color:#b3001b;box-shadow:0 0 0 1px #b3001b}.trform .chthemes{margin:4px 0}
 .trgames{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 18px}.trgames label{display:flex;gap:12px;align-items:center;min-height:56px;cursor:pointer;font-weight:400;line-height:1.3}.trgames input,.chgamelist input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--main)}.trgames b{display:block}
 .trgo{position:sticky;bottom:0;background:#fff;padding-block:12px;border-top:1px solid var(--line);z-index:1}.trgo .btn:last-child{min-width:130px}
 .trnext{list-style:none;padding:0;margin:0}

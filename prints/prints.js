@@ -27,7 +27,7 @@ const SHEETS = {
   report: ['Progress report', "One child's games, math skills and chores", PAGE], screen: ['Screen time', "One child's week, by day and by game", PAGE],
   helper: ['Helper sheet', 'For a sitter or grandparent', FRAME], qr: ['QR code for this hub', 'Scan it to open the hub on another device', PAGE], share: ['Free trial code', 'For another family to set up their own hub', PAGE],
 };
-const GROUPS = [['For the kids', ['day', 'week', 'chart', 'log', 'first', 'steps']], ['For parents', ['plan', 'month', 'todo', 'report', 'screen']], ['For helpers, devices and friends', ['helper', 'qr', 'share']]];
+const GROUPS = [['For the kids', ['day', 'week', 'chart', 'log', 'first', 'steps']], ['For parents', ['plan', 'month', 'todo', 'report', 'screen']], [demo.on ? 'For helpers' : 'For helpers, devices and friends', ['helper', 'qr', 'share']]];
 // The two codes belong to the family's own hub, so a demo or trial leaves them out.
 const has = id => !demo.on || !['qr', 'share'].includes(id);
 
@@ -45,27 +45,30 @@ const page = (cls, label, title, sub, inside, side = 'For parents') => `<article
 const pct = (r, t) => `${Math.round(100 * (r || 0) / t)}%`, DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const table = (cls, head, rows) => `<table class="prtab ${cls}"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.cells.map((c, i) => i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`).join('')}</tr>`).join('')}</tbody></table>`;
 
+export const ENOUGH = 10; // answers before a percentage means anything
+const right = c => c.total >= ENOUGH ? `, ${pct(c.right, c.total)} right on first try` : '';
 const FAR = {
-  math: (k, p) => p.c.total && `${pct(p.c.right, p.c.total)} right on first try, ${p.c.total} questions, ${p.c.quests || 0} battles won`,
+  math: (k, p) => p.c.total && `${p.c.total} ${p.c.total === 1 ? 'question' : 'questions'}${right(p.c)}, ${p.c.quests || 0} battles won`,
   piano: (k, p) => p.best.stars && `${p.best.stars} stars`,
   chess: k => H.stars('chess', k.id) && `${H.stars('chess', k.id)} of 87 stars`,
-  world: (k, p) => p.c.total && `${H.countries(k.id)} of 195 countries found, ${pct(p.c.right, p.c.total)} right on first try`,
+  world: (k, p) => p.c.total && `${H.countries(k.id)} of 195 countries found${right(p.c)}`,
   checkers: k => H.stars('checkers', k.id) && `${H.stars('checkers', k.id)} of ${H.frogs} stars`,
   mancala: k => H.stars('mancala', k.id) && `${H.stars('mancala', k.id)} of 72 stars`,
   reading: (k, p) => Object.keys(p.map).length && `${Object.keys(p.map).length} of ${STORIES.length} stories, now on level ${reading.levelOf(k.id)} (${LEVELS[reading.levelOf(k.id) - 1].name})`,
   memory: k => H.stars('memory', k.id) && `${H.stars('memory', k.id)} of ${MEMORY} stars`,
 };
+export const far = (k, id) => FAR[id]?.(k, progress(id, k.id)) || '';
 function report(k) {
   const {esc} = H, off = L.setOf(k.id).off, time = timeOf(k.id), last7 = [...Array(7)].map((_, i) => L.plus(today(), -i)), p = progress('math', k.id), saved = {};
   for (const s in p.skills) if (p.skills[s].rate) saved[s] = p.skills[s].rate;
-  const at = openRatings(saved, k.start), games = GAMES.filter(g => !off.includes(g.id)).map(g => ({cells: [fullName(g), FAR[g.id]?.(k, progress(g.id, k.id)) || 'Not started yet', say(total(time, last7, g.id))]}));
-  const skill = s => { const S = SKILLS[s], x = p.skills[s], is = standing(s, at, x?.t), hard = x && x.t >= 10 && x.r / x.t < .6; return {cells: [S.n, `<span class="prlv" role="img" aria-label="${is.label}">${is.boxes.map(b => `<i class="${b}"></i>`).join('')}</span>`, {done: 'Finished, with some review', now: is.level, new: `Not checked yet${is.level ? `. Starts at: ${is.level}` : ''}`, later: 'Opens later'}[is.is], x?.t ? `${pct(x.r, x.t)} of ${x.t}${hard ? '<br><b>Needs help</b>' : ''}` : 'New']}; };
+  const at = openRatings(saved, k.start), games = GAMES.filter(g => far(k, g.id) || total(time, last7, g.id)).map(g => ({cells: [fullName(g), far(k, g.id) || 'Opened, nothing finished yet', say(total(time, last7, g.id))]}));
+  const skill = s => { const S = SKILLS[s], x = p.skills[s], is = standing(s, at, x?.t), hard = x && x.t >= ENOUGH && x.r / x.t < .6; return {cells: [S.n, `<span class="prlv" role="img" aria-label="${is.label}">${is.boxes.map(b => `<i class="${b}"></i>`).join('')}</span>`, {done: 'Finished, with some review', now: is.level, new: `Not checked yet${is.level ? `. Starts at: ${is.level}` : ''}`, later: 'Opens later'}[is.is], !x?.t ? 'New' : x.t < ENOUGH ? `${x.t} answered` : `${pct(x.r, x.t)} of ${x.t}${hard ? '<br><b>Needs help</b>' : ''}`]}; };
   const set = L.setOf(k.id), w = L.week(k.id), before = L.weeksOf(k.id).filter(m => m < L.monday()).slice(0, 4).map(m => L.week(k.id, m)).filter(x => x.need);
   const chores = set.paper ? `<p>${esc(k.name)}'s chores are kept on paper only.</p>` : !w.need && !before.length ? '<p>No chores yet.</p>' : `<p>${w.need ? `This week so far: <b>${w.pts} of ${w.need} points</b>${w.won ? ', goal reached' : ''}.` : ''}</p>${before.length ? `<ul class="prweeks">${before.map(x => `<li><b>Week of ${date(x.week)}</b> ${x.pts} of ${x.need} points${x.won ? ', goal reached' : ''}</li>`).join('')}</ul>` : ''}`;
   return page('prreport', `Progress report for ${k.name}`, k.name, `Progress report, ${date(today(), {month: 'long', day: 'numeric', year: 'numeric'})}`, `
-  ${part('Games and lessons', table('prgames', ['Game', 'So far', 'Last 7 days'], games))}
-  ${off.includes('math') ? '' : part('Math skills', table('prskills', ['Skill', 'Level', 'Working on', 'Right on first try'], listed(at).map(skill)) + '<p><small>Filled boxes are finished levels. The outlined box is the level now.</small></p>')}
   ${part('Chores', chores)}
+  ${part('Games and lessons', games.length ? table('prgames', ['Game', 'So far', 'Last 7 days'], games) : '<p>No games played yet.</p>')}
+  ${off.includes('math') || !p.c.total ? '' : part('Math skills', table('prskills', ['Skill', 'Level', 'Working on', 'Right on first try'], listed(at).map(skill)) + '<p><small>Filled boxes are finished levels. The outlined box is the level now.</small></p>')}
   <div class="prtwo">${part('What is going well', lines(20))}${part('What to help with next', lines(20))}</div>`);
 }
 function screenTime(k) {
@@ -122,7 +125,7 @@ const VIEW = {
   chart: () => each(chart, sheets.artPicks(), [NONAME]), log: () => each(log, sheets.artPicks()),
   report: () => each(report), screen: () => each(screenTime, picks('week', 'Week', [['this', 'This week'], ['last', 'Last week']], week)),
   todo: () => ({more: folk().length > 1 ? picks('person', 'Whose', [['', "Everyone's"], ...folk().map(n => [n, n])], folk().includes(person) ? person : '') : '', pages: [['', todo()]]}),
-  month: () => ({more: `${picks('by', 'Month', [0, 1, 2].map(n => [n, date(month(today(), n).id + '-01', {month: 'long'})]), by)}${kids().length ? picks('whose', 'Whose plans', [['', 'Whole family'], ...kids().map(k => [k.id, k.name])], kids().some(k => k.id === whose) ? whose : '') : ''}${option('weekly', 'Weekly activities', weekly)}${kids().some(k => k.id === whose) ? '' : option('secret', 'Parents-only events', secret)}<p class="none">Shows what is in the hub's Family week, not your linked calendar.</p><div><button type="button" class="btn alt" data-a="tab" data-t="plan">Add or change dates</button></div>`, pages: [['', calendar()]]}),
+  month: () => ({more: `${picks('by', 'Month', [0, 1, 2].map(n => [n, date(month(today(), n).id + '-01', {month: 'long'})]), by)}${kids().length ? picks('whose', 'Whose plans', [['', 'Whole family'], ...kids().map(k => [k.id, k.name])], kids().some(k => k.id === whose) ? whose : '') : ''}${option('weekly', 'Weekly activities', weekly)}${kids().some(k => k.id === whose) ? '' : option('secret', 'Parents-only events', secret)}${settings().cal ? '<p class="none">Shows what is in the hub\'s Family week, not your linked calendar.</p>' : ''}<div><button type="button" class="btn alt" data-a="tab" data-t="plan">Add or change dates</button></div>`, pages: [['', calendar()]]}),
   qr: () => ({more: '', pages: [['', code()]]}),
 };
 function own() { const {more, pages} = VIEW[now](), frame = SHEETS[now][2] === FRAME;
@@ -130,8 +133,10 @@ function own() { const {more, pages} = VIEW[now](), frame = SHEETS[now][2] === F
   return `<div class="shpage"><form class="shopts">${more}<div><button type="button" class="btn" id="prprint" data-a="print">Print${pages.length > 1 ? ` ${pages.length} pages` : ''}</button></div><p class="none">Use Letter paper at 100% scale.${frame ? ' Then cut along the dashed lines for an 8 x 10 frame.' : ''}</p></form>
   <div class="shviews">${pages.map(([h, p]) => `<div class="shview">${h && pages.length > 1 ? `<h2>${H.esc(h)}</h2>` : ''}<div class="${frame ? 'shfit' : 'wfit'}">${p}</div><p class="${frame ? 'shfull' : 'wfull'}" role="status" hidden>There is more here than fits on one page.</p></div>`).join('')}</div></div>`; }
 const inside = () => now === 'day' || now === 'week' ? sheets.printing() : ['helper', 'first', 'steps'].includes(now) ? care.screen() : now === 'plan' ? `<div class="prplan">${plan.printing()}</div>` : own();
+// Off unless a grown-up wants it. hub.css draws the line on every sheet, on screen and on paper.
+export const credit = () => `<label class="plopt"><input type="checkbox" id="credit" data-c="credit" ${settings().credit ? 'checked' : ''}>Print a small "fridgefort.com" line at the bottom of the sheets</label>`;
 export function view() {
-  if (!now) return `<div class="prall"><p>Tap a sheet to see it, make changes and print.</p>${GROUPS.map(([g, l]) => `<section><h2>${g}</h2><div class="prcards">${l.filter(has).map(id => `<button class="prcard" id="prc-${id}" ${id === 'share' ? 'data-a="tab" data-t="share"' : `data-a="sheet" data-s="${id}"`}>${thumb(id)}<span><b>${SHEETS[id][0]}</b>${SHEETS[id][1]}<small>${SHEETS[id][2]}</small></span></button>`).join('')}</div></section>`).join('')}</div>`;
+  if (!now) return `<div class="prall"><p>Tap a sheet to see it, make changes and print.</p>${GROUPS.map(([g, l]) => `<section><h2>${g}</h2><div class="prcards">${l.filter(has).map(id => `<button class="prcard" id="prc-${id}" ${id === 'share' ? 'data-a="tab" data-t="share"' : `data-a="sheet" data-s="${id}"`}>${thumb(id)}<span><b>${SHEETS[id][0]}</b>${SHEETS[id][1]}<small>${SHEETS[id][2]}</small></span></button>`).join('')}</div></section>`).join('')}${credit()}</div>`;
   return `<div class="prhead"><button class="btn alt" id="prback" data-a="sheet" data-s="">‹ All printables</button><h2>${SHEETS[now][0]}</h2></div>${inside()}`;
 }
 // Small drawings of the pages, so a sheet can be found by its shape.
