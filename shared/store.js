@@ -26,6 +26,8 @@ if (!mine) { if (disk.get(FLAG)) disk.del(FLAG); sweep(); }   // a finished or d
 const patch = p => { const d = running(); return !!(mine && d?.trial && d.id === was) && disk.set(FLAG, JSON.stringify({...d, until: FOREVER, trial: {...d.trial, ...p}})); };
 // Trials from before FridgeFort was sold get a number too. They were told they could keep going, so they never pause.
 if (mine?.trial) { if (paid.selling() && !mine.trial.hub) patch({hub: paid.newHub(), early: true}); else if (mine.until !== FOREVER) patch({}); }
+// The hub's page and Sync devices (nearby/) say themselves what is running, and open also while the hub is paused or not set up yet.
+const ownPage = !!globalThis.document && (!!document.getElementById('hero') || 'sync' in document.documentElement.dataset);
 const remember = () => { const t = running()?.trial, at = paid.later(t); if (at) patch({seen: at}); };
 remember(); const wasPaused = paid.paused(mine && running()?.trial);
 // Every open page of the hub and the games changes over together when a demo starts or ends.
@@ -37,12 +39,12 @@ if (globalThis.document) {
   // Key Steps must have opened the same family as this file, or a demo could mix with a child's real piano progress.
   const piano = globalThis.KeySteps;
   if (piano && (piano.demo || '') !== was) { if (piano.demo === undefined) location.replace(new URL('../#piano', import.meta.url)); else location.reload(); throw Error('Key Steps is not showing the same family.'); }
-  if (mine && !mine.trial?.key && !document.getElementById('hero')) { const b = document.createElement('div'); b.textContent = mine.guest ? 'Guest' : mine.trial ? 'Trial' : 'Demo'; b.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;background:#6a3fb0;color:#fff;font:700 13px/1.5 sans-serif;padding:0 12px;border-radius:0 0 9px 9px'; document.body.append(b); }
+  if (mine && !mine.trial?.key && !ownPage) { const b = document.createElement('div'); b.textContent = mine.guest ? 'Guest' : mine.trial ? 'Trial' : 'Demo'; b.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;background:#6a3fb0;color:#fff;font:700 13px/1.5 sans-serif;padding:0 12px;border-radius:0 0 9px 9px'; document.body.append(b); }
 }
 // Guests open only the games a grown-up picked, also from a bookmark.
 if (mine?.guest && globalThis.document && !document.getElementById('hero')) { const at = location.pathname.split('/').at(-2), game = at === 'key-steps-piano' ? 'piano' : at; if (!mine.setup.games?.includes(game)) { location.replace(new URL('../', import.meta.url)); throw Error('This game is not turned on for guests.'); } }
 // A paused hub opens no game or other page, also from a bookmark. The hub's own page says so.
-if (wasPaused && globalThis.document && !document.getElementById('hero')) { location.replace(new URL('../', import.meta.url)); throw Error('FridgeFort is paused.'); }
+if (wasPaused && globalThis.document && !ownPage) { location.replace(new URL('../', import.meta.url)); throw Error('FridgeFort is paused.'); }
 // A receipt is looked at once on each page. One that was not made for this hub is taken off.
 if (mine?.trial?.key && globalThis.crypto?.subtle && paid.selling()) paid.genuine(mine.trial.key, mine.trial.hub).then(ok => { if (!ok && patch({key: undefined, ...(mine.trial.early || mine.trial.end ? {} : {end: Date.now()})}) && globalThis.document) location.reload(); });
 /* Saved data can come from a backup file, so it is checked every time it comes in, whatever way it came. Only the words a
@@ -83,7 +85,7 @@ export const demo = {
   forget(id) { const l = demo.sets().filter(s => s.id !== id); l.length ? disk.set(SETS, JSON.stringify(l)) : disk.del(SETS); },
 };
 // Where FridgeFort is sold, a game opens only for a family that has been set up. Anyone else starts at the welcome page.
-if (demo.nobody() && globalThis.document && !document.getElementById('hero')) { location.replace(new URL('../', import.meta.url)); throw Error('No family is set up here yet.'); }
+if (demo.nobody() && globalThis.document && !ownPage) { location.replace(new URL('../', import.meta.url)); throw Error('No family is set up here yet.'); }
 // A page left over from before a demo started or ended may not save into it. In a demo, every key gets the "demo:" start.
 let sealed = false; export const seal = () => { sealed = true; }; // after erasing everything, this page may not save again
 const key = k => mine ? DEMO + k : k, ls = {get: k => disk.get(key(k)), set: (k, v) => !sealed && !(mine && moved()) && disk.set(key(k), v), del: k => disk.del(key(k))};

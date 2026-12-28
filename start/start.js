@@ -1,7 +1,7 @@
 /* A new family's first minutes: the welcome page, the five setup screens, the page that shares a trial, and looking after one.
    Answers become a family in family/family.js. For now they start a 14-day trial, kept in this browser by shared/store.js.
    Real accounts can use the same screens later: only begin() decides where the finished family is saved. */
-import {demo, settings, saveSettings, store, kids, names, named, MOST_GROWN} from '../shared/store.js';
+import {demo, settings, saveSettings, store, kids, local, names, named, MOST_GROWN} from '../shared/store.js';
 import {cloud} from '../shared/cloud.js';
 import * as F from '../family/family.js';
 import {selling, joined, redeem} from '../shared/paid.js';
@@ -63,10 +63,11 @@ const cost = () => shop.price ? `one payment of ${H.esc(shop.price)}` : 'one cod
 const TERMS = () => demo.kept() ? '<li><b>Your unlock is kept.</b> The hub you set up now stays open for good.</li>' : selling() ? `<li><b>Free for 14 days.</b> Then the hub pauses, and nothing is erased. To open it again takes ${cost()}, with no subscription.</li>` : '<li><b>Free for 14 days.</b> Then you choose: keep going, start over or erase it.</li>';
 const WELCOME = () => `<div class="trwelcome">${SCENE()}<h2 id="trhead" tabindex="-1">One place for your family's week</h2>
   <p>Chore charts, a family week, sheets for the fridge and ${GAMES.length} learning games. Answer five short screens and the hub is set up for your children.</p>
-  <ul class="trpoints"><li><b>Works without internet</b> once it's set up on this device.</li>${TERMS()}<li><b>No account.</b> Nicknames are fine, and we never ask for a diagnosis.</li><li><b>It stays in this browser.</b> The hub does not send what you type to anyone. Use the device your children will use, because other devices will not see it.</li></ul>
+  <ul class="trpoints"><li><b>Works without internet</b> once it's set up on this device.</li>${TERMS()}<li><b>No account.</b> Nicknames are fine, and we never ask for a diagnosis.</li><li><b>It stays in this browser.</b> The hub does not send what you type to anyone. Use the device your children will use${selling() ? '. Once it is unlocked, your other devices can sync with it over your home Wi-Fi' : ', because other devices will not see it'}.</li></ul>
   ${demo.home() ? '<p class="trnote"><b>This device already has a FridgeFort.</b> A trial covers it until you erase the trial. Your own family\'s data is not opened or changed.</p>' : ''}
   <div class="quick"><button class="btn" data-a="trgo" data-n="1">${d?.help.length ? 'Carry on' : 'Set up our hub'}</button>${d?.help.length ? '<button class="btn alt" data-a="trclear">Start over</button>' : ''}<label class="btn alt">I have a backup<input type="file" id="trback" data-c="trback" accept=".json,application/json" class="sr"></label></div>${err ? `<p class="err" role="alert">${H.esc(err)}</p>` : ''}
-  <p class="none">Already set up on another device? Save a backup there under <b>Parents</b>, then <b>Links and backup</b>, and open that file here. There is no need to answer the questions again.</p>
+  ${selling() ? `<p class="none">Already unlocked on another device? Copy it here over your home Wi-Fi.</p><div><a class="btn alt" href="nearby/#scan">Copy from another device</a></div>` : ''}
+  <p class="none">${selling() ? 'Not on the same Wi-Fi' : 'Already set up on another device'}? Save a backup there under <b>Parents</b>, then <b>Links and backup</b>, and open that file here. There is no need to answer the questions again.</p>
   <p class="none">An iPhone or iPad may clear a trial after about a week without a visit. Private windows forget it when they close. <button class="quiet" data-a="where">Where is our information kept?</button></p></div>`;
 
 /* Their own activities. What is typed waits in mine until "Add your own", Enter or Next adds it. */
@@ -166,11 +167,11 @@ const codeForm = n => `<form class="stackf trcode" data-f="trcode"><label>Unlock
 /* What a child sees while the hub is paused: no price, nothing to buy and nothing to press but the grown-ups' button. */
 export const paused = () => `<div class="trwelcome">${SCENE()}<h2 id="trhead" tabindex="-1">FridgeFort is paused</h2><p>Ask a grown-up.</p><div><button class="btn alt" data-a="shutgrown">I am a grown-up</button></div></div>`;
 export const closed = said => `<div class="set trshut"><h2 id="trhead" tabindex="-1">Your 14 days are up</h2><p>Nothing is erased. ${KEEPS} and come back when you enter a code. The hub then stays open for good, with no subscription.</p>${buy()}${codeForm('Open FridgeFort')}
-  <h2>Keep a copy</h2><p>Your family's information is yours, with or without a code.</p><div class="quick"><button class="btn alt" data-a="backup">Save a backup</button><label class="btn alt">Open a backup<input type="file" id="restore" data-c="restore" accept=".json,application/json" class="sr"></label></div><p class="none">A backup from a hub you already unlocked opens this one too.</p><p id="bmsg" role="status">${H.esc(said)}</p>
+  <h2>Keep a copy</h2><p>Your family's information is yours, with or without a code.</p><div class="quick"><button class="btn alt" data-a="backup">Save a backup</button><label class="btn alt">Open a backup<input type="file" id="restore" data-c="restore" accept=".json,application/json" class="sr"></label></div><p class="none">A backup from a hub you already unlocked opens this one too. Or copy that hub over your home Wi-Fi.</p><div><a class="btn alt" href="nearby/#scan">Copy from another device</a></div><p id="bmsg" role="status">${H.esc(said)}</p>
   <h2>Tell us how it went</h2><div><button class="btn alt" data-a="trsay">Send feedback</button></div>
   <h2>Erase it</h2><p>This removes names, chores, messages and game progress from this browser.</p><div class="quick"><button class="btn alt" data-a="trask" data-k="erase">Erase this trial</button></div>
   <div><button class="quiet" data-a="shutdone">Back to the paused page</button></div></div>`;
-const OPENED = () => `<div class="trwelcome">${SCENE()}<h2 id="trhead" tabindex="-1">FridgeFort is open for good</h2><p>Everything is as you left it. The hub works without internet and will not ask for a code again.</p><p>Save a backup now. It carries the unlock with it, so it also opens FridgeFort on another device.</p><div class="quick"><button class="btn" data-a="trhome">Open the hub</button><button class="btn alt" data-a="grown" data-t="setup">Go to backups</button></div></div>`;
+const OPENED = () => `<div class="trwelcome">${SCENE()}<h2 id="trhead" tabindex="-1">FridgeFort is open for good</h2><p>Everything is as you left it. The hub works without internet and will not ask for a code again.</p><p>Save a backup now. It carries the unlock with it, so it also opens FridgeFort on another device. On your home Wi-Fi, <b>Sync devices</b> under Parents does the same without a file.</p><div class="quick"><button class="btn" data-a="trhome">Open the hub</button><button class="btn alt" data-a="grown" data-t="setup">Go to backups</button></div></div>`;
 /* From day 10, on the Parents tab only. Children never see days running out. */
 export const ending = () => { const t = demo.trial(); return demo.ending() ? `<div class="trnote trending"><p><b>Your trial runs through ${lastDay(t)}.</b> Then the hub pauses until you enter a code. Nothing is erased. Save a backup before then.</p><div class="quick"><button class="btn alt" data-a="grown" data-t="setup">Go to backups</button><button class="btn alt" data-a="grown" data-t="trial">Enter a code</button></div></div>` : ''; };
 export function manage() { const t = demo.trial(); if (!t) return ''; const own = !!t.key, sold = selling(), runs = sold && !own && !t.early, it = own ? 'hub' : 'trial'; return `<div class="set"><h2>${own ? 'Your FridgeFort' : over(t) && !runs ? 'Would you keep using FridgeFort?' : 'Your trial'}</h2>${note ? `<p class="saved" role="status">${note}</p>` : ''}
@@ -181,6 +182,15 @@ export function manage() { const t = demo.trial(); if (!t) return ''; const own 
   <h2>Pass it on</h2><p>Know a family who might like this? They can set up their own free trial. Nothing from yours goes with it.</p><div><button class="btn alt" data-a="tab" data-t="share">Share a free trial</button></div>${H.credit()}
   <h2>Keep a copy</h2><p>${own ? 'Your hub' : 'The trial'} lives in this browser only, and clearing the browser erases it. A backup file keeps your setup and progress${own ? ', and the unlock' : ''}.</p><div><button class="btn alt" data-a="tab" data-t="setup">Go to backups</button></div>
   <h2>Start over or erase</h2><p>Both remove everything in the ${it} from this browser, including names, chores and game progress.${own ? ' Starting over keeps the unlock. Erasing removes it too.' : ''}</p><div class="quick"><button class="btn alt" data-a="trask" data-k="over">Start over</button><button class="btn alt" data-a="trask" data-k="erase">Erase this ${it}</button></div></div>`; }
+
+/* ---------- syncing ----------
+   The work is done on its own page, nearby/. Only an unlocked hub gets here. */
+export const matched = () => { const t = +local.get('fam:synced'); return t ? `Last synced ${new Date(t).toLocaleString('en-US', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'})}` : ''; };
+export const match = () => `<div class="set"><h2>Sync devices</h2><p>Phones, tablets and computers on the same home Wi-Fi copy your hub straight to each other. It does not pass through a website, account or online database.</p>${matched() ? `<p><b>${matched()}.</b></p>` : ''}
+  <div class="quick"><a class="btn" href="nearby/#show">Show code</a><a class="btn alt" href="nearby/#scan">Scan</a></div>
+  <ol class="trsteps"><li>On this device, choose <b>Show code</b>.</li><li>On the other device, open <b>Sync devices</b> and choose <b>Scan</b>. On a new device, open FridgeFort and choose <b>Copy from another device</b>.</li><li>Each device scans the other one's code. Then both are up to date.</li></ol>
+  <p class="none">The devices match only while you do this, so sync again when you want them to match. Children's names, chores, messages, photos and progress are copied. The parents' PIN is not, so each device has its own.</p>
+  <p class="none">No shared Wi-Fi? Use a backup file under <b>Links and backup</b>.</p></div>`;
 
 /* ---------- feedback ---------- */
 const WOULD = ['Choose one', 'Yes', 'Maybe', 'No', 'Too early to say'], mail = () => demo.trial()?.to.includes('@');

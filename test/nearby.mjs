@@ -1,5 +1,5 @@
 // Checks matching two devices: the newer copy wins, nothing is lost or repeated, and damaged data is refused.
-import {index, news, take, good, pieces, joiner} from '../nearby/match.js';
+import {index, news, take, good, same as family, pieces, joiner} from '../nearby/match.js';
 import {pack, unpack} from '../nearby/link.js';
 import {device, kinds, apart, span, words} from '../nearby/report.js';
 let bad = 0; const ok = (m, v, ...x) => { if (!v) { bad++; console.log('FAIL', m, ...x); } }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -12,6 +12,9 @@ ok('both devices end the same', same(sort(a), sort(b)), sort(a), sort(b)); ok('n
 ok('each device\'s progress is kept', a._raw.has('prog.math.kid1.devB') && b._raw.has('prog.math.kid1.devA')); ok('a visitor\'s code stays put', !b._raw.has('g') && !('g' in ia));
 ok('a second time sends nothing', !news(a._raw, index(b._raw)).length && !news(b._raw, index(a._raw)).length); { const t = b.told; take(b, toB, 100); ok('and repeats change nothing', b.told === t); }
 ok('unusual ids are not mistaken for ones already there', news(new Map([['constructor', doc(1, 'x')], ['toString', doc(1, 'y')]]), {}).length === 2);
+{ const lock = {k: 'lock', d: {hash: 'x'}, u: 5}, s = dev({lock}); ok('the parents\' PIN stays on its own device', !index(s._raw).lock && !('lock' in index(s._raw)) && !news(s._raw, {}).length && take(s, [{id: 'lock', ...lock, u: 9}], 100).bad === 1 && s._raw.get('lock').u === 5); }
+{ const me = {fam: 'f1', hub: 'h1', kids: [['kid1', 'Ann']]}; ok('devices matched before are the same family, also after a child is renamed', family(me, {fam: 'f1', hub: 'h2', kids: []})); ok('so is one filled from a backup', family({...me, fam: null}, {...me, fam: 'f9'}));
+  for (const o of [{...me, fam: 'f2', hub: 'h2'}, {...me, fam: 'f2', kids: [['kid1', 'Bob']]}, {...me, fam: 'f2', kids: 'Ann'}, {fam: 'f2', kids: me.kids}]) ok('a different family is not: ' + JSON.stringify(o), !family(me, o)); ok('nothing known is not a match', !family({kids: []}, {kids: []})); }
 const good1 = {id: 'x', ...doc(5, 'x')}; ok('a normal item passes', good(good1, 100));
 for (const r of [null, 'x', {}, {...good1, id: ''}, {...good1, id: 5}, {...good1, k: 'x'.repeat(20)}, {...good1, k: 'glock'}, {...good1, d: 'text'}, {...good1, d: null}, {...good1, u: '5'}, {...good1, u: NaN}, {...good1, u: 100 + 9e7}, {...good1, d: {t: 'x'.repeat(1e5)}}]) ok('refused: ' + JSON.stringify(r)?.slice(0, 50), !good(r, 100));
 { const s = dev({}), n = take(s, [good1, null, {...good1, id: 'y', u: -1}], 100); ok('good items are saved beside bad ones', n.saved === 1 && n.bad === 2 && s._raw.size === 1); ok('not a list', take(s, {length: 5}, 100).saved === 0); }

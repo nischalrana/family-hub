@@ -23,3 +23,4 @@
 .chgamelist{border:0;padding:0;margin:12px 0 0}.chgamelist legend{font-weight:700;padding:0}
 @media(max-width:620px){.trrow{grid-template-columns:minmax(0,1fr) auto}.trrow:not(.trpair,.trgrown) label:first-child{grid-column:1/-1}.trpair{grid-template-columns:1fr}.trscene span:nth-child(n+4 of .chthumb){display:none}.trscene{grid-template-columns:repeat(3,1fr)}.trkid{padding-inline:12px}.trgo .btn:last-child{flex:1}}
 .trshut{padding-block:24px}.trshut h2:first-child{font-size:clamp(30px,5vw,42px);outline:0}.trshut a.btn,.set a.btn{display:inline-flex;align-items:center}.trcode input{text-transform:uppercase;letter-spacing:.04em}.trcode input::placeholder{text-transform:none}.trcode .err:empty{display:none}.trending{display:grid;gap:10px;margin-bottom:18px}
+.trsteps{margin:0;padding-left:26px;display:grid;gap:8px;max-width:60ch}

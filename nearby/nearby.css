@@ -8,7 +8,8 @@ h1{font-size:clamp(30px,6vw,42px);text-wrap:balance;outline:0}h2{font-size:24px;
 p,li{max-width:60ch}ol,ul{margin:0;padding-left:24px;display:grid;gap:6px}
 .soft{color:var(--soft)}
 .quick{display:flex;flex-wrap:wrap;gap:10px}
-.btn{min-height:50px;padding:10px 22px;border:0;border-radius:12px;background:var(--main);color:#fff;font-weight:800;font-size:18px}
+.btn{min-height:50px;padding:10px 22px;border:0;border-radius:12px;background:var(--main);color:#fff;font-weight:800;font-size:18px;text-decoration:none;display:inline-flex;align-items:center}
+h1:focus-visible{outline:0}
 .btn.alt{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px #93a5b6}.btn:hover{filter:brightness(.95)}
 .err{background:#fdecec;border-radius:12px;padding:12px 16px}.note{background:#fdf3d3;border-radius:12px;padding:12px 16px}
 .err:empty{display:none}
