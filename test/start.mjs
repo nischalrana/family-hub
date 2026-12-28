@@ -37,6 +37,12 @@ ok('piano knows the children, with nothing played', store.all('prog').length ===
 ok('a game left out stays out', L.games('kid1', 'chess').hide && L.games('kid2', 'chess').hide === undefined); L.openGames('kid1', true); ok('a grown-up can open it for the day', L.games('kid1', 'chess').open);
 ok('games wait for chores', !L.games('kid2').open); ok('a single child starts with no placeholder', (() => { for (const [id, r] of F.family(F.finish({...answers, kids: [answers.kids[0]]}), at)) store._put(id, r); return kids().length === 1; })());
 
+// Chores the family typed on the fourth screen.
+{ const own = [['Feed the fish', 'day'], ['  Practice   trumpet ', 'school'], ['Wash the car', 'week'], ['Rake', 'constructor'], ['', 'day'], 'x', null, [5, 'day']], t = F.finish({...answers, kids: [{...F.newKid(1), acts: [], jobs: [], own}, {...F.newKid(2), jobs: ['Make my bed'], own: undefined}]});
+  ok('typed chores are cleaned', t.kids[0].own.length === 4 && t.kids[0].own[3][1] === 'day' && !t.kids[1].own.length && same(F.clean(t), t), t.kids[0].own); ok('and never too many', F.clean({kids: [{own: Array(20).fill(['A', 'day'])}]}).kids[0].own.length === F.MOST_OWN);
+  store.wipe(); for (const [id, r] of F.family(t, at)) store._put(id, r); const c = L.choresOf('kid1'); ok('typed chores are on the chart', c.length === 4 && same(c.map(x => x.days), [[0, 1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5], 'once', [0, 1, 2, 3, 4, 5, 6]]) && c.every(x => x.pts === 1 && x.icon === '⭐'), c); ok('and only for that child', L.choresOf('kid2').length === 1);
+  ok('games can wait for a typed chore', F.waits({jobs: [], own: [['Feed the fish', 'day']]}) && !F.waits({jobs: [], own: [['Wash the car', 'week']]})); ok('typed chores stay out of a demo link', !F.fromLink(F.toLink(t)).kids[0].own.length); }
+
 globalThis.location = {origin: 'https://x.test', pathname: '/hub/index.html', hash: ''}; const W = await import('../start/start.js');
 ok('addresses', W.contact(' a.b@example.com ') === 'a.b@example.com' && W.contact('+1 (555) 010-0199') === '+15550100199'); ok('other text is refused', ['javascript:alert(1)', 'a@b', 'a@b.co?bcc=x@y.zz', '<b>@x.yy', '12', null].every(v => W.contact(v) === ''));
 ok('links', W.linkTo('') === 'https://x.test/hub/#trial' && /#trial=[\w-]+$/.test(W.linkTo('a@example.com')) && !W.linkTo('a@example.com').includes('example'));
