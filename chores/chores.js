@@ -1,5 +1,5 @@
 /* Chore chart screens: the chart on the Kids tab and its settings on the Parents tab. */
-import {kids, local, today, newId} from '../shared/store.js';
+import {store, kids, local, today, newId} from '../shared/store.js';
 import * as L from './logic.js';
 import {THEMES, themeOf, scene} from './themes.js';
 import {GAMES, fullName} from '../shared/games.js';
@@ -12,6 +12,8 @@ const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const mover = k => { const p = H.pic('chore-' + k); return p ? `<img src="${p}" alt="">` : themeOf(L.setOf(k).theme).move; };
 const current = () => { const ks = kids(), k = ks.find(k => k.id === kid) || ks[0]; const t = today(); if (asOf !== t) { asOf = t; day = t; } return k; };
+
+export const chosen = current;
 
 /* ---------- Kids tab ---------- */
 // Whether the chosen child's games show, wait for chores, or stay hidden. Hidden games take their scores off the page too.
@@ -49,6 +51,18 @@ export function chart() {
 export function after() { const e = $('.chmove'); if (!e) return; const p = +e.dataset.p, was = from; from = {k: e.dataset.k, p};
   if (was && was.k === from.k && was.p !== p && !matchMedia('(prefers-reduced-motion:reduce)').matches) e.animate([{left: `calc((100% - var(--w) - var(--g)) * ${was.p})`}, {left: `calc((100% - var(--w) - var(--g)) * ${p})`}], {duration: 900, easing: 'cubic-bezier(.3,.7,.3,1)'}); }
 
+/* ---------- today, for whoever is helping ----------
+   A grown-up's picture on the Kids tab opens this without the PIN, for a sitter or grandparent. Children can open it too, so it
+   leaves out parents-only events and private notes, and nothing on it can be changed. */
+const PLAY = g => g.hide ? 'Games are put away today.' : g.open ? 'Games are open.' : g.ask ? 'Games come after the chores on the paper chart.' : `Games open after ${pl(g.left, 'more chore')}.`;
+export function helper() { const {esc} = H, now = today();
+  const one = k => { const s = L.setOf(k.id), t = themeOf(s.theme), w = L.week(k.id), list = w.list(now), done = c => !!w.tick(c, now)?.on, {different, usual, going} = changes(k.id, now), plans = [...different, ...usual];
+    return `<section class="tdkid" style="--t:${t.main};--ts:${t.soft}"><h2>${esc(k.name)}</h2>
+    <h3>Plans</h3>${plans.length ? `<ul>${plans.map(e => `<li><span class="chi" aria-hidden="true">${e.icon}</span><span class="cht"><b>${esc(e.text)}</b>${[e.time, e.where, e.by && `${e.by} takes them`].filter(Boolean).map(x => `<small>${esc(x)}</small>`).join('')}</span></li>`).join('')}</ul>` : '<p>Nothing planned today.</p>'}${going.length ? `<p>Still going on: ${esc(going.join(', '))}</p>` : ''}
+    <h3>${s.paper || !list.length ? 'Chores' : `Chores, ${list.filter(done).length} of ${list.length} done`}</h3>${s.paper ? '<p>They are on the paper chart.</p>' : list.length ? L.groupsOf(list).map(([n, l]) => `<h4>${n}</h4><ul>${l.map(c => `<li class="${done(c) ? 'done' : ''}"><span class="chi" aria-hidden="true">${H.face('c-' + c.id, c.icon)}</span><span class="cht"><b>${esc(c.text)}</b>${c.how ? `<small>${esc(c.how)}</small>` : ''}</span>${done(c) ? '<em>Done</em>' : ''}</li>`).join('')}</ul>`).join('') : '<p>None today.</p>'}
+    <p>${PLAY(L.games(k.id))}</p></section>`; };
+  return `<div class="tdpage"><div class="quick"><button class="btn alt" data-a="home">Back to Kids</button><button class="btn alt" data-a="view" data-t="parents">Open the Parents tab</button></div><h1>Today</h1><p class="date">${L.label(now, {weekday: 'long', month: 'long', day: 'numeric'})}</p><p>For whoever is helping today. Check chores off on the Kids tab.</p><div class="tdkids">${kids().map(one).join('') || '<p>No children here yet.</p>'}</div></div>`; }
+
 /* ---------- Parents tab ---------- */
 export const about = () => { const n = kids().reduce((a, k) => a + L.owed(k.id).length, 0); return n ? `${pl(n, 'reward')} to give` : 'Chores, themes, weekly goals and rewards'; };
 const planOf = c => { if (c.days === 'once') return 'Once a week, any day'; const d = [...c.days].sort().join(''); return `${{'0123456': 'Every day', '12345': 'Monday to Friday', '06': 'Weekends', '01234': 'School nights'}[d] || [1, 2, 3, 4, 5, 6, 0].filter(x => c.days.includes(x)).map(x => DAYS[x]).join(', ')}${c.when === 'any' ? '' : ', ' + L.WHEN.find(x => x[0] === c.when)?.[1].toLowerCase()}`; };
@@ -76,7 +90,7 @@ export function setup(id) {
   <div class="chpic">${own ? `<img src="${own}" alt="Current chart picture">` : ''}<div><p>Use a photo of a favorite toy in place of the theme's character. It stays in your family's private data.</p><div class="quick"><label class="btn alt">Choose a picture<input type="file" id="f-chore" data-c="photo" data-k="chore-${esc(k.id)}" accept="image/*" class="sr"></label>${own ? `<button class="btn alt" data-a="nopic" data-k="chore-${esc(k.id)}">Remove picture</button>` : ''}</div></div></div>
   </div><div>
   <h2>This week</h2><p>${s.paper ? 'Paper only. Nothing needs entering.' : w.need ? `<b>${w.pts} of ${w.need}</b> points toward the goal, from ${pl(w.count, 'finished chore')}.` : 'Add chores with points to set a weekly goal.'}</p>
-  <ul class="chdone">${done.slice(0, 12).map(([key, e]) => `<li class="chrow"><span class="cht"><b>${esc(e.v.n)}</b><small>${L.label(e.v.d || now, {weekday: 'long'})}</small></span><button class="quiet" data-a="chagain" data-k="${esc(k.id)}" data-w="${w.week}" data-key="${esc(key)}" aria-label="Not finished yet: ${esc(e.v.n)}">Not finished yet</button></li>`).join('')}</ul>
+  <ul class="chdone">${done.slice(0, 12).map(([key, e]) => `<li class="chrow"><span class="cht"><b>${esc(e.v.n)}</b><small>${L.label(e.v.d || now, {weekday: 'long'})}</small></span><button class="quiet" data-a="chagain" data-k="${esc(k.id)}" data-w="${w.week}" data-key="${esc(key)}" aria-label="Undo: ${esc(e.v.n)}">Undo</button></li>`).join('')}</ul>
   <form class="stackf" data-f="chsay" data-k="${esc(k.id)}"><label>Leave a note on today's chart<input id="t-chsay" list="chpraise" maxlength="120" required autocomplete="off" placeholder="${PRAISE[0]}"></label><datalist id="chpraise">${PRAISE.map(p => `<option value="${p}">`).join('')}</datalist><div class="quick"><button class="btn alt">Add note</button></div>${w.say(now) ? `<p class="none">Today's note: ${esc(w.say(now))}</p>` : ''}</form>
   <h2>Keeping track</h2><label>How ${esc(k.name)}'s chores are checked off<select id="chpaper" data-c="chpaper" data-k="${esc(k.id)}"><option value="">On screen, or copied from paper</option><option value="1" ${s.paper ? 'selected' : ''}>Paper only, nothing to enter</option></select></label>${sw('chstepson', 'Show small steps', s.steps, `data-k="${esc(k.id)}"`, 'On the chart and the daily sheet')}
   <h2>Games on the Kids tab</h2><label>When ${esc(k.name)} is chosen<select id="chgames" data-c="chgames" data-k="${esc(k.id)}">${[['show', 'Always show games'], ['after', 'Open after chores'], ['hide', 'Hide games']].map(([v, n]) => `<option value="${v}" ${s.games === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><p class="none">After chores means the day's chores, except evening ones. The games also check this when a battle, level or question starts. Key Steps piano only loses its link here, so a saved bookmark still opens it.</p><fieldset class="chgamelist"><legend>${esc(k.name)}'s games</legend>${GAMES.map(g => sw('chgame', fullName(g), !s.off.includes(g.id), `data-k="${esc(k.id)}" data-g="${g.id}"`, g.for, g.id)).join('')}</fieldset>
@@ -145,10 +159,12 @@ export const FORM = {
   chsay: f => { const i = $('#t-chsay'), t = i.value.trim(); i.value = ''; if (t) L.put(f.dataset.k, L.monday(), 'say.' + today(), t); },
   chrew: f => { const i = $('#t-chrew'), t = i.value.trim(), r = L.setOf(f.dataset.k).rewards; i.value = ''; if (t && !r.includes(t)) L.saveSet(f.dataset.k, {rewards: [...r, t]}); },
 };
+// Key Steps adds a player for each child who has a piano record. A child who started without the piano gets an empty one here.
+const pianist = k => { if (!store.all('prog').some(p => p.kid === k && p.game === 'piano')) store.set(`prog.piano.${k}.setup`, 'prog', {kid: k, game: 'piano', c: {}, best: {stars: 0, badges: 0}, les: {}, days: {}, miss: {}, bdg: [], log: [], skills: {}, badges: {}, cr: {}, map: {}, hats: {}}); };
 export const CHG = {
   chstep: e => { const {id, n, p} = e.dataset, l = stepsAt(id), v = e.value.trim(); if (!v || !l[n]) return; l[n][p] = v; L.saveSteps(id, l); if (p === 'i') stepper(id, e.id); },
   cheasy: e => L.setEasy(e.dataset.k, e.dataset.d, e.checked), chkeep: e => { const {k, id} = e.dataset, l = L.setOf(k).easy.filter(x => x !== id); L.saveSet(k, {easy: e.checked ? [...l, id] : l}); }, chopen: e => L.openGames(e.dataset.k, e.checked), chpaperwon: e => L.paperWon(e.dataset.k, L.monday(), e.checked),
-  chpaper: e => L.saveSet(e.dataset.k, {paper: !!e.value}), chstepson: e => L.saveSet(e.dataset.k, {steps: e.checked}), chgames: e => L.saveSet(e.dataset.k, {games: e.value}), chgame: e => { const {k, g} = e.dataset, off = L.setOf(k).off.filter(x => x !== g); L.saveSet(k, {off: e.checked ? off : [...off, g]}); },
+  chpaper: e => L.saveSet(e.dataset.k, {paper: !!e.value}), chstepson: e => L.saveSet(e.dataset.k, {steps: e.checked}), chgames: e => L.saveSet(e.dataset.k, {games: e.value}), chgame: e => { const {k, g} = e.dataset, off = L.setOf(k).off.filter(x => x !== g); L.saveSet(k, {off: e.checked ? off : [...off, g]}); if (g === 'piano' && e.checked) pianist(k); },
   chtheme: e => L.saveSet(e.dataset.k, {theme: e.value}), chlabel: e => L.saveSet(e.dataset.k, {label: e.value.trim()}), chgoal: e => L.saveSet(e.dataset.k, {goal: +e.value}),
   chage: e => { local.set('fam:chage.' + e.dataset.k, e.value); document.querySelectorAll('.chopt[data-age]').forEach(l => { l.hidden = +l.dataset.age > +e.value; }); },
 };
