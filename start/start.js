@@ -15,9 +15,9 @@ const $ = s => document.querySelector(s), KEY = 'hubtrial', LAST = 5;
 const DAYS = [['1', 'Mon'], ['2', 'Tue'], ['3', 'Wed'], ['4', 'Thu'], ['5', 'Fri'], ['6', 'Sat'], ['0', 'Sun']];
 // Half-finished answers last until this browser tab closes, so a reload or the Back button loses nothing.
 const save = () => { if (d) try { sessionStorage.setItem(KEY, JSON.stringify({d, to})); } catch {} };
-const child = n => ({...F.newKid(n), age: '', acts: [], theme: '', jobs: null, off: null});
+const child = n => ({...F.newKid(n), age: '', acts: [], theme: '', jobs: null, own: [], off: null});
 const fresh = () => ({help: [], family: '', g: [''], open: '', limit: '', kids: [child(1)]});
-function recall() { if (d) return; let s; try { s = JSON.parse(sessionStorage.getItem(KEY)); } catch {} to ||= contact(s?.to); d = Array.isArray(s?.d?.kids) ? {...s.d, help: F.goals(s.d.help), kids: s.d.kids.map(k => ({...k, age: F.GRADES[k.age] ? k.age : ''}))} : fresh(); }
+function recall() { if (d) return; let s; try { s = JSON.parse(sessionStorage.getItem(KEY)); } catch {} to ||= contact(s?.to); d = Array.isArray(s?.d?.kids) ? {...s.d, help: F.goals(s.d.help), kids: s.d.kids.map(k => ({...k, own: k.own || [], age: F.GRADES[k.age] ? k.age : ''}))} : fresh(); }
 
 /* ---------- where feedback goes ----------
    The address is a setting of the family that shares the trial, and travels inside the link. It is never in the public code. */
@@ -72,6 +72,15 @@ function addOwn(i) { const k = d.kids[i], v = ($('#tr-mine-' + i)?.value ?? mine
   k.acts.push(known ? [known, ''] : ['own', '', v]); return k.acts.length - 1; }
 const toDays = (i, n) => { save(); H.render(); $(`#tr-day-${i}-${n}-1`)?.focus(); };
 
+/* Their own chores, on the screen with the suggested ones. What is typed waits in job until "Add chore", Enter or Next adds it. */
+let job = {}; const jobOf = k => job[k.id] ||= {t: '', o: 'day'}, fullOwn = k => k.own.length >= F.MOST_OWN;
+function addJob(i) { const k = d.kids[i], j = jobOf(k), v = ($('#tr-newjob-' + i)?.value ?? j.t).replace(/\s+/g, ' ').trim().slice(0, F.JOB_LENGTH), same = t => t.toLowerCase() === v.toLowerCase(); if (!v || fullOwn(k)) return false;
+  const known = F.fitting(+k.age, d.help).find(same), old = k.own.find(x => same(x[0])), often = $('#tr-often-' + i)?.value || j.o; job[k.id] = null; // a suggested chore typed by hand is just turned on
+  if (known) k.jobs = [...new Set([...k.jobs, known])]; else if (old) old[1] = often; else k.own.push([v, often]); return true; }
+const jobAdded = i => { save(); H.render(); $('#tr-newjob-' + i)?.focus(); };
+const addBox = (k, i) => fullOwn(k) ? `<p class="none">That is ${F.MOST_OWN} of your own. Tap one to take it off, or add more later under Parents.</p>`
+  : `<div class="trrow trjob"><label>Add your own chore<input id="tr-newjob-${i}" data-c="tr" data-p="newjob.${i}" value="${H.esc(jobOf(k).t)}" placeholder="Eg: Feed the fish" maxlength="${F.JOB_LENGTH}" autocomplete="off"></label>${menu('often-' + i, 'often.' + i, 'How often', Object.fromEntries(Object.entries(F.OFTEN).map(([o, x]) => [o, x[0]])), jobOf(k).o)}<button type="button" class="btn alt" data-a="trjob" data-i="${i}" aria-label="Add this chore for ${name(i)}">Add chore</button></div>`;
+
 const daysOf = (k, i, n) => { const a = k.acts[n], what = H.esc(F.activity(a)[0]); return `<div class="trdays" role="group" aria-label="Days for ${what}"><b>${what}: which days?</b><div class="trchips">${DAYS.map(([v, t]) => chip('checkbox', `day-${i}-${n}-${v}`, `day.${i}.${n}`, v, a[1].includes(v), t)).join('')}</div>${oops(`tr-day-${i}-${n}-1`)}</div>`; }; // sits right under its activity
 const gameBox = (k, i, g) => `<label>${input('checkbox', `game-${i}-${g.id}`, 'game.' + i, g.id, !k.off.includes(g.id))}<span><b>${g.name}</b>${g.for}</span></label>`;
 const STEP = {
@@ -85,8 +94,8 @@ const STEP = {
   3: ['What do they do each week?', `Pick up to ${F.MOST_ACTS} for each child, or add your own, then the days. Nothing regular? Skip this screen.`, () => each((k, i) => group(i,
     `<div class="trchips">${Object.entries(F.ACTIVITIES).map(([a, x]) => { const n = k.acts.findIndex(y => y[0] === a), on = n >= 0; return chip('checkbox', `act-${i}-${a}`, 'act.' + i, a, on, `<i aria-hidden="true">${x[2]}</i>${x[0]}`, !on && full(k) ? 'disabled' : '') + (on ? daysOf(k, i, n) : ''); }).join('')}${k.acts.map((a, n) => a[0] === 'own' ? chip('checkbox', `own-${i}-${n}`, `drop.${i}.${n}`, a[2], true, `<i aria-hidden="true">${F.activity(a)[2]}</i>${H.esc(a[2])}`) + daysOf(k, i, n) : '').join('')}</div>
     ${full(k) ? `<p class="none">That is ${F.MOST_ACTS}. Tap one to take it off.</p>` : `<div class="trrow trown"><label>Something else<input id="tr-mine-${i}" data-c="tr" data-p="mine.${i}" value="${H.esc(mine[k.id])}" placeholder="Eg: Choir" maxlength="${F.OWN_LENGTH}" autocomplete="off"></label><button type="button" class="btn alt" data-a="trown" data-i="${i}">Add your own</button></div>`}`))],
-  4: ['Which chores should they start with?', 'We chose three to begin. A few done well usually stick better than a long list.', () => each((k, i) => { const list = F.fitting(+k.age, d.help), jobs = k.jobs, show = more[k.id] ? list : list.filter((t, n) => n < 6 || jobs.includes(t));
-    return group(i, `<div class="trchips">${show.map(t => { const c = F.pick(t); return chip('checkbox', `job-${i}-${t.replace(/\W/g, '')}`, 'job.' + i, t, jobs.includes(t), `<i aria-hidden="true">${c.icon}</i>${H.esc(t)}`); }).join('')}</div>${show.length < list.length ? `<div><button type="button" class="quiet" data-a="trmore" data-k="${H.esc(k.id)}">Show ${list.length - show.length} more</button></div>` : ''}${jobs.length > 5 ? '<p class="trnote">That is a lot to start with. You can add more once these feel easy.</p>' : ''}
+  4: ['Which chores should they start with?', 'We chose three to begin. A few done well usually stick better than a long list. You can also add your own.', () => each((k, i) => { const list = F.fitting(+k.age, d.help), jobs = k.jobs, show = more[k.id] ? list : list.filter((t, n) => n < 6 || jobs.includes(t));
+    return group(i, `<div class="trchips">${show.map(t => { const c = F.pick(t); return chip('checkbox', `job-${i}-${t.replace(/\W/g, '')}`, 'job.' + i, t, jobs.includes(t), `<i aria-hidden="true">${c.icon}</i>${H.esc(t)}`); }).join('')}${k.own.map(([t, o], n) => chip('checkbox', `ownjob-${i}-${n}`, `jobdrop.${i}.${n}`, t, true, `<i aria-hidden="true">⭐</i><b>${H.esc(t)}, ${F.OFTEN[o][0].toLowerCase()}</b>`)).join('')}</div>${show.length < list.length ? `<div><button type="button" class="quiet" data-a="trmore" data-k="${H.esc(k.id)}">Show ${list.length - show.length} more</button></div>` : ''}${addBox(k, i)}${jobs.length + k.own.length > 5 ? '<p class="trnote">That is a lot to start with. You can add more once these feel easy.</p>' : ''}
     ${k.acts.length ? `<p class="none">Also on the chart: ${F.packs(k).map(c => `${H.esc(c.text)} (${DAYS.filter(x => c.days.includes(+x[0])).map(x => x[1]).join(', ')})`).join('; ')}.</p>` : ''}`); })],
   5: ['Pick a look and the games', 'The theme is for the chore chart and the printed sheets, and the Parents tab has more. Turn off a game to leave it out.', () => `${each((k, i) => group(i,
     `<div class="chthemes" role="radiogroup" aria-label="Chart theme for ${name(i)}">${Object.entries(THEMES).filter(([id]) => F.SETUP_THEMES.includes(id) || id === k.theme).map(([id, t]) => `<label>${input('radio', `theme-${i}-${id}`, 'theme.' + i, id, k.theme === id)}<span class="chthumb">${scene(id)}<span class="${t.tall ? 'tall' : ''}">${t.move}</span></span>${t.n}</label>`).join('')}</div>
@@ -185,10 +194,10 @@ async function draw() { if (!$('#trqr')) return; const {default: qr} = await imp
   $('#paper').innerHTML = `<div class="ppage trpaper"><h1>Try FridgeFort</h1><p>Chore charts, a family week and learning games. Free for 14 days, with no account.</p>${svg}<p>Point a phone or tablet camera at the code.</p></div>`; }
 
 export const ACT = {
-  trnew: () => { recall(); go(0); }, trgo: x => { recall(); go(+x.n, x.back); }, trclear: () => { d = fresh(); more = {}; mine = {}; go(1); },
+  trnew: () => { recall(); go(0); }, trgo: x => { recall(); go(+x.n, x.back); }, trclear: () => { d = fresh(); more = {}; mine = {}; job = {}; go(1); },
   tradd: () => { const n = [1, 2, 3, 4, 5, 6].find(n => !d.kids.some(k => k.id === 'kid' + n)); d.kids.push(child(n)); save(); H.render(); $(`#tr-name-${d.kids.length - 1}`)?.focus(); },
   trgadd: () => { const l = listed(); l.push(''); save(); H.render(); $(`#tr-g-${l.length - 1}`)?.focus(); }, trgdrop: x => { listed().splice(+x.i, 1); err = bad = ''; save(); H.render(); $('#tr-g-0')?.focus(); },
-  trdrop: x => { d.kids.splice(+x.i, 1); err = bad = ''; save(); H.render(); $('#tr-name-0')?.focus(); }, trown: x => { const n = addOwn(+x.i); err = bad = ''; if (n < 0) $('#tr-mine-' + x.i)?.focus(); else toDays(x.i, n); }, trmore: x => { more[x.k] = 1; H.render(); },
+  trdrop: x => { d.kids.splice(+x.i, 1); err = bad = ''; save(); H.render(); $('#tr-name-0')?.focus(); }, trown: x => { const n = addOwn(+x.i); err = bad = ''; if (n < 0) $('#tr-mine-' + x.i)?.focus(); else toDays(x.i, n); }, trjob: x => { err = bad = ''; if (addJob(+x.i)) jobAdded(x.i); else $('#tr-newjob-' + x.i)?.focus(); }, trmore: x => { more[x.k] = 1; H.render(); },
   trhome: () => { history.replaceState(null, '', location.pathname); H.page('home'); scrollTo(0, 0); },
   trin: () => { history.replaceState(null, '', location.pathname); H.tab('parents'); $('#sthead')?.focus({preventScroll: true}); },
   trput: x => { H.close(); if (back) back.say(x.k === 'all' ? putBack(back.b) : add()); back = null; },
@@ -203,6 +212,7 @@ export const ACT = {
 export const FORM = {
   trnames: () => { err = wrong(own); if (!err) { const g = names(own); own = null; saveSettings({grownups: g}); H.render(); scrollTo(0, 0); } else fail(['tr-g-0', err]); },
   trnext: () => { if (at === 3) for (const i of d.kids.keys()) { const n = addOwn(i); if (n >= 0) { if (d.kids[i].acts[n][1]) return toDays(i, n); save(); return fail([`tr-day-${i}-${n}-1`, `Now pick the days for ${F.activity(d.kids[i].acts[n])[0]}.`]); } }
+    if (at === 4) { const on = /^tr-newjob-(\d)$/.exec(document.activeElement?.id)?.[1]; if (on && addJob(+on)) return jobAdded(on); d.kids.forEach((k, i) => addJob(i)); } // Enter adds a chore and stays here. Next adds it and goes on.
     err = bad = ''; const no = check(); if (no) return fail(no); if (at === LAST) begin(); else go(at + 1); },
   trsay: () => { const c = contact(demo.trial()?.to), t = words(); if (c) { location.href = address(c, t); said(`If nothing opened, tap Copy it and paste it into a message to ${c}.`); } else navigator.share({text: t}).then(() => said('Shared. Thank you.'), () => {}); },
 };
@@ -218,6 +228,7 @@ export const CHG = {
     else if (what === 'drop') k.acts = k.acts.filter((a, x) => x !== +n); else if (what === 'mine') mine[k.id] = v;
     else if (what === 'day') k.acts[n][1] = DAYS.map(x => x[0]).filter(x => x === v ? e.checked : k.acts[n][1].includes(x)).join('');
     else if (what === 'job') k.jobs = e.checked ? [...k.jobs, v] : k.jobs.filter(t => t !== v);
+    else if (what === 'jobdrop') k.own = k.own.filter((x, m) => m !== +n); else if (what === 'newjob') jobOf(k).t = v; else if (what === 'often') jobOf(k).o = v;
     else if (what === 'game') k.off = e.checked ? k.off.filter(g => g !== v) : [...k.off, v];
     save(); H.soon(); },
   trto: e => { const v = e.value.trim(), c = contact(v); if (v && !c) { $('.trshare .err').textContent = 'That does not look like an email or a phone number.'; return; } saveSettings({feedback: c}); H.soon(); },
