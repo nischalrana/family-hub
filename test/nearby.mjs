@@ -1,6 +1,7 @@
 // Checks matching two devices: the newer copy wins, nothing is lost or repeated, and damaged data is refused.
 import {index, news, take, good, pieces, joiner} from '../nearby/match.js';
 import {pack, unpack} from '../nearby/link.js';
+import {device, kinds, apart, span, words} from '../nearby/report.js';
 let bad = 0; const ok = (m, v, ...x) => { if (!v) { bad++; console.log('FAIL', m, ...x); } }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const dev = o => { const raw = new Map(Object.entries(o)); return {_raw: raw, told: 0, _put(id, r) { raw.set(id, r); }, kept: () => true, _tell() { this.told++; }}; };
 const doc = (u, t, x) => ({k: 'todo', d: t ? {t} : {}, u, ...(x ? {x: 1} : {})}), sort = s => [...s._raw].sort(([a], [b]) => a < b ? -1 : 1);
@@ -21,4 +22,7 @@ const code = pack('offer', sdp(loop, hidden, wifi, other)), back = unpack(code);
 ok('a code is short enough to scan', code.length < 230, code.length); ok('and holds what is needed', back.type === 'offer' && ['ice-ufrag:aB+/', 'ice-pwd:abcdefghijklmnopqrstuv+/', '192.168.1.20 50123', '.local 50124', '00:07:0E'].every(x => back.sdp.includes(x)) && !/127\.0\.0\.1 4000|tcp/.test(back.sdp)); ok('the answer is told apart', unpack(pack('answer', sdp(wifi))).type === 'answer');
 ok('no network is explained', (() => { try { pack('offer', sdp(loop)); } catch (e) { return /not on a network/.test(e.message); } })());
 for (const c of ['', 'https://example.com', 'FHN1|A', code.replace('FHN1', 'FHN2'), code.replace('|A|', '|C|'), code.replace('50123', '99999'), code.replace('192.168.1.20', '1.1.1.1\r\na=x'), code.replace('aB+/', 'a\r\nb=1'), code.slice(0, 60)]) ok('refused code: ' + JSON.stringify(c).slice(0, 40), unpack(c) === null);
+{ const ua = (userAgent, maxTouchPoints = 0) => device({userAgent, maxTouchPoints}), mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15';
+  ok('an iPad is not called a Mac', ua(mac, 5) === 'iPad, Safari 26.1' && ua(mac) === 'Mac, Safari 26.1'); ok('phones and Chromebooks are named', ua('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36') === 'Android phone, Chrome 140' && ua('Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36') === 'Chromebook, Chrome 140');
+  const w = words({result: 'connected', role: 'first', me: 'iPad', mine: kinds(code), took: 1840, clock: apart(1e6, 1e6 + 42e4)}); ok('the report gives kinds of address, never the address', /1 plain, 1 hidden/.test(w) && !/192|\.local|50123/.test(w)); ok('and the times', /Connecting: 1\.8 s/.test(w) && /Clocks apart: 7 minutes/.test(w)); ok('an unreadable clock is left out', apart('x') === null && span(3 * 864e5) === '3 days'); }
 console.log(bad ? `${bad} problems` : 'Matching two devices: all fine'); process.exit(bad ? 1 : 0);
