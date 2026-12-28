@@ -1,5 +1,5 @@
 /* The parents' week: where appointments, dates and activities are entered, and a full Letter page to print. For grown-ups only. */
-import {store, kids, settings, local, today, demo} from '../shared/store.js';
+import {store, kids, settings, local, today} from '../shared/store.js';
 import {timeOf, total, say} from '../shared/screen.js';
 import * as L from '../chores/logic.js';
 import * as E from './events.js';
@@ -30,8 +30,8 @@ function sheet(mon) {
   const soon = E.all().filter(e => show(e) && e.repeat !== 'week').map(e => [E.next(e, L.plus(sun, 1)), e]).filter(([d, e]) => d && d <= L.plus(sun, 28) && !(e.to && e.date <= sun)).sort((a, b) => a[0].localeCompare(b[0]) || a[1].time.localeCompare(b[1].time));
   const big = days.flatMap(d => E.on(d).filter(e => show(e) && e.kind === 'date' && (d === e.date || e.repeat || (d === mon && !E.long(e)))).map(e => [d, e]));
   const going = E.all().filter(e => show(e) && days.some(d => E.isOn(e, d) && E.quiet(e, d)));
-  const stat = k => { const now = L.week(k.id, mon), w = mon <= L.monday() ? now : L.week(k.id, L.monday()), owed = L.owed(k.id), span = L.weekDays(w.week), said = live ? 'this week' : `the week of ${date(w.week)}`, time = say(total(timeOf(k.id), span)), plan = L.choresOf(k.id).filter(c => c.days === 'once').map(c => c.text);
-    return `<div class="wkid"><b>${esc(k.name)}</b><p>${w.need ? `${w.pts} of ${w.need} chore points ${live ? said : `in ${said}`}${w.won ? ', goal reached' : ''}` : 'No chore goal yet'}</p><p>Screen time ${live ? said : `in ${said}`}: ${time}</p>${now.pick ? `<p>Working toward: ${esc(now.pick)}</p>` : ''}${owed.length ? `<p><b>Reward to give:</b> ${esc(owed.map(x => x.pick || 'not chosen yet').join(', '))}</p>` : ''}${plan.length ? `<p>Any-day chores: ${esc(plan.join(', '))}</p>` : ''}</div>`; };
+  const stat = k => { const now = L.week(k.id, mon), w = live ? now : L.week(k.id, L.monday()), owed = L.owed(k.id), span = L.weekDays(L.monday()), time = say(total(timeOf(k.id), span)), plan = L.choresOf(k.id).filter(c => c.days === 'once').map(c => c.text);
+    return `<div class="wkid"><b>${esc(k.name)}</b><p>${w.need ? `${w.pts} of ${w.need} chore points this week${w.won ? ', goal reached' : ''}` : 'No chore goal yet'}</p><p>Screen time this week: ${time}</p>${now.pick ? `<p>Working toward: ${esc(now.pick)}</p>` : ''}${owed.length ? `<p><b>Reward to give:</b> ${esc(owed.map(x => x.pick || 'not chosen yet').join(', '))}</p>` : ''}${plan.length ? `<p>Any-day chores: ${esc(plan.join(', '))}</p>` : ''}</div>`; };
   const box = '<i class="wbox"></i>', side = (h, x) => `<section><h3>${h}</h3>${x}</section>`;
   return `<article class="wsheet" aria-label="Parents' week"><header><div><h2>Our week</h2><p>${date(mon, {month: 'long', day: 'numeric'})} to ${date(sun, {month: 'long', day: 'numeric', year: 'numeric'})}</p></div><p class="wfor">For parents<br><small>Printed ${date(today())}</small></p></header>
   ${big.length ? `<p class="wbig"><b>Important this week:</b> ${big.map(([d, e]) => `${esc(e.text)} (${DAYS[L.dow(d)]})`).join(', ')}</p>` : ''}
@@ -46,8 +46,7 @@ function sheet(mon) {
 // The preview and its choices, also shown under Printables.
 export function printing() { const mon = monday();
   const tick = (k, n) => `<label class="plopt"><input type="checkbox" id="plo-${k}" data-c="plopt" data-n="${k}" ${opt[k] ? 'checked' : ''}>${n}</label>`;
-  const ends = [0, 6].includes(L.dow(today())) ? `<div class="quick plends" role="group" aria-label="Which week">${[[0, 'Review this week'], [1, 'Plan next week']].map(([n, t]) => `<button class="btn alt" id="plw-${n}" data-a="plweek" data-n="${n}" aria-pressed="${shift() === n}">${t}</button>`).join('')}</div>` : '';
-  return `${ends}<div class="tkday plnav"><button class="btn alt" id="plback" data-a="plgo" data-by="-1" aria-label="Week before">‹</button><b role="status">${shift() === 0 ? 'This week' : shift() === 1 ? 'Next week' : 'Week'} of ${date(mon, {month: 'long', day: 'numeric'})}</b><button class="btn alt" id="plfwd" data-a="plgo" data-by="1" aria-label="Week after">›</button></div>
+  return `<div class="tkday plnav"><button class="btn alt" id="plback" data-a="plgo" data-by="-1" aria-label="Week before">‹</button><b role="status">${shift() === 0 ? 'This week' : shift() === 1 ? 'Next week' : 'Week'} of ${date(mon, {month: 'long', day: 'numeric'})}</b><button class="btn alt" id="plfwd" data-a="plgo" data-by="1" aria-label="Week after">›</button></div>
   ${tick('todos', 'To-dos')}${tick('chores', "The kids' points and screen time")}${tick('secret', 'Parents-only events')}
   <div class="wfit">${sheet(mon)}</div><p class="wfull" role="status" hidden>This week holds more than one page can show. Turn off a section above, or shorten some notes.</p>
   <button class="btn" id="plprint" data-a="print">Print this page</button><p class="none">Fills one sheet of Letter paper. Set the scale to 100% or Default.</p>`; }
@@ -57,7 +56,7 @@ export function view() {
   return `<div class="plpage"><section><div class="plhead"><h2>Appointments, dates and activities</h2><button class="btn" id="pladd" data-a="pledit">Add</button></div>
   ${up.length ? `<ul>${up.map(row).join('')}</ul>` : '<p class="none">Nothing yet. Add a dentist visit, a birthday or a weekly practice.</p>'}
   ${old.length ? `<details id="plold"><summary>Finished (${old.length})</summary><ul>${old.map(row).join('')}</ul></details>` : ''}
-  <p class="none">These are saved with your family's private data.${settings().cal ? ' They are separate from your linked calendar.' : ''}</p></section>
+  <p class="none">These are saved with your family's private data. They are separate from your linked calendar.</p></section>
   <section><h2>Print the week</h2>${printing()}</section></div>`; }
 // Shrinks the text until each page fits, then copies the pages to the printer's version.
 function fit() { const all = document.querySelectorAll('.wfit'); if (!all.length) return; all.forEach(fitOne); H.paper([...all].map(f => `<div class="ppage">${f.innerHTML}</div>`).join('')); }
@@ -88,9 +87,8 @@ function editor(id) { const {esc} = H, now = today(), e = (id && E.get(id)) || {
   ${id && e.repeat === 'week' && up ? `<button type="button" class="quiet" data-a="plskip" data-id="${esc(id)}" data-d="${up}">Call off just ${full(up)}</button>` : ''}</form>`); }
 
 export const ACT = {
-  plweek: d => { off = +d.n; H.render(); },
   pledit: d => editor(d.id), plgo: d => { off = Math.max(-8, Math.min(52, shift() + +d.by)); H.render(); },
-  plask: d => { const e = E.get(d.id); if (e) H.open(`<div class="stackf"><h2>Delete "${H.esc(e.text)}"?</h2><p>${e.repeat ? 'Every repeat goes, past ones too.' : demo.on ? 'It cannot be brought back.' : 'It disappears from every device.'}</p><div class="quick"><button class="btn" data-a="pldrop" data-id="${H.esc(d.id)}">Delete</button><button class="btn alt" data-a="close">Cancel</button></div></div>`); },
+  plask: d => { const e = E.get(d.id); if (e) H.open(`<div class="stackf"><h2>Delete "${H.esc(e.text)}"?</h2><p>${e.repeat ? 'Every repeat goes, past ones too.' : 'It disappears from every device.'}</p><div class="quick"><button class="btn" data-a="pldrop" data-id="${H.esc(d.id)}">Delete</button><button class="btn alt" data-a="close">Cancel</button></div></div>`); },
   pldrop: d => { H.close(); E.drop(d.id); $('#live').textContent = 'Deleted.'; }, plskip: d => { H.close(); E.skip(d.id, d.d); $('#live').textContent = `Called off for ${full(d.d)}.`; },
 };
 export const FORM = {

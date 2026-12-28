@@ -142,9 +142,6 @@ export const packs = k => k.acts.filter(a => a[0]).map(packing);
 // Games that open after chores wait only for morning and daytime ones, so a child with none of those never waits.
 export const waits = k => k.jobs.map(pick).some(c => c.days !== 'once' && c.when !== 'eve');
 export const themeFor = (k, i) => { const kinds = k.acts.map(a => activity(a)?.[1]); return kinds.includes('Dance') ? 'dance' : kinds.includes('Sports') ? 'sport' : ['peak', 'ocean', 'unicorn', 'space', 'kitten', 'train'][i % 6]; };
-/* The youngest children start with three games they can play by touch and picture. The form offers the rest as "Better with a grown-up". */
-export const LITTLE = ['math', 'memory', 'mancala'];
-export const little = age => +age === 4, offFor = age => little(age) ? GAMES.map(g => g.id).filter(id => !LITTLE.includes(id)) : [];
 export const playFor = help => goals(help).includes('screens') ? {open: 'after', limit: '10'} : {open: 'show', limit: '15'};
 /* The top of the page. "Smith" becomes "The Smith FridgeFort"; words that already read like a title stay as typed. */
 export const topOf = v => { v = v.trim(); if (!v) return {family: '', title: 'hub'}; if (/\b(famil(y|ies)|hub|fridge ?fort|homes?|house|household|hq|crew|team|clan)\b/i.test(v)) return {family: v.replace(/^the\s+/i, '').replace(/(\s+(family|hub|fridge ?fort|home|house|household|hq|base))+$/i, '').slice(0, 30), title: v}; return {family: v.replace(/^the\s+/i, ''), title: 'the2'}; };

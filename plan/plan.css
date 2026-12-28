@@ -13,5 +13,3 @@
 .wfit{position:relative;aspect-ratio:8.5/10.98;overflow:hidden;border:1px solid var(--line);box-shadow:0 2px 10px rgba(20,40,60,.14);margin:8px 0 14px}.wfit .wsheet{transform-origin:0 0}.wfull{color:#b3001b;font-weight:700;margin-bottom:8px}
 .plform fieldset{border:0;padding:0;margin:0}.plform legend{font-weight:700;padding:0}.pltwo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.plform:not(:has([name=repeat][value=week]:checked)) .plweek{display:none}.plform:not(:has([name=repeat][value=""]:checked)) .plonce{display:none}.plstick{position:sticky;bottom:-22px;background:#fff;padding-block:12px}
 @media(max-width:760px){.plpage{grid-template-columns:minmax(0,1fr)}}
-
-.plends{margin-bottom:8px}.plends [aria-pressed=true]{background:var(--main);color:#fff}
