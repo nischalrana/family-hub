@@ -13,7 +13,7 @@ export const TITLES = {the2: f => `The ${f} FridgeFort`, hub: f => `${f} FridgeF
 export const HELP = {evenings: 'Busy weekday evenings', chores: 'Chores and routines', learning: 'Learning a little every day', screens: 'Less screen time', together: 'Keeping every grown-up in the loop'};
 export const COVERS = {'': 'Family photos, a new one each visit', hills: 'Mountains', dance: 'Dance stage', sport: 'Sports field', ocean: 'Ocean', space: 'Space', dino: 'Dinosaur valley', race: 'Race track', train: 'Train line', princess: 'Princess castle', unicorn: 'Unicorn meadow', mermaid: 'Mermaid lagoon', fairy: 'Fairy garden'};
 export const COLORS = {'': ['Blue', '#1c6fa8'], green: ['Green', '#1f7a45'], teal: ['Teal', '#0c6f7f'], purple: ['Purple', '#6a3fb0'], berry: ['Berry', '#b3264a'], brown: ['Brown', '#8a5200']};
-export const ICONS = {'': 'Mountain', '🩰': '🩰 Ballet shoes', '⚽': '⚽ Soccer ball', '🏀': '🏀 Basketball', '🎵': '🎵 Music', '🎨': '🎨 Paint', '🐾': '🐾 Paw prints', '🏡': '🏡 House', '⭐': '⭐ Star'};
+export const ICONS = {'': 'Fort', '🩰': '🩰 Ballet shoes', '⚽': '⚽ Soccer ball', '🏀': '🏀 Basketball', '🎵': '🎵 Music', '🎨': '🎨 Paint', '🐾': '🐾 Paw prints', '🏡': '🏡 House', '⭐': '⭐ Star'};
 export const SAMPLE = {week: 'One good week', month: 'A full month', new: 'Just starting, nothing done yet'};
 export const DAYS = {1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday', 0: 'Sunday', 24: 'Tue and Thu', 13: 'Mon and Wed', 135: 'Mon, Wed, Fri', 60: 'Sat and Sun'};
 // Each activity: name on the form, kind (for the chart name), picture, the child's job, what finished looks like, and the parents' to-do.
@@ -141,7 +141,9 @@ export const suggested = (age, help) => fitting(age, help).slice(0, 3); // a few
 export const packs = k => k.acts.filter(a => a[0]).map(packing);
 // Games that open after chores wait only for morning and daytime ones, so a child with none of those never waits.
 export const waits = k => k.jobs.map(pick).some(c => c.days !== 'once' && c.when !== 'eve');
-export const themeFor = (k, i) => { const kinds = k.acts.map(a => activity(a)?.[1]); return kinds.includes('Dance') ? 'dance' : kinds.includes('Sports') ? 'sport' : ['peak', 'ocean', 'unicorn', 'space', 'kitten', 'train'][i % 6]; };
+// Setup shows ten themes, to keep the page short. The rest stay on the Parents tab, so nothing here may suggest one.
+export const SETUP_THEMES = ['race', 'princess', 'dino', 'unicorn', 'space', 'mermaid', 'dance', 'sport', 'doll', 'train'];
+export const themeFor = (k, i) => { const kinds = k.acts.map(a => activity(a)?.[1]); return kinds.includes('Dance') ? 'dance' : kinds.includes('Sports') ? 'sport' : ['train', 'mermaid', 'unicorn', 'space', 'dino', 'race'][i % 6]; };
 /* The youngest children start with three games they can play by touch and picture. The form offers the rest as "Better with a grown-up". */
 export const LITTLE = ['math', 'memory', 'mancala'];
 export const little = age => +age === 4, offFor = age => little(age) ? GAMES.map(g => g.id).filter(id => !LITTLE.includes(id)) : [];

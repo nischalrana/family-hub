@@ -1,13 +1,19 @@
-/* The "Who should read to you?" panel (speech.js). The game page supplies .ov, .ovc, .btn and the colors. */
-.vpc{max-width:560px;text-align:left;max-height:calc(100dvh - 32px);overflow:auto}
-.vpc h2{text-align:center}
+/* The "Who should read to you?" panel (speech.js), the same in every game. The game's own colors are used where it has them. */
+#vpanel{--vl:var(--line,#d9e0e6);--vm:var(--muted,var(--soft,#55646f));--vt:var(--teal,var(--main,#1c6fa8));position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(20,28,36,.6);color:var(--ink,#1f3a56);font-size:17px;line-height:1.4}
+#vpanel[hidden],#vpanel [hidden]{display:none}
+.vpc:has(#vdone){padding-bottom:0}.vpc{box-sizing:border-box;width:100%;max-width:560px;max-height:calc(100dvh - 32px);overflow:auto;text-align:left;background:#fff;border-radius:26px;padding:22px}
+.vpc h2{text-align:center;font-size:30px;line-height:1.1;margin:0 0 4px}
+.vpc h3{font-size:19px;margin:16px 0 0}#vone{margin:6px 0 0}
+.vpc button{font:inherit;color:inherit;cursor:pointer}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:12px 0}
-.vc{display:flex;border:3px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg)}
-.vc.on{border-color:var(--teal);background:light-dark(#e7f6f3,#17322f)}
-.vpick{flex:1;border:0;background:none;text-align:left;padding:10px 12px;min-height:64px}
-.vpick b{display:block;font-size:17px}.vpick span{font-size:13px;color:var(--muted);line-height:1.3;display:block}
-.vtry{border:0;border-left:3px solid var(--line);background:var(--sun);color:#2b1d14;font-weight:600;padding:0 14px;min-width:60px}
-.vrow{display:grid;gap:4px;margin:10px 0;font-size:15px;font-weight:600}
-.vrow select,.vrow input{font:inherit;font-size:16px;font-weight:400;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;width:100%}
-.vrow input{padding:0;accent-color:var(--teal)}
-.vtip{font-size:14px;color:var(--muted);line-height:1.4;margin:8px 0 14px}
+.vc{display:flex;border:3px solid var(--vl);border-radius:18px;overflow:hidden;background:#fff}
+.vc.on{border-color:var(--vt);background:color-mix(in srgb,var(--vt) 10%,#fff)}
+.vpc .vpick{flex:1;border:0;background:none;text-align:left;padding:10px 12px;min-height:64px}
+.vpick b{display:block;font-size:17px}.vpick span{font-size:14px;color:var(--vm);line-height:1.3;display:block}
+.vpc .vtry{border:0;border-left:3px solid var(--vl);background:var(--sun,#ffd166);color:#2b1d14;font-weight:600;padding:0 14px;min-width:60px}
+.vrow{display:grid;gap:4px;margin:10px 0;font-size:16px;font-weight:600}
+.vrow select,.vrow input{box-sizing:border-box;font:inherit;font-weight:400;min-height:44px;border-radius:12px;border:2px solid var(--vl);background:#fff;color:inherit;padding:6px 10px;width:100%}
+.vrow input{padding:0;accent-color:var(--vt)}
+.vtip{font-size:15px;color:var(--vm);line-height:1.4;margin:8px 0 14px}
+.vpc #vdone{position:sticky;bottom:14px;margin-bottom:14px;box-shadow:0 0 0 14px #fff;width:100%;min-height:52px;border:0;border-radius:16px;background:var(--vt);color:#fff;font-weight:700;font-size:19px}
+.vpc :focus-visible{outline:4px solid var(--ink,#1f3a56);outline-offset:-4px}
