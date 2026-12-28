@@ -81,7 +81,7 @@ async function madeUp() { const D = await import('../demo/setup.js'), s = {...D.
 
 /* ---------- screens ---------- */
 const report = () => { const t = sessionStorage.getItem(TOLD); return t ? `<details class="report"${err ? ' open' : ''}><summary>Test result to send back</summary><p class="soft">No names or network addresses are in it.</p><pre id="report" tabindex="0">${esc(t)}</pre><div><button class="btn alt" data-a="report">Copy result</button></div></details>` : ''; };
-const clocks = () => rep?.clock > BIG ? `<p class="note">The clocks on these devices are ${span(rep.clock)} apart. Set both to change by themselves, or an older change can win.</p>` : '';
+const clocks = () => rep?.clock > BIG ? `<p class="note">The clocks on these devices are ${span(rep.clock)} apart. Turn on automatic date and time on both. Otherwise an older change can replace a newer one.</p>` : '';
 const text = (label, done) => `<details><summary>No camera? Use a text code</summary>${code ? `<label>This device's code<textarea id="mine" rows="4" readonly>${esc(code)}</textarea></label><div><button class="btn alt" data-a="copy">Copy</button></div>` : ''}${done ? `<label>${label}<textarea id="theirs" rows="4" autocomplete="off" spellcheck="false"></textarea></label><div><button class="btn alt" data-a="typed">Use this code</button></div>` : ''}</details>`;
 const camera = '<div class="cam"><video playsinline muted aria-label="Camera view"></video></div>', E = () => `<p class="err" role="alert">${esc(err)}</p>`, stop = '<div class="quick"><button class="btn alt" data-a="stop">Stop</button></div>';
 const todos = () => store.all('todo').sort((a, b) => b.at - a.at).slice(0, 5);
