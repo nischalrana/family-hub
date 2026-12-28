@@ -2,6 +2,7 @@
 import {store, kids, local, today, newId} from '../shared/store.js';
 import * as L from './logic.js';
 import {THEMES, themeOf, scene} from './themes.js';
+import * as V from '../shared/voice.js'; // the voice this child picked in a game
 import {GAMES, fullName} from '../shared/games.js';
 import {changes} from './today.js';
 
@@ -64,7 +65,7 @@ export function helper() { const {esc} = H, now = today();
   return `<div class="tdpage"><div class="quick"><button class="btn alt" data-a="home">Back to Kids</button><button class="btn alt" data-a="view" data-t="parents">Open the Parents tab</button></div><h1>Today</h1><p class="date">${L.label(now, {weekday: 'long', month: 'long', day: 'numeric'})}</p><p>For whoever is helping today. Check chores off on the Kids tab.</p><div class="tdkids">${kids().map(one).join('') || '<p>No children here yet.</p>'}</div></div>`; }
 
 /* ---------- Parents tab ---------- */
-export const about = () => { const n = kids().reduce((a, k) => a + L.owed(k.id).length, 0); return n ? `${pl(n, 'reward')} to give` : 'Chores, themes, weekly goals and rewards'; };
+export const about = () => { const n = kids().reduce((a, k) => a + L.owed(k.id).length, 0); return n ? `${pl(n, 'reward')} to give` : 'Chores and rewards'; };
 const planOf = c => { if (c.days === 'once') return 'Once a week, any day'; const d = [...c.days].sort().join(''); return `${{'0123456': 'Every day', '12345': 'Monday to Friday', '06': 'Weekends', '01234': 'School nights'}[d] || [1, 2, 3, 4, 5, 6, 0].filter(x => c.days.includes(x)).map(x => DAYS[x]).join(', ')}${c.when === 'any' ? '' : ', ' + L.WHEN.find(x => x[0] === c.when)?.[1].toLowerCase()}`; };
 const PRAISE = ['You did that without being asked.', 'You kept going when it was hard.', 'You did every single step.', 'That really helped the whole family.'];
 export function setup(id) {
@@ -140,7 +141,7 @@ export const ACT = {
     $('#live').textContent = on ? `${c.text}: done. ${w.pts} points this week.` : `${c.text}: not done.`;
     if (won) H.open(`<div class="stackf chwon" style="--ts:${themeOf(L.setOf(k.id).theme).soft}"><div class="chwonpic">${mover(k.id)}</div><h2>You reached your goal, ${H.esc(k.name)}!</h2><p>${pl(w.pts, 'point')} from ${pl(w.count, 'chore')} this week. Your work helped the whole family.</p><p>${w.pick ? `Your reward: <b>${H.esc(w.pick)}</b>. Tell a grown-up.` : 'Now you can choose your reward.'}</p><div><button class="btn" data-a="${w.pick ? 'close' : 'chpick'}">${w.pick ? 'Great' : 'Choose a reward'}</button></div></div>`); },
   chpick: () => { const k = current(), w = L.week(k.id); H.open(`<form class="chform" data-f="chpick" data-k="${H.esc(k.id)}"><h2>Choose your reward</h2><fieldset class="chcat"><legend class="sr">Rewards</legend>${L.setOf(k.id).rewards.map(r => `<label class="chopt"><input type="radio" name="r" value="${H.esc(r)}" required ${r === w.pick ? 'checked' : ''}><span><b>${H.esc(r)}</b></span></label>`).join('')}</fieldset><div class="quick"><button class="btn">Choose</button><button type="button" class="btn alt" data-a="close">Cancel</button></div></form>`); },
-  chread: () => { const k = current(), w = L.week(k.id), l = w.list(day).filter(c => !w.tick(c, day)?.on); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(l.length ? l.map(c => `${c.text}. ${L.stepsOf(c, k.id).map(s => s.t).join('. ') || c.how || ''}`).join('. ') : 'All of these chores are done.'); u.lang = 'en-US'; u.rate = .9; speechSynthesis.speak(u); },
+  chread: () => { const k = current(), w = L.week(k.id), l = w.list(day).filter(c => !w.tick(c, day)?.on); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(l.length ? l.map(c => `${c.text}. ${L.stepsOf(c, k.id).map(s => s.t).join('. ') || c.how || ''}`).join('. ') : 'All of these chores are done.'); const c = V.choice(k.id), v = V.pick(c.vname); if (v) u.voice = v; u.lang = v?.lang || 'en-US'; u.rate = .9 * c.vrate; speechSynthesis.speak(u); },
   chsteps: d => stepper(d.id), chstepx: d => { const l = stepsAt(d.id), [s] = l.splice(+d.n, 1); H.drop('img.s-' + s.id); L.saveSteps(d.id, l); stepper(d.id, 'stnew'); }, chstepup: d => { const l = stepsAt(d.id), n = +d.n; [l[n - 1], l[n]] = [l[n], l[n - 1]]; L.saveSteps(d.id, l); stepper(d.id, 'st-' + l[n - 1].id); },
   chstepsug: d => { L.saveSteps(d.id, L.STEPS[L.all().find(c => c.id === d.id).text].map(([i, t]) => ({id: newId(), i, t}))); stepper(d.id); }, chnophoto: d => { H.drop('img.' + d.k); stepper(d.id, 'f-' + d.k); },
   chsetup: d => H.setup(d.k), chedit: d => editor(d.id, d.k || H.rep()), chcommon: d => common(d.k),

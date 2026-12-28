@@ -42,7 +42,7 @@ track('mancala', () => kid ? [kid] : []);
 const show = id => { for (const x of ['who', 'home', 'play']) $('#' + x).hidden = x !== id; shut(); };
 const friend = k => { const f = prefs(k.id), b = f['b_' + f.theme], c = progress('math', k.id).cr; return b && c[b] ? creature(b, stageOf(c[b].g), {hat: f['h_' + b], label: false}) : creature(k.start === 'early' ? 'rabi' : 'tashi', 0, {label: false}); };
 function who() { bank(); G = null; kid = null; V.hush(); show('who'); $('#players').innerHTML = kids().map(k => `<button data-a="kid" data-k="${esc(k.id)}">${friend(k)}${esc(k.name)}<small>${total(starsOf(k.id))} Mancala stars</small></button>`).join(''); }
-const chips = () => { const m = my(), t = (k, n, on) => `<button class="chip" data-a="flip" data-t="${k}" aria-pressed="${!!on}">${n}</button>`; $('#chips').innerHTML = t('read', 'Read aloud', prefs(kid).read) + '<button class="chip" data-a="voice">Choose voice</button>' + t('count', 'Count aloud', m.count) + t('nums', 'Show numbers', m.nums) + t('land', 'Show where seeds land', m.land) + '<button class="chip" data-a="who">Change player</button>'; };
+const chips = () => { const m = my(), t = (k, n, on) => `<button class="chip" data-a="flip" data-t="${k}" aria-pressed="${!!on}">${n}</button>`; $('#chips').innerHTML = t('read', 'Read aloud', prefs(kid).read) + '' + t('count', 'Count aloud', m.count) + t('nums', 'Show numbers', m.nums) + t('land', 'Show where seeds land', m.land) + '<button class="chip" data-a="who">Change player</button>'; };
 const row = n => [1, 2, 3].map(k => `<span class="${k <= n ? 'f' : ''}">★</span>`).join('');
 function home() { bank(); G = null; V.hush(); show('home'); const st = starsOf(kid); $('#hello').textContent = `Hi, ${K()?.name || 'friend'}!`; $('#pema').innerHTML = PEMA; $('#total').textContent = `★ ${total(st)} of ${STARS} stars`;
   $('#badges').innerHTML = BADGES.map(b => `<span class="badge ${b.test(st) ? 'on' : ''}">${b.name}</span>`).join(''); chips();
@@ -53,8 +53,6 @@ function card(h, wide) { over.innerHTML = `<div class="card ${wide ? 'wide' : ''
 function shut() { over.hidden = true; over.innerHTML = ''; $('#app').inert = false; }
 const btns = l => l.map(([n, a, t, go]) => `<button class="btn ${go ? 'go' : ''}" data-a="${a}" data-t="${t || ''}">${n}</button>`).join('');
 function ownCard(focus) { const o = my().own; card(`<h2>My own game</h2>${Object.entries(OWN).map(([k, [n, list]]) => `<fieldset class="row"><legend>${n}</legend><div>${list.map(([v, t]) => `<button class="chip" data-a="ownset" data-t="${k}" data-v="${v}" aria-pressed="${String(o[k]) === String(v)}">${t}</button>`).join('')}</div></fieldset>`).join('')}${btns([['Play', 'level', 'own', 1], ['Back', 'shut']])}`, 1); if (focus) over.querySelector(`[data-t="${focus[0]}"][data-v="${focus[1]}"]`)?.focus(); }
-function voiceCard() { const c = V.choice(), top = over.firstChild?.scrollTop || 0; card(`<h2>Who should read to you?</h2>${V.WHO.map(w => `<div class="vc"><button class="chip" data-a="vwho" data-t="${w.id}" aria-pressed="${c.who === w.id}"><span>${w.name}<small>${w.about}</small></span></button></div>`).join('')}<label class="row"><span>Voice on this device</span><select data-c="name"><option value="">Automatic</option>${V.voices.map(v => `<option value="${esc(v.name)}" ${v.name === c.name ? 'selected' : ''}>${esc(v.name)}${V.natural(v) ? ' ★ natural' : ''}</option>`).join('')}</select></label><label class="row"><span>Talking speed</span><input type="range" data-c="rate" min=".7" max="1.3" step=".05" value="${c.rate}"></label>${V.voices.length ? '' : '<p class="tip">This browser has no voices yet, so reading aloud cannot play. Try Chrome, Edge or Safari.</p>'}${btns([['Done', 'shut', '', 1]])}`, 1); over.firstChild.scrollTop = top; }
-const sample = () => V.say(V.WHO.find(w => w.id === V.choice().who).line);
 // The daily limit from the hub's Parents tab, and chores first. They stop a new level from starting, never one in progress.
 const timeUp = () => { const m = settings().limitMancala; return !!m && (progress('mancala', kid).days[today()]?.s || 0) / 60 >= m + more; };
 function stop(title, text, open) { home(); card(`<div class="face">${PEMA}</div><h2>${title}</h2><p>${text}</p>${btns([['OK', 'shut', '', 1], [open, 'more']])}`); speak(title); }
@@ -121,14 +119,13 @@ function lose(a, b) { const me = G, L = G.L; G.over = true; G.busy = false; draw
 
 /* ---------- taps ---------- */
 const ACT = {
-  kid: d => { kid = d.k; V.use(kid); home(); }, who, home, own: () => { if (G) home(); ownCard(); }, shut: () => { V.hush(); shut(); }, voice: voiceCard, level: d => open(d.t), pit: d => tap(+d.i), hint, restart: () => G && open(G.L.id),
+  kid: d => { kid = d.k; V.use(kid); home(); }, who, home, own: () => { if (G) home(); ownCard(); }, shut: () => { V.hush(); shut(); }, level: d => open(d.t), pit: d => tap(+d.i), hint, restart: () => G && open(G.L.id),
   hear: () => V.say(lastSaid || $('#msg').textContent), undo: () => { if (G && G.hist.length && !G.busy && !G.over) { back(G.hist.pop()); face(); msg('Your turn is taken back. Try again!', '', ''); } },
   flip: d => { const k = d.t; if (k === 'read') savePrefs(kid, {read: !prefs(kid).read}); else setMy({[k]: !my()[k]}); chips(); $(`[data-a=flip][data-t=${k}]`).focus(); if (k === 'read') prefs(kid).read ? V.say('Read aloud is on.') : V.hush(); },
-  ownset: d => { setMy({own: {...my().own, [d.t]: isNaN(d.v) ? d.v : +d.v}}); ownCard([d.t, d.v]); }, vwho: d => { V.change({who: d.t}); voiceCard(); over.querySelector(`[data-t=${d.t}]`).focus({preventScroll: true}); sample(); },
+  ownset: d => { setMy({own: {...my().own, [d.t]: isNaN(d.v) ? d.v : +d.v}}); ownCard([d.t, d.v]); },
   more: async () => { if (await askParent()) { more += 10; home(); } },
 };
 document.addEventListener('click', e => { wake(); const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACT[b.dataset.a]?.(b.dataset); });
-over.addEventListener('change', e => { const c = e.target.dataset.c; if (!c) return; V.change({[c]: c === 'rate' ? +e.target.value : e.target.value}); sample(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !over.hidden && !G && kid && !document.querySelector('.unlock')) ACT.shut(); });
 // Stars from another device show up on the map, but never interrupt a level.
 store.on(why => { if (why === 'local' || G) return; if (!kid || !K()) who(); else if (over.hidden) { const y = scrollY; home(); scrollTo(0, y); } });

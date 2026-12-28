@@ -1,0 +1,20 @@
+// Checks the read-aloud voices: characters sound different, voices on the device come first, and one choice serves every game.
+const kept = {}; globalThis.localStorage = {getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = String(v); }, removeItem: k => { delete kept[k]; }, key: i => Object.keys(kept)[i] ?? null, get length() { return Object.keys(kept).length; }};
+globalThis.addEventListener ||= () => {}; const {sorted, pick, castOf, nameOf, choice, choose} = await import('../shared/voice.js'); const {local} = await import('../shared/store.js');
+let bad = 0; const ok = (m, v, ...x) => { if (!v) { bad++; console.log('FAIL', m, ...x); } };
+const V = (name, lang, localService = true) => ({name, lang, localService});
+const chars = [{id: 'story'}, {id: 'fairy', g: 'f'}, {id: 'wizard', g: 'm'}, {id: 'mouse'}, {id: 'giant', g: 'm'}, {id: 'robot'}];
+const many = sorted([V('Google US English', 'en-US', false), V('Fred', 'en-US'), V('Samantha', 'en-US'), V('Daniel', 'en-GB'), V('Karen', 'en-AU'), V('Moira', 'en-IE'), V('Rishi', 'en-IN'), V('Tessa', 'en-ZA'), V('Albert', 'en-US'), V('Amelie', 'fr-FR')]);
+ok('only English voices', many.length === 9);
+ok('automatic stays on the device', pick(null, '', false, many, true).localService && pick(null, '', false, many, false).localService);
+const cast = castOf(chars, many), used = Object.values(cast).map(c => c.v.name);
+ok('every character has its own voice', new Set(used).size === 6 && Object.values(cast).every(c => c.own), used); ok('none needs internet, none is a joke voice', !used.some(n => /Google|Albert/.test(n)), used); ok('the wizard is a man and the fairy a woman', /Daniel|Rishi|Fred/.test(cast.wizard.v.name) && /Samantha|Karen|Moira|Tessa/.test(cast.fairy.v.name));
+const two = castOf(chars, many.filter(v => /Samantha|Daniel/.test(v.name))); ok('two voices are shared out', new Set(Object.values(two).map(c => c.v.name)).size === 2 && Object.values(two).filter(c => c.own).length === 2);
+const one = castOf(chars, [V('Zira', 'en-US')]); ok('one voice serves everyone', Object.values(one).every(c => c.v.name === 'Zira') && Object.values(one).filter(c => c.own).length === 1);
+ok('no voices is not an error', castOf(chars, []).story.v === null && pick(null, '', false, [], true) === null);
+ok('a chosen voice is used', pick('Moira', '', false, many, true).name === 'Moira'); ok('an online voice waits for internet', pick('Google US English', '', false, many, true).name === 'Google US English' && pick('Google US English', '', false, many, false).localService);
+ok('names can be read', nameOf(V('Microsoft Zira - English (United States)', 'en-US'), []) === 'Zira, US' && /^Voice 1, UK$/.test(nameOf(many.x = V('en-gb-x-gba-local', 'en-GB'), [many.x])));
+ok('starts on automatic', choice('a').vchar === 'story' && choice('a').vname === null && choice('a').vrate === 1); choose('a', {vname: 'Karen'}); ok('kept for that child only', choice('a').vname === 'Karen' && choice('b').vname === null); choose('a', {vrate: 1.1}); ok('speed keeps the voice', choice('a').vname === 'Karen' && choice('a').vrate === 1.1); choose('a', {vchar: 'wizard', vname: null}); ok('a character replaces the voice', choice('a').vchar === 'wizard' && !choice('a').vname);
+local.set('fam:reading:c', JSON.stringify({vchar: 'mouse', vname: null, vrate: 1})); ok('an earlier choice in one game carries over', choice('c').vchar === 'mouse'); local.set('fam:mancala:d', JSON.stringify({who: 'old', rate: .9})); ok('and from Mancala', choice('d').vchar === 'wizard' && choice('d').vrate === .9);
+local.set('fam:voice:e', '{broken'); ok('damaged data starts again', choice('e').vchar === 'story'); local.set('fam:voice:f', JSON.stringify({vchar: '<b>', vname: 5, vrate: 90})); ok('odd data is cleaned', choice('f').vchar === 'story' && choice('f').vname === null && choice('f').vrate === 1.3);
+console.log(bad ? bad + ' failed' : 'voices ok'); process.exit(bad ? 1 : 0);

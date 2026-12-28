@@ -5,6 +5,7 @@ import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
 import {track} from '../shared/screen.js';
 import {HOUSE, toGames} from '../shared/games.js';
+import {speech, TALK} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), over = $('#over'), G = 'math';
@@ -39,9 +40,8 @@ function tone(f, at = 0, d = .16, v = .12, type = 'triangle') { if (!ac) return;
 const SFX = {yes: [523, 659, 784], no: [330, 294], win: [523, 659, 784, 1047, 784, 1047], tap: [440], grow: [392, 494, 587, 784, 988]};
 const sfx = n => { if (kid && !pf().sound) return; SFX[n].forEach((f, i) => tone(f, i * .09, .2)); };
 function music() { clearInterval(musicT); if (!kid || !pf().music) return; const n = THEMES[pf().theme].notes; let i = 0; const seq = [0, 2, 4, 2, 1, 3, 4, 3]; musicT = setInterval(() => { if (document.hidden || !audio()) return; tone(n[seq[i % 8]], 0, .7, .03, 'sine'); if (i % 4 === 0) tone(n[0] / 2, 0, 1.4, .035, 'sine'); i++; }, 420); }
-let voice; const voices = () => { try { const v = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); voice = ['Samantha', 'Ava', 'Aria', 'Jenny', 'Google US English', 'Google UK English Female', 'Female'].map(n => v.find(x => x.name.includes(n))).find(Boolean) || v.find(x => /en.US/i.test(x.lang)) || v[0]; } catch {} };
-voices(); try { speechSynthesis.addEventListener('voiceschanged', voices); } catch {}
-function say(t, force) { if (!force && (!kid || !pf().read)) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(spoken(t).replace(/−/g, 'minus').replace(/¢/g, ' cents').replace(/\$1\.00/g, 'one dollar')); if (voice) u.voice = voice; u.rate = .88; u.pitch = 1.08; speechSynthesis.speak(u); } catch {} }
+const reader = speech({who: () => B ? B.ids[B.turn] : kid, lines: {story: 'Once upon a time, a little creature learned to count.', fairy: 'Hello, math hero! Let’s make a new friend!', wizard: 'Ahh. Every great number begins with one.', mouse: 'Squeak! Two cheeses plus two cheeses, please!', giant: 'Fee, fi, fo, fum. I can count on every thumb.', robot: 'Beep boop. Two plus two is four.'}});
+function say(t, force) { if (!force && (!kid || !pf().read)) return; reader.read(spoken(t).replace(/−/g, 'minus').replace(/¢/g, ' cents').replace(/\$1\.00/g, 'one dollar'), {rate: .93}); }
 
 /* ---------- screens ---------- */
 const paint = th => { const t = THEMES[th]; for (const k of ['ink', 'main', 'hot']) document.body.style.setProperty('--' + k, t[k]); document.querySelector('meta[name=theme-color]').content = t.main; };
@@ -52,7 +52,7 @@ function go(v) { view = v; shut(); render(); }
 function render() { if (view !== 'who' && !K()) { kid = null; view = 'who'; } paint(kid ? pf().theme : 'peak'); app.innerHTML = VIEWS[view](); if (view === 'map') layMap(); }
 const home = c => window.NOHUB ? '' : toGames(c); // the same way out on every screen
 const topbar = () => { const p = P(), x = p.c.xp || 0, r = rankOf(x), nx = RANKS[r + 1], b = buddyOf(kid);
-  return `<header class="top">${home()}<div class="face">${b ? pet(kid, b, {label: false}) : ''}</div><div><b>${esc(K().name)}</b><small>${RANKS[r][1]}${nx ? `, ${nx[0] - x} points to ${nx[1]}` : ''}</small><div class="xp"><i style="width:${nx ? 100 * (x - RANKS[r][0]) / (nx[0] - RANKS[r][0]) : 100}%"></i></div></div><div class="coin" aria-label="${p.coins} coins"><i></i>${p.coins}</div></header>`; };
+  return `<header class="top">${home()}${TALK}<div class="face">${b ? pet(kid, b, {label: false}) : ''}</div><div><b>${esc(K().name)}</b><small>${RANKS[r][1]}${nx ? `, ${nx[0] - x} points to ${nx[1]}` : ''}</small><div class="xp"><i style="width:${nx ? 100 * (x - RANKS[r][0]) / (nx[0] - RANKS[r][0]) : 100}%"></i></div></div><div class="coin" aria-label="${p.coins} coins"><i></i>${p.coins}</div></header>`; };
 const nav = () => `<nav class="nav">${[['map', 'Map'], ['pets', 'Friends'], ['badges', 'Badges'], ['worlds', 'Worlds']].map(([v, n]) => `<button data-a="nav" data-v="${v}" ${view === v ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</nav>`;
 const VIEWS = {
   who() { const ks = kids(); return scene('peak') + `<section class="view who">${home('corner')}<h1>Creature Math Quest</h1><div class="kids">${ks.map((k, i) => `<button data-a="kid" data-k="${esc(k.id)}">${buddyOf(k.id) ? pet(k.id, buddyOf(k.id), {label: false}) : creature(['tashi', 'rabi', 'yakko'][i % 3], 0, {label: false})}${esc(k.name)}<small>${RANKS[rankOf(P(k.id).c.xp || 0)][1]}</small></button>`).join('')}</div><div class="row">${ks.length > 1 ? btn('team', 'Play together', 'alt') : ''}</div></section>`; },
@@ -89,7 +89,7 @@ function fight(o) { const ids = o.ids || [kid]; const g = waiting(ids); if (g) r
   kid = ids[0]; view = 'battle'; shut(); render(); lastBeat = Date.now(); ask(); }
 const who = () => B.ids[B.turn];
 const bar = (n, m) => `<div class="bar">${Array.from({length: m}, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
-function battleV() { return `<section class="view battle"><div class="field">${scene(B.th)}<button class="tohub corner" data-a="quit">${window.NOHUB ? 'Leave' : `${HOUSE}<span>Games</span>`}</button><div class="side me" id="me"></div><div class="side foe" id="foe"></div></div><div class="ask" id="ask"></div></section>`; }
+function battleV() { return `<section class="view battle"><div class="field">${scene(B.th)}<button class="tohub corner" data-a="quit">${window.NOHUB ? 'Leave' : `${HOUSE}<span>Games</span>`}</button>${TALK}<div class="side me" id="me"></div><div class="side foe" id="foe"></div></div><div class="ask" id="ask"></div></section>`; }
 function sides() { const id = who(), b = buddyOf(id) || PETS(pf(id).theme)[0]; $('#me').innerHTML = `<div class="tag">${esc(kids().find(k => k.id === id).name)}${B.ids.length > 1 ? '\u2019s turn' : ''}${bar(B.hearts, 5)}</div>${pet(id, b, {label: false})}`; $('#foe').innerHTML = `<div class="tag">${CREATURES[B.foe].n}${bar(B.hp, B.max)}</div>${creature(B.foe, B.foeStage, {flip: true, label: false})}`; }
 function ask() { const id = who(), r = ratingsOf(id); let s, q, tries = 0;
   const i = B.redo.findIndex(x => x.id === id && x.n <= B.n); s = i >= 0 ? B.redo.splice(i, 1)[0].s : pickSkill(B.focus, r, lastAt(id));

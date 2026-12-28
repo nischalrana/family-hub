@@ -1,7 +1,7 @@
 // Memory Mountain: the screens. The levels, points and badges are in logic.js and the pictures in pictures.js.
 import {SETS, nameOf, draw} from './pictures.js';
 import {PICS, LEVELS, TOP, STARS, CAMPS, BADGES, about, deal, flip, over as finished, goal, rating, bonus, starsOf, rateOf, nextRate, openTo, nextBoard, campOf, facts} from './logic.js';
-import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, today, local} from '../shared/store.js';
+import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, today} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
 import {track} from '../shared/screen.js';
@@ -10,12 +10,12 @@ import {games} from '../chores/logic.js';
 import {creature, stageOf} from '../math/art.js';
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), over = $('#over');
-let kid = null, G = null, more = 0, last = '', timers = [], V = {}; // V: this child's voice on this device
+let kid = null, G = null, more = 0, last = '', timers = [];
 const K = () => kids().find(k => k.id === kid), start = () => K()?.start, P = id => progress('memory', id || kid);
 const edit = (game, f) => { const s = slice(game, kid); f(s); saveSlice(game, kid, s); }, inc = (t, k, n = 1) => { t[k] = (t[k] || 0) + n; };
 const later = (f, ms) => timers.push(setTimeout(f, ms)), quiet = () => { timers.forEach(clearTimeout); timers = []; reader.stop(); };
 const MOMO = creature('yeti', 1, {label: false}), num = n => n.toLocaleString('en-US'), cap = s => s[0].toUpperCase() + s.slice(1), things = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-const reader = speech({prefs: () => ({...V, voice: prefs(kid).read}), save: () => local.set('fam:memory:' + kid, JSON.stringify(V)), lines: {
+const reader = speech({who: () => kid, prefs: () => ({voice: prefs(kid).read}), lines: {
   story: 'Two foxes! You found a match.', fairy: 'Ooh, sparkly! You remembered!', wizard: 'A sharp memory is the finest magic.',
   mouse: 'Squeak! I saw that one before!', giant: 'Up, up, up the mountain we go.', robot: 'Beep boop. Match found.'}});
 const say = t => reader.speak(t);
@@ -36,7 +36,7 @@ const show = id => { for (const x of ['who', 'home', 'play']) $('#' + x).hidden 
 const friend = k => { const f = prefs(k.id), b = f['b_' + f.theme], c = progress('math', k.id).cr; return b && c[b] ? creature(b, stageOf(c[b].g), {hat: f['h_' + b], label: false}) : creature(k.start === 'early' ? 'rabi' : 'tashi', 0, {label: false}); };
 function who() { bank(); quiet(); G = null; kid = null; show('who'); $('#players').innerHTML = kids().map(k => `<button data-a="kid" data-k="${esc(k.id)}">${friend(k)}${esc(k.name)}<small>${num(P(k.id).c.points || 0)} points climbed</small></button>`).join(''); }
 const row = n => [1, 2, 3].map(k => `<span class="${k <= n ? 'f' : ''}">★</span>`).join('');
-const chips = () => { $('#chips').innerHTML = `<button class="chip" data-a="read" aria-pressed="${!!prefs(kid).read}">Read aloud</button><button class="chip" data-a="voice">Choose voice</button><button class="chip" data-a="who">Change player</button>`; };
+const chips = () => { $('#chips').innerHTML = `<button class="chip" data-a="read" aria-pressed="${!!prefs(kid).read}">Read aloud</button><button class="chip" data-a="who">Change player</button>`; };
 // The path up the mountain. Momo stands as far along as the child has climbed.
 const PATH = [[24, 142], [96, 126], [168, 134], [236, 106], [306, 110], [366, 76], [428, 66], [486, 26]];
 function mountain(pts) { const at = campOf(pts), next = CAMPS[at + 1], part = next ? (pts - CAMPS[at][0]) / (next[0] - CAMPS[at][0]) : 0, a = PATH[at], b = PATH[at + 1] || a, x = a[0] + (b[0] - a[0]) * part, y = a[1] + (b[1] - a[1]) * part;
@@ -97,8 +97,8 @@ function win() { const me = G, {set, L} = G, id = `${set}.${L.lv}`, stars = rati
 
 /* ---------- taps and keys ---------- */
 const ACT = {
-  kid: d => { kid = d.k; V = {vchar: 'story', vname: null, vrate: 1}; try { Object.assign(V, JSON.parse(local.get('fam:memory:' + kid) || '{}')); } catch {} last = ''; home(); }, who, home, open: d => open(d.t, +d.n), again: () => G && open(G.set, G.L.lv), tile: d => turn(+d.i), peek,
-  shut: () => { reader.stop(); shut(); }, voice: () => reader.open(), read: () => { savePrefs(kid, {read: !prefs(kid).read}); chips(); $('[data-a=read]').focus(); prefs(kid).read ? say('Read aloud is on.') : reader.stop(); },
+  kid: d => { kid = d.k; last = ''; home(); }, who, home, open: d => open(d.t, +d.n), again: () => G && open(G.set, G.L.lv), tile: d => turn(+d.i), peek,
+  shut: () => { reader.stop(); shut(); }, read: () => { savePrefs(kid, {read: !prefs(kid).read}); chips(); $('[data-a=read]').focus(); prefs(kid).read ? say('Read aloud is on.') : reader.stop(); },
   more: async () => { if (await askParent()) { more += 10; home(); } },
 };
 document.addEventListener('click', e => { wake(); const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACT[b.dataset.a]?.(b.dataset); });

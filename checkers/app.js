@@ -27,9 +27,8 @@ const starsOf = k => Object.fromEntries(Object.entries(progress('checkers', k).b
 const total = o => Object.values(o).reduce((a, b) => a + b, 0);
 const choices = (game, k) => { try { return JSON.parse(local.get(`fam:${game}:${k}`) || 'null'); } catch { return null; } };
 const save = () => { const {stars, ...mine} = P; local.set('fam:checkers:' + kid, JSON.stringify(mine)); };
-// The first time, the voice this child picked for chess on this device comes along.
-function pickPlayer(k) { kid = k; const {voice, vchar, vname, vrate} = choices('chess', k) || {}, chess = JSON.parse(JSON.stringify({voice, vchar: vchar === 'cast' ? undefined : vchar, vname, vrate}));
-  P = {met: {}, voice: true, moves: true, ...(choices('checkers', k) || chess), stars: starsOf(k)}; home(); }
+// The first time, reading aloud is on or off as this child left it in chess on this device.
+function pickPlayer(k) { kid = k; P = {met: {}, voice: choices('chess', k)?.voice ?? true, moves: true, ...choices('checkers', k), stars: starsOf(k)}; home(); }
 const edit = (game, f) => { const s = slice(game, kid); f(s); saveSlice(game, kid, s); };
 // Saves a finished level. Each new star is also worth 3 coins to spend on hats in Math Quest.
 function record(id, n) {
@@ -55,10 +54,9 @@ $('players').addEventListener('click', e => { const b = e.target.closest('[data-
 let AC = null;
 function tone(f, d, type, when = 0) { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + when; o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .05); } catch {} }
 const sfx = {move: () => tone(440, .1, 'triangle'), star: () => { tone(880, .14); tone(1320, .2, 'sine', .08); }, cap: () => { tone(392, .1, 'triangle'); tone(660, .16, 'triangle', .08); }, king: () => [660, 880, 1100].forEach((f, i) => tone(f, .16, 'triangle', i * .09)), bad: () => tone(200, .25, 'triangle'), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, 'triangle', i * .12))};
-const reader = speech({prefs: () => P, save,
+const reader = speech({who: () => kid, prefs: () => P, save,
   lines: {story: 'Once upon a time, on a quiet pond, the frogs got ready to play.', fairy: 'Hello, little hopper! Let’s go collect some stars!', wizard: 'Ahh, young one. Every king of the pond once started with a single hop.', mouse: 'Squeak! Can I ride on a frog? Please?', giant: 'Fee, fi, fo, fum. I hear a big jump coming!', robot: 'Beep boop. Checkers computer ready. Let us play.'},
   extra: [{id: 'frog', name: 'Fern the Frog', desc: 'Hoppy and friendly.', g: 'f', pitch: 1.25, rate: 1, line: 'Ribbit! I am Fern. Hop along with me!'}]});
-$('tVoiceSet').onclick = reader.open; $('pVoice').onclick = reader.open;
 const speak = reader.speak;
 function msg(t, kind = '', talk = true) { const m = $('msg'); m.textContent = t; m.className = 'msg ' + kind; if (talk) speak(t); }
 
