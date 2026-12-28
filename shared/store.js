@@ -24,8 +24,8 @@ const mine = running(), was = mine?.id || '', moved = () => (running()?.id || ''
 if (!mine) { if (disk.get(FLAG)) disk.del(FLAG); sweep(); }   // a finished or day-old demo leaves nothing behind
 // Changes the trial record of the family that is running, and nothing else.
 const patch = p => { const d = running(); return !!(mine && d?.trial && d.id === was) && disk.set(FLAG, JSON.stringify({...d, until: FOREVER, trial: {...d.trial, ...p}})); };
-// Trials from before FridgeFort was sold get a number too. They were told they could keep going, so they never pause.
-if (mine?.trial) { if (paid.selling() && !mine.trial.hub) patch({hub: paid.newHub(), early: true}); else if (mine.until !== FOREVER) patch({}); }
+// Trials from before FridgeFort was sold get a number too. They were told they could keep going, so they never pause. The same goes for one that began while families could only try the payment step.
+if (mine?.trial) { const t = mine.trial, old = (paid.selling() || paid.trying()) && !t.hub, free = paid.selling() && !old && !t.end && !t.early && !t.key; if (old || free || mine.until !== FOREVER || (t.test && !paid.trying())) patch({...(old ? {hub: paid.newHub(), early: true} : free ? {early: true} : {}), ...(paid.trying() ? {} : {test: undefined})}); }
 // The hub's page and Sync devices (nearby/) say themselves what is running, and open also while the hub is paused or not set up yet.
 const ownPage = !!globalThis.document && (!!document.getElementById('hero') || 'sync' in document.documentElement.dataset);
 const remember = () => { const t = running()?.trial, at = paid.later(t); if (at) patch({seen: at}); };
@@ -35,7 +35,7 @@ const follow = () => { if (moved()) { location.reload(); return true; } };
 if (globalThis.document) {
   addEventListener('storage', e => { if (e.key === FLAG || e.key === null) follow(); }); addEventListener('pageshow', e => { if (e.persisted) follow(); });
   // A hub that paused overnight closes when someone next picks the device up, never in the middle of a game.
-  document.addEventListener('visibilitychange', () => { if (document.hidden || follow()) return; remember(); if (!wasPaused && demo.paused()) location.reload(); }); setInterval(() => { follow() || remember(); }, 3e4);
+  document.addEventListener('visibilitychange', () => { if (document.hidden || follow()) return; remember(); if (wasPaused !== demo.paused()) location.reload(); }); setInterval(() => { follow() || remember(); }, 3e4);
   // Key Steps must have opened the same family as this file, or a demo could mix with a child's real piano progress.
   const piano = globalThis.KeySteps;
   if (piano && (piano.demo || '') !== was) { if (piano.demo === undefined) location.replace(new URL('../#piano', import.meta.url)); else location.reload(); throw Error('Key Steps is not showing the same family.'); }
@@ -69,6 +69,8 @@ export const demo = {
   shut: wasPaused, // stays as it was when the page opened, so midnight never closes a page someone is using
   kept: () => !!paid.carry(parse(PAID, null))?.key,
   join: t => patch(paid.carry(t) || {}), // a backup or another device of this family brought its record
+  testing: () => paid.testing(demo.trial()),
+  test(on, done) { patch({test: on ? Date.now() : undefined, ...(done ? {tried: Date.now()} : {})}); },
   open(key) { if (!patch({key})) throw Error('This browser has no room to save the unlock. Remove a photo, then try again.'); },
   // Starting over keeps what was paid for. The next family set up in this browser gets it.
   spare() { const t = paid.carry(demo.trial()); t?.key ? disk.set(PAID, JSON.stringify(t)) : disk.del(PAID); },
@@ -76,7 +78,7 @@ export const demo = {
   home() { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k === 'fam:uid' || (k.startsWith(PRE0) && !k.startsWith(PRE0 + 'time.'))) return true; } } catch {} return false; },
   /* how: 'guest', nothing for a demo, or a trial's {to, from}. from is the record it goes on with, from a backup or another device. */
   nobody: () => paid.selling() && !mine && !demo.home(),
-  start(setup, docs, how) { const guest = how === 'guest', trial = !guest && how, at = Date.now(), from = trial && paid.joined(parse(PAID, null), trial.from), begun = paid.selling() ? {hub: paid.newHub(), end: paid.midnight(at + TRIAL)} : {}; sweep(); if (!docs.every(([id, r]) => write(id, r)) || !disk.set(FLAG, JSON.stringify({id: newId(), at, until: trial ? FOREVER : at + (guest ? 3650 : 1) * DAY, setup, ...(guest ? {guest: true} : {}), ...(trial ? {trial: {ask: at + TRIAL, to: trial.to || '', ...(from || begun)}} : {})}))) { disk.del(FLAG); sweep(); throw Error('This browser has no room left to save a demo.'); } if (trial) disk.del(PAID); },
+  start(setup, docs, how) { const guest = how === 'guest', trial = !guest && how, at = Date.now(), from = trial && paid.joined(parse(PAID, null), trial.from), begun = paid.selling() ? {hub: paid.newHub(), end: paid.midnight(at + TRIAL)} : paid.trying() ? {hub: paid.newHub()} : {}; sweep(); if (!docs.every(([id, r]) => write(id, r)) || !disk.set(FLAG, JSON.stringify({id: newId(), at, until: trial ? FOREVER : at + (guest ? 3650 : 1) * DAY, setup, ...(guest ? {guest: true} : {}), ...(trial ? {trial: {ask: at + TRIAL, to: trial.to || '', ...(from || begun)}} : {})}))) { disk.del(FLAG); sweep(); throw Error('This browser has no room left to save a demo.'); } if (trial) disk.del(PAID); },
   update(setup) { const d = running(); if (mine && d) disk.set(FLAG, JSON.stringify({...d, setup})); },
   goOn() { patch({ask: Date.now() + TRIAL}); },
   end() { disk.del(FLAG); sweep(); },

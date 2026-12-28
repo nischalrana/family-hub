@@ -2,7 +2,8 @@
    It is told a code and a random hub number, and never anything about a family. It keeps the codes, which hub numbers used
    them, and the key that signs receipts. That key is made here the first time and never leaves.
    Needs: DB, a D1 database binding, and ADMIN, a secret with the password for /admin. */
-const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', USES = 3, EC = {name: 'ECDSA', namedCurve: 'P-256'}, SIGN = {name: 'ECDSA', hash: 'SHA-256'};
+const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', USES = 3, PRACTICE = 500, // practice codes in one day, so nobody can fill the database
+  EC = {name: 'ECDSA', namedCurve: 'P-256'}, SIGN = {name: 'ECDSA', hash: 'SHA-256'};
 const sum = s => LETTERS[[...s].reduce((n, c, i) => n + LETTERS.indexOf(c) * (i + 1), 0) % LETTERS.length];
 const CODE = new RegExp(`^FF(-[${LETTERS}]{4}){3}$`), HUB = /^[0-9a-f]{32}$/;
 const real = code => typeof code === 'string' && CODE.test(code) && sum(code.slice(3, -1).replace(/-/g, '')) === code.at(-1);
@@ -13,7 +14,7 @@ const say = (o, status = 200) => new Response(JSON.stringify(o), {status, header
 
 let ready = null; // the tables and the key are set up once for each running copy
 const prepare = db => ready ||= (async () => {
-  await db.batch(['CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, label TEXT NOT NULL, uses INTEGER NOT NULL, made INTEGER NOT NULL)',
+  await db.batch(['CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, label TEXT NOT NULL, uses INTEGER NOT NULL, made INTEGER NOT NULL, practice INTEGER NOT NULL DEFAULT 0)',
     'CREATE TABLE IF NOT EXISTS opened (code TEXT NOT NULL, hub TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (code, hub))', 'CREATE TABLE IF NOT EXISTS signer (id INTEGER PRIMARY KEY, jwk TEXT NOT NULL, open TEXT NOT NULL)'].map(q => db.prepare(q)));
   let row = await db.prepare('SELECT jwk, open FROM signer WHERE id = 1').first();
   if (!row) { const pair = await crypto.subtle.generateKey(EC, true, ['sign', 'verify']); // two copies starting at once still end up with one key
@@ -22,13 +23,20 @@ const prepare = db => ready ||= (async () => {
   return {open: row.open, key: await crypto.subtle.importKey('jwk', JSON.parse(row.jwk), EC, false, ['sign'])};
 })().catch(e => { ready = null; throw e; });
 
-async function open(db, {code, hub}) {
+async function open(db, {code, hub, practice}) {
   if (!real(code) || !HUB.test(hub)) return say({error: 'unknown'}, 404);
-  const {key} = await prepare(db), known = await db.prepare('SELECT uses FROM codes WHERE code = ?').bind(code).first(); if (!known) return say({error: 'unknown'}, 404);
+  const {key} = await prepare(db), known = await db.prepare('SELECT practice FROM codes WHERE code = ?').bind(code).first(); if (!known) return say({error: 'unknown'}, 404);
+  if (!!known.practice !== (practice === true)) return say({error: 'other'}, 409); // a real code is never used up by a test, and a practice code never opens a hub for good
   // One statement counts and adds, so two devices at the same moment can't both take the last use. A hub that comes back uses nothing.
   await db.prepare('INSERT OR IGNORE INTO opened (code, hub, at) SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM opened WHERE code = ?1) < (SELECT uses FROM codes WHERE code = ?1)').bind(code, hub, Date.now()).run();
   if (!await db.prepare('SELECT 1 AS yes FROM opened WHERE code = ? AND hub = ?').bind(code, hub).first()) return say({error: 'used'}, 409);
-  const text = `1.${hub}.${Date.now().toString(36)}`; return say({receipt: `${text}.${b64(await crypto.subtle.sign(SIGN, key, new TextEncoder().encode(text)))}`});
+  const text = `${known.practice ? 0 : 1}.${hub}.${Date.now().toString(36)}`; return say({receipt: `${text}.${b64(await crypto.subtle.sign(SIGN, key, new TextEncoder().encode(text)))}`});
+}
+
+/* The end of the app's practice checkout. Nothing is paid, so it gives a code that only gets a practice receipt. */
+async function practise(db) {
+  await prepare(db); const now = Date.now(), {n} = await db.prepare('SELECT COUNT(*) AS n FROM codes WHERE practice = 1 AND made > ?').bind(now - 864e5).first(); if (n >= PRACTICE) return say({error: 'busy'}, 429);
+  const code = newCode(); await db.prepare('INSERT INTO codes (code, label, uses, made, practice) VALUES (?, ?, ?, ?, 1)').bind(code, 'practice', USES, now).run(); return say({code});
 }
 
 const hash = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
@@ -38,7 +46,7 @@ async function admin(request, env, path) {
   const {open} = await prepare(env.DB);
   if (path === '/admin/new') { const j = await request.json(), many = Math.min(50, Math.max(1, Math.floor(+j.many) || 1)), label = String(j.label || '').slice(0, 40), made = [...Array(many)].map(newCode);
     await env.DB.batch(made.map(c => env.DB.prepare('INSERT INTO codes (code, label, uses, made) VALUES (?, ?, ?, ?)').bind(c, label, USES, Date.now()))); return say({made}); }
-  const {results} = await env.DB.prepare('SELECT c.code, c.label, c.uses, c.made, COUNT(o.hub) AS used FROM codes c LEFT JOIN opened o ON o.code = c.code GROUP BY c.code ORDER BY c.made DESC LIMIT 500').all(); return say({open, codes: results});
+  const {results} = await env.DB.prepare('SELECT c.code, c.label, c.uses, c.made, COUNT(o.hub) AS used FROM codes c LEFT JOIN opened o ON o.code = c.code GROUP BY c.code ORDER BY c.practice, c.made DESC LIMIT 500').all(); return say({open, codes: results});
 }
 
 export default {async fetch(request, env) {
@@ -46,6 +54,7 @@ export default {async fetch(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: HEAD});
   try {
     if (path === '/open' && post) { let j; try { j = await request.json(); } catch {} return await open(env.DB, j || {}); }
+    if (path === '/practice' && post) return await practise(env.DB);
     if (path === '/key') return say({open: (await prepare(env.DB)).open});
     if (path.startsWith('/admin/') && post) return await admin(request, env, path);
     if (path === '/admin') return new Response(PAGE, {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'"}});

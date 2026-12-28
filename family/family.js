@@ -2,7 +2,7 @@
    Demo families (demo/setup.js) and new families (start/start.js) share this file. Every menu reads its options from
    here, so a new activity or look is one more line. */
 import {newId, today, names, store, dropKid, START} from '../shared/store.js';
-import {carry} from '../shared/paid.js';
+import {carry, LENGTH} from '../shared/paid.js';
 import {GAMES, limitsOf} from '../shared/games.js';
 import {START_NAMES} from '../math/skills.js';
 import * as L from '../chores/logic.js';
@@ -161,7 +161,7 @@ export function fromBackup(j) { // trial: how long the hub in it runs, or its re
   const docs = l.map(r => [r.id, {k: r.k, d: r.d, u: r.u}]), kids = l.filter(r => r.k === 'kid').map(r => ({id: r.id.slice(4), name: str(r.d.name, 20), ord: r.d.ord || 9})).sort((a, b) => a.ord - b.ord);
   // The hub's two placeholder players would join a family that has neither. Older backups do not list who was removed, so a player with nothing saved counts as gone.
   if (kids.length) for (const id of ['kid1', 'kid2']) if (!kids.some(k => k.id === id) && (Array.isArray(j.gone) ? j.gone.includes('kid.' + id) : !JSON.stringify(l).includes(id))) docs.push(['kid.' + id, {k: 'kid', d: {}, u: Math.max(...l.map(r => r.u)), x: 1}]);
-  return {setup: clean({title: 'hub', g: l.find(r => r.id === 'settings')?.d.grownups, kids, sample: 'new', lock: 'open'}), docs, kids, trial: carry(j.trial)};
+  return {setup: clean({title: 'hub', g: l.find(r => r.id === 'settings')?.d.grownups, kids, sample: 'new', lock: 'open'}), docs, kids, trial: carry(j.trial), ask: Math.min(...l.map(r => r.u)) + LENGTH}; // ask: older backups don't say when their 14 days are up, so their oldest item stands for the first day
 }
 /* Adds a backup to this hub and returns how many items were new or changed. A family that moves in from a trial has already
    typed names here, and that record is newer than its settings in the backup. So while no player has anything saved here, the

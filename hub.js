@@ -22,7 +22,7 @@ import * as screen from './shared/screen.js';
 import * as begin from './start/start.js';
 import * as guest from './guest/guest.js';
 import {pageName} from './family/family.js';
-import {selling} from './shared/paid.js';
+import {selling, trying} from './shared/paid.js';
 import {GAMES, fullName} from './shared/games.js';
 import * as jobs from './chores/logic.js';
 
@@ -148,7 +148,7 @@ const OWNHEAD = ['trial', 'match', 'share', 'guest', 'demos', 'lock', 'app'], na
 function grown() { const ks = kids(); rep = ks.find(k => k.id === rep)?.id || ks[0]?.id;
   return `<div class="wrap" style="padding-block:20px 40px"><div class="quick"><button class="btn alt" data-a="home">Back to Parents</button>${lock.has() ? lockNow('locknow2') : ''}</div>${OWNHEAD.includes(tab) ? '<div class="grgap"></div>' : `<h1 class="grname">${nameOf(tab)}</h1>`}<div class="tabs grtabs">${options().map(([k, n]) => `<button class="btn alt" data-a="tab" data-t="${k}" aria-pressed="${(tab === 'share' && demo.on ? 'trial' : tab) === k}">${n}</button>`).join('')}</div>${tab === 'plan' ? plan.view() : tab === 'ticks' ? sheets.ticks() : tab === 'prints' ? prints.view() : tab === 'privacy' ? where() : tab === 'chores' ? chores.setup(rep) : tab === 'report' ? report(ks) : tab === 'screen' ? screenTime(ks) : tab === 'players' ? players(ks) : tab === 'guest' ? guest.setup() : tab === 'demos' ? demos.view() : tab === 'trial' ? begin.manage() : tab === 'share' ? begin.share() : tab === 'match' ? begin.match() : tab === 'look' ? look() : tab === 'lock' ? lock.view(true) : tab === 'app' ? addApp() : setup()}</div>`; }
 // The setup screens are about to start a trial, so they get the trial's answer too.
-const where = () => privacy({demo: !!demo.on, trial: !!demo.trial() || (page === 'start' && !demo.on), paid: demo.paid(), sold: selling() && !demo.trial()?.early, synced: !!cloud.email && cloud.state !== 'signed-out', email: esc(cloud.email)});
+const where = () => privacy({demo: !!demo.on, trial: !!demo.trial() || (page === 'start' && !demo.on), paid: demo.paid(), sold: selling() && !demo.trial()?.early, trying: trying(), synced: !!cloud.email && cloud.state !== 'signed-out', email: esc(cloud.email)});
 // Screen time is shown one child at a time, with no totals side by side, and only behind the parents' lock.
 const kidTabs = (ks, k) => `<div class="tabs">${ks.map(x => `<button class="btn alt" data-a="rep" data-k="${esc(x.id)}" aria-pressed="${x.id === k.id}">${esc(x.name)}</button>`).join('')}</div>`;
 const printOne = (s, k) => `<div class="quick prone"><button class="btn alt" data-a="sheet" data-s="${s}" data-k="${esc(k.id)}">Print this for ${esc(k.name)}</button></div>`;
@@ -199,8 +199,8 @@ const paper = h => { $('#paper').innerHTML = h; };
 let spoke = '', redrawing = false;
 /* A hub whose trial has ended shows only this, whatever address was opened. A grown-up gets past it with the parents' code,
    or the multiplication question when there is none. */
-let adult = false;
-const shutPage = () => `<div class="wrap">${!adult ? begin.paused() : lock.isOpen() && !lock.active() ? begin.closed(bnote) : `${lock.view()}<div class="quick"><button class="quiet" data-a="shutdone">Back</button></div>`}</div>`;
+let adult = false, stopping = false; // stopping: the Stop button under the paused page, once a grown-up is known
+const shutPage = () => `<div class="wrap">${!adult ? begin.paused() : lock.isOpen() && !lock.active() ? (stopping && begin.stop(), begin.closed(bnote)) : `${lock.view()}<div class="quick"><button class="quiet" data-a="shutdone">Back</button></div>`}</div>`;
 function render() { due = false; wasOpen = lock.isOpen(); if (demo.shut) page = 'paused'; if (page === 'grown' && !wasOpen) page = 'home'; // keep what someone is typing when an update arrives from another device
   const keep = {}, f = document.activeElement?.id, sel = [document.activeElement?.selectionStart, document.activeElement?.selectionEnd]; document.querySelectorAll('#main input:not([type=checkbox]):not([type=file]):not([readonly]),#main select,#main textarea').forEach(e => { if (e.id && (/^[tmlp]-/.test(e.id) || e.id === f)) keep[e.id] = e.value; });
   const top = $('.msgs')?.scrollTop; redrawing = true; hero(); $('#hero').hidden = page !== 'home'; demos.bar(guest.bar() || begin.bar()); $('#main').innerHTML = page === 'paused' ? shutPage() : page === 'home' ? home() : page === 'guestend' ? `<div class="wrap">${guest.ending()}</div>` : page === 'start' ? `<div class="wrap">${begin.view()}</div>` : page === 'demo' ? `<div class="wrap">${demos.view(true)}</div>` : page === 'today' ? `<div class="wrap">${chores.helper()}</div>` : grown();
@@ -244,7 +244,7 @@ const ACT = {
   view: d => { if (d.t === 'kids') { next = ''; lock.reset(); if (demo.guest) lock.shut(); } // a guest gets the device back locked
     const moved = page !== 'home'; page = 'home'; goTab(d.t); render(); if (moved) scrollTo(0, 0); },
   today: () => show('today'), rept: d => { rep = d.k; ACT.grown({t: 'report'}); }, noadd: () => { local.set('fam:noadd', '1'); render(); },
-  shutgrown: () => { if (lock.has()) { adult = true; render(); } else ask('shut'); }, shutdone: () => { adult = false; bnote = ''; lock.shut(); lock.reset(); render(); scrollTo(0, 0); },
+  shutgrown: () => { if (lock.has()) { adult = true; render(); } else ask('shut'); }, shutstop: () => { stopping = true; ACT.shutgrown(); }, trtest: () => { lock.shut(); demo.test(true); location.reload(); }, shutdone: () => { adult = stopping = false; bnote = ''; lock.shut(); lock.reset(); render(); scrollTo(0, 0); },
   locknow: () => { relock(); $('#live').textContent = 'Locked.'; }, ask: () => ask(), grown: d => { lock.reset(); if (lock.isOpen()) { tab = prints.route(d.t); show('grown'); } else { next = d.t; goTab('parents'); show('home'); } },
   join: () => signForm('join', 'Create a family profile', 'One email for the whole family. You type it once on each device.', 'Create', '', 'new-password'),
   forgot: () => !lock.guests() && lock.hasCode() ? recover() : demo.guest ? lock.guests() || !firebaseConfig ? open(`<div class="stackf"><h2>Forgotten ${lock.guests() ? 'PIN' : 'code'}</h2><p>${lock.guests() ? 'Ask the parent who started guest play. They can open this page with their own PIN or pattern.' : 'This hub is not connected to a family email, so the code cannot be reset.'}</p><div><button class="btn" data-a="close">OK</button></div></div>`) : signForm('guestout', 'End guest play with your password', 'Use your family email and password. Guest play ends, and then you can choose a new PIN or pattern on the Parents tab.', 'End guest play') : demo.trial() ? ask('reset') : demo.on ? open(`<div class="stackf"><h2>This is a demo</h2><p>The demo PIN is <b>2580</b>, unless someone changed it. Reset the demo to go back to it.</p><div><button class="btn" data-a="close">OK</button></div></div>`) : firebaseConfig ? signForm('forgot', 'Set a new PIN or pattern', "Enter your family password to show you're the account owner.", 'Continue', cloud.email) : open('<div class="stackf"><h2>Forgotten code</h2><p>This hub is not connected to a family email, and its PIN or pattern was made before recovery codes. Clearing this site in the browser settings removes it, along with everything saved here.</p><div><button class="btn" data-a="close">OK</button></div></div>'),

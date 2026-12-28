@@ -4,7 +4,7 @@
 import {demo, settings, saveSettings, store, kids, local, names, named, MOST_GROWN} from '../shared/store.js';
 import {cloud} from '../shared/cloud.js';
 import * as F from '../family/family.js';
-import {selling, joined, redeem} from '../shared/paid.js';
+import {selling, trying, joined, redeem, practiceCode, newHub} from '../shared/paid.js';
 import {shop} from '../shared/config.js';
 import {GAMES} from '../shared/games.js';
 import {THEMES, scene} from '../chores/themes.js';
@@ -26,7 +26,7 @@ const pack = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/,
 export const linkTo = c => `${location.origin}${location.pathname.replace(/index\.html$/, '')}#trial${contact(c) ? '=' + pack(contact(c)) : ''}`;
 
 export function route(hash) {
-  if (['#ready', '#restored', '#opened'].includes(hash)) { history.replaceState(null, '', location.pathname); copied = hash === '#restored'; at = hash === '#opened' ? 'opened' : 'ready'; return !!demo.trial(); } // shown once
+  if (['#ready', '#restored', '#opened', '#tried'].includes(hash)) { history.replaceState(null, '', location.pathname); copied = hash === '#restored'; at = hash === '#opened' ? 'opened' : hash === '#tried' ? 'tried' : 'ready'; return !!demo.trial(); } // shown once
   const m = /^#trial(?:-([1-5]))?(?:=([\w-]*))?$/.exec(hash); // a screen, where feedback goes, or both: #trial-1=...
   if (!m) return false;
   if (demo.trial()) { history.replaceState(null, '', location.pathname); return false; } // already set up here
@@ -126,7 +126,7 @@ const and = l => new Intl.ListFormat('en-US').format(l), restored = () => `<div 
 function ready() { if (copied) return restored(); const s = F.clean(demo.now()?.setup), rows = [...[...s.help.map(h => NEXT[h]), WEEK].filter((x, i, l) => l.findIndex(y => y[0] === x[0]) === i), ['sheets', 'Print the first chore chart', 'A sheet for the fridge or an 8 x 10 frame.'], ['lock', 'Set a PIN for grown-ups', 'It keeps children out of the Parents tab.']];
   return `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Your hub is ready</h2><p>Everything you chose is in place. From now on it works on this device without internet. Good things to do first:</p><ol class="trnext">${rows.map(([t, n, about]) => `<li><button class="opt" data-a="grown" data-t="${t}"><span><b>${n}</b>${about}</span><i aria-hidden="true">›</i></button></li>`).join('')}</ol><div><button class="btn" data-a="trhome">Open the hub</button></div></div>`; }
 
-export function view() { if (at === 'ready') return ready(); if (at === 'opened') return OPENED(); if (!at) return WELCOME(); suggest(); const [q, about, body] = STEP[at];
+export function view() { if (at === 'ready') return ready(); if (at === 'opened') return OPENED(); if (at === 'tried') return TRIED(); if (!at) return WELCOME(); suggest(); const [q, about, body] = STEP[at];
   return `<form class="trform" data-f="trnext"><div class="trtop"><span>Step ${at} of ${LAST}</span><div class="trbar" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= at ? 'on' : ''}"></i>`).join('')}</div></div><h2 id="trhead" tabindex="-1">${q}</h2><p>${about}</p>
   <div class="trkept">${PADLOCK}<p>${KEPT[at]} <button type="button" class="quiet" data-a="where">Read more</button></p></div>
   ${body()}
@@ -142,8 +142,8 @@ function begin() { const s = F.finish(d); navigator.storage?.persist?.().catch((
    other children, adding a backup would mix two families, so it can only replace them. */
 let back = null; // the backup waiting for an answer: {j, b}
 function putBack(b) { const was = demo.trial(), kept = Object.entries(localStorage).filter(([k]) => k === 'hubdemo' || k.startsWith('demo:')); navigator.storage?.persist?.().catch(() => {});
-  const from = joined(was, b.trial); try { demo.start(b.setup, b.docs, {to: was ? was.to : to, from}); } catch { for (const [k, v] of kept) localStorage.setItem(k, v); return 'This browser has no room for that backup. Nothing was changed.'; }
-  if (was && !from) { const f = JSON.parse(localStorage.getItem('hubdemo')); f.trial.ask = was.ask; localStorage.setItem('hubdemo', JSON.stringify(f)); } // a backup does not restart the 14 days
+  const from = joined(was, b.trial) || (!was && (selling() || trying()) ? {hub: newHub(), early: true, ask: b.ask} : null); /* a backup without a hub number is from an early family */ try { demo.start(b.setup, b.docs, {to: was ? was.to : to, from}); } catch { for (const [k, v] of kept) localStorage.setItem(k, v); return 'This browser has no room for that backup. Nothing was changed.'; }
+  if (!from) { const f = JSON.parse(localStorage.getItem('hubdemo')); f.trial.ask = was ? was.ask : b.ask; localStorage.setItem('hubdemo', JSON.stringify(f)); } // a backup does not restart the 14 days
   try { sessionStorage.removeItem(KEY); } catch {} reload('#restored'); return ''; }
 const NOT = 'That file is not a FridgeFort backup. Look in your downloads for a name that starts with fridgefort-backup or family-hub-backup.';
 async function open(e) { try { const j = JSON.parse(await e.files[0].text()); return {j, b: F.fromBackup(j)}; } catch { return null; } finally { e.value = ''; } }
@@ -163,10 +163,24 @@ const SALE = 'FridgeFort is not on sale yet, so there is nothing to pay.';
 /* ---------- unlocking ---------- */
 const lastDay = t => when(t.end - 1), KEEPS = 'Chores, points, badges, scores and photos stay on this device';
 const buy = () => shop.buy ? `<div><a class="btn alt" href="${H.esc(shop.buy)}" target="_blank" rel="noopener">Buy a code${shop.price ? `, ${H.esc(shop.price)}` : ''}</a></div>` : '';
-const codeForm = n => `<form class="stackf trcode" data-f="trcode"><label>Unlock code<input id="t-code" placeholder="FF-XXXX-XXXX-XXXX" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><p class="err" role="alert"></p><div><button class="btn">${n}</button></div></form><p class="none">The code is checked online once. That sends the code and a random hub number, and nothing about your family.</p>`;
+const codeForm = (n, v = '') => `<form class="stackf trcode" data-f="trcode"><label>Unlock code<input id="t-code" value="${v}" placeholder="FF-XXXX-XXXX-XXXX" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><p class="err" role="alert"></p><div><button class="btn">${n}</button></div></form><p class="none">The code is checked online once. That sends the code and a random hub number, and nothing about your family.</p>`;
 /* What a child sees while the hub is paused: no price, nothing to buy and nothing to press but the grown-ups' button. */
-export const paused = () => `<div class="trwelcome">${SCENE()}<h2 id="trhead" tabindex="-1">FridgeFort is paused</h2><p>Ask a grown-up.</p><div><button class="btn alt" data-a="shutgrown">I am a grown-up</button></div></div>`;
-export const closed = said => `<div class="set trshut"><h2 id="trhead" tabindex="-1">Your 14 days are up</h2><p>Nothing is erased. ${KEEPS} and come back when you enter a code. The hub then stays open for good, with no subscription.</p>${buy()}${codeForm('Open FridgeFort')}
+export const paused = () => `<div class="trwelcome">${SCENE()}<h2 id="trhead" tabindex="-1">FridgeFort is paused</h2><p>Ask a grown-up.</p><div><button class="btn alt" data-a="shutgrown">I am a grown-up</button></div>${demo.testing() ? '<div><button class="quiet" data-a="shutstop">Stop the test</button></div>' : ''}</div>`;
+/* ---------- trying the payment step ----------
+   A parent starts this. The hub pauses as it would after a trial, a pretend checkout gives a practice code, and the code opens the
+   hub again. Stopping needs nothing from the internet, and the pause ends by itself after a day. */
+let got = ''; const STOP = '<button type="button" class="btn alt" data-a="trstop">Stop the test</button>';
+const tryIt = t => `<h2>${t.tried ? 'Thank you for trying the payment step' : 'Try the payment step'}</h2><p>This is a test. It shows how FridgeFort would pause and unlock after a trial. Nothing is erased, nothing is charged, and you can stop at any time.</p><p class="none">The hub pauses for everyone on this device until you finish or stop. It also stops by itself after a day. You need the internet to finish it.</p><div><button class="btn alt" data-a="trtest">${t.tried ? 'Try it again' : 'Try the payment step'}</button></div>`;
+const testPage = said => `<div class="set trshut"><h2 id="trhead" tabindex="-1">This is a test</h2><p>After a real trial, this page would say that the 14 days are up. Nothing is erased and nothing is charged.</p><div class="quick">${STOP}</div>
+  <h2>1. Get a code</h2><p>This opens a practice checkout. No card is needed.</p><div><button class="btn" data-a="trbuy">Buy a code${shop.price ? `, ${H.esc(shop.price)}` : ''} (practice)</button></div>
+  <h2>2. Enter it here</h2>${codeForm('Open FridgeFort', got)}
+  <h2>Keep a copy</h2><p>A backup works here too, as it would after a trial.</p><div><button class="btn alt" data-a="backup">Save a backup</button></div><p id="bmsg" role="status">${H.esc(said)}</p>
+  <div><button class="quiet" data-a="shutdone">Back to the paused page</button></div></div>`;
+const checkout = () => H.open(`<div class="stackf"><h2>Practice checkout</h2><p><b>FridgeFort${shop.price ? `, ${H.esc(shop.price)}` : ''}</b><br>One payment, with no subscription</p><p>A real checkout would ask for your email and card here. This one asks for neither, and nothing is charged.</p><p class="err" role="alert"></p><div class="quick"><button class="btn" data-a="trpay">Finish practice payment</button><button class="btn alt" data-a="close">Cancel</button></div></div>`);
+const paidFor = () => H.open(`<div class="stackf"><h2>Your practice code</h2><p class="trgot"><b>${got}</b></p><p>After a real payment, your code would be shown here and sent to your email. This one is only for the test and opens nothing for good.</p><div class="quick"><button class="btn" data-a="truse">Use this code</button></div></div>`);
+const TRIED = () => `<div class="trwelcome">${SCENE()}<h2 id="trhead" tabindex="-1">The code worked</h2><p>The test is over, and everything is as you left it. Nothing was charged. You can keep using your trial as before.</p><h2>Was anything unclear?</h2><p>Your answer helps before anyone is asked to pay.</p><div class="quick"><button class="btn" data-a="trsay">Tell us</button><button class="btn alt" data-a="trhome">Open the hub</button></div></div>`;
+export const stop = () => { demo.test(false); reload(''); };
+export const closed = said => demo.testing() ? testPage(said) : `<div class="set trshut"><h2 id="trhead" tabindex="-1">Your 14 days are up</h2><p>Nothing is erased. ${KEEPS} and come back when you enter a code. The hub then stays open for good, with no subscription.</p>${buy()}${codeForm('Open FridgeFort')}
   <h2>Keep a copy</h2><p>Your family's information is yours, with or without a code.</p><div class="quick"><button class="btn alt" data-a="backup">Save a backup</button><label class="btn alt">Open a backup<input type="file" id="restore" data-c="restore" accept=".json,application/json" class="sr"></label></div><p class="none">A backup from a hub you already unlocked opens this one too. Or copy that hub over your home Wi-Fi.</p><div><a class="btn alt" href="nearby/#scan">Copy from another device</a></div><p id="bmsg" role="status">${H.esc(said)}</p>
   <h2>Tell us how it went</h2><div><button class="btn alt" data-a="trsay">Send feedback</button></div>
   <h2>Erase it</h2><p>This removes names, chores, messages and game progress from this browser.</p><div class="quick"><button class="btn alt" data-a="trask" data-k="erase">Erase this trial</button></div>
@@ -179,7 +193,7 @@ export function manage() { const t = demo.trial(); if (!t) return ''; const own 
   <h2>Keep going</h2><p>You can keep using this trial for as long as you like. The hub asks again every 14 days.</p><div><button class="btn alt" data-a="trkeep">Keep going</button></div>`
     : `<p>The hub asks how it went on <b>${when(t.ask)}</b>. Nothing is erased that day, and you can keep using the trial for as long as you like. ${sold ? 'You started before FridgeFort was sold, so your hub never pauses.' : SALE}</p>
   <div class="quick"><button class="btn" data-a="trsay">Send feedback</button></div>`}${sold && t.early && !own ? `<h2>Have a code?</h2>${codeForm('Unlock FridgeFort')}` : ''}
-  <h2>Pass it on</h2><p>Know a family who might like this? They can set up their own free trial. Nothing from yours goes with it.</p><div><button class="btn alt" data-a="tab" data-t="share">Share a free trial</button></div>${H.credit()}
+  ${trying() ? tryIt(t) : ''}<h2>Pass it on</h2><p>Know a family who might like this? They can set up their own free trial. Nothing from yours goes with it.</p><div><button class="btn alt" data-a="tab" data-t="share">Share a free trial</button></div>${H.credit()}
   <h2>Keep a copy</h2><p>${own ? 'Your hub' : 'The trial'} lives in this browser only, and clearing the browser erases it. A backup file keeps your setup and progress${own ? ', and the unlock' : ''}.</p><div><button class="btn alt" data-a="tab" data-t="setup">Go to backups</button></div>
   <h2>Start over or erase</h2><p>Both remove everything in the ${it} from this browser, including names, chores and game progress.${own ? ' Starting over keeps the unlock. Erasing removes it too.' : ''}</p><div class="quick"><button class="btn alt" data-a="trask" data-k="over">Start over</button><button class="btn alt" data-a="trask" data-k="erase">Erase this ${it}</button></div></div>`; }
 
@@ -226,13 +240,15 @@ export const ACT = {
   trask: x => { const e = x.k === 'erase', own = demo.paid(); H.open(`<div class="stackf"><h2>${e ? `Erase this ${own ? 'hub' : 'trial'}?` : 'Start over?'}</h2><p>Names, chores, messages and game progress are removed from this browser. This cannot be undone.</p>${!own ? '' : e ? '<p>The unlock goes too. Your code opens three hubs in all, so you may need another one if you come back.</p>' : '<p>The unlock stays, and opens the next hub you set up here.</p>'}<div class="quick"><button class="btn" data-a="trend" data-k="${x.k}">${e ? 'Erase it' : 'Start over'}</button><button class="btn alt" data-a="close">Cancel</button></div></div>`); },
   // Start over keeps where feedback goes. Erasing on a family's own device goes back to their hub.
   trend: x => { const c = demo.trial()?.to || ''; if (x.k === 'over') demo.spare(); demo.end(); reload(x.k === 'erase' && demo.home() ? '' : x.k === 'erase' ? '#trial' : c ? '#trial=' + pack(c) : '#trial'); },
+  trbuy: checkout, truse: () => { H.close(); const i = $('#t-code'); if (i) { i.value = got; i.focus(); } }, trstop: () => stop(),
+  trpay: async () => { const b = $('dialog [data-a=trpay]'), e = $('dialog .err'); b.disabled = true; e.textContent = ''; try { got = await practiceCode(); if (b.isConnected) paidFor(); } catch (x) { e.textContent = x.message; b.disabled = false; } },
   trsay: x => feedback(x.v), trcopy: async () => said(await copy(words()) ? 'Copied. Paste it into a message to them.' : 'This browser did not allow copying.'),
   trlink: async () => { const ok = await copy($('#trurl').value, $('#trurl')); $('#trshared').textContent = ok ? 'Copied.' : 'Press Ctrl+C, or hold the link to copy it.'; },
   trshare: () => navigator.share({title: 'FridgeFort trial', url: $('#trurl').value}).catch(() => {}),
 };
 export const FORM = {
   trcode: async f => { const b = f.querySelector('.btn'), e = f.querySelector('.err'), t = demo.trial(); b.disabled = true; e.textContent = '';
-    try { demo.open(await redeem($('#t-code').value, t.hub)); navigator.storage?.persist?.().catch(() => {}); reload('#opened'); } catch (x) { e.textContent = x.message; b.disabled = false; } },
+    try { if (demo.testing()) { await redeem($('#t-code').value, t.hub, true); demo.test(false, true); return reload('#tried'); } demo.open(await redeem($('#t-code').value, t.hub)); navigator.storage?.persist?.().catch(() => {}); reload('#opened'); } catch (x) { e.textContent = x.message; b.disabled = false; } },
   trnames: () => { err = wrong(own); if (!err) { const g = names(own); own = null; saveSettings({grownups: g}); H.render(); scrollTo(0, 0); } else fail(['tr-g-0', err]); },
   trnext: () => { if (at === 3) for (const i of d.kids.keys()) { const n = addOwn(i); if (n >= 0) { if (d.kids[i].acts[n][1]) return toDays(i, n); save(); return fail([`tr-day-${i}-${n}-1`, `Now pick the days for ${F.activity(d.kids[i].acts[n])[0]}.`]); } }
     err = bad = ''; const no = check(); if (no) return fail(no); if (at === LAST) begin(); else go(at + 1); },

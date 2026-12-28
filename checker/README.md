@@ -24,7 +24,11 @@ Packing the app needs the Worker's address and the public key. Neither is a secr
 node tools/sold.mjs ../key-steps-piano ../sold https://<worker address> <public key> '$39' https://<payment page>
 ```
 
+For the first release, where families only try the payment step, add `--practice` after `sold.mjs` and leave out the payment page.
+
 ## Good to know
+
+- **Practice codes** are made by the app's pretend checkout, at most 500 a day. They show as "practice" at the end of the list and never open a hub for good.
 
 - **Do not delete the database.** It holds the signing key. Hubs that are already open stay open, but a new key would need a new copy of the app. If that happens, pack with both keys, new one first: `<new key>,<old key>`.
 - **Selling codes:** no payment service is connected. Until one is, make codes on the `/admin` page and send them yourself.
