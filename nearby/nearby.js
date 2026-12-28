@@ -5,6 +5,7 @@ import {store, local, demo, newId} from '../shared/store.js';
 import {askParent} from '../shared/unlock.js';
 import {index, news, take, good} from './match.js';
 import {link, unpack} from './link.js';
+import {joined} from '../shared/paid.js';
 import {device, kinds, apart, span, words, BIG} from './report.js';
 
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), FAM = 'fam:nearby', TEST = 'fam:nearbytest', DONE = 'hubnearby', TOLD = 'hubnearby.report';
@@ -71,9 +72,9 @@ store.on(why => { if (why !== 'cloud') tell(); });
 /* A new device starts the family's trial with everything that arrived, in one step, so it can never hold half a family. */
 function arrive(l) {
   const at0 = Date.now(), docs = l.filter(r => good(r, at0)).map(r => [r.id, {k: r.k, d: r.d, u: r.u, ...(r.x ? {x: 1} : {})}]);
-  try { demo.start(hi.setup, docs, {to: String(hi.trial?.to || '')}); } catch (e) { it.end(); it = null; return go('start', e.message); }
+  try { demo.start(hi.setup, docs, {to: String(hi.trial?.to || ''), from: joined(trial(), hi.trial)}); } catch (e) { it.end(); it = null; return go('start', e.message); }
   const put = (k, v) => localStorage.setItem('demo:' + k, v); put(FAM, hi.fam); if (hi.test) put(TEST, '1');
-  const f = JSON.parse(localStorage.getItem('hubdemo')); if (Number.isFinite(hi.trial?.ask)) { f.trial.ask = hi.trial.ask; localStorage.setItem('hubdemo', JSON.stringify(f)); } // joining does not restart the 14 days
+  const f = JSON.parse(localStorage.getItem('hubdemo')); if (!f.trial.hub && Number.isFinite(hi.trial?.ask)) { f.trial.ask = hi.trial.ask; localStorage.setItem('hubdemo', JSON.stringify(f)); } // joining does not restart the 14 days
   sessionStorage.setItem(DONE, docs.length); note({items: `${docs.length} copied here`}, 1); at = 'joined'; it.send({t: 'got', n: docs.length});
   const leave = () => { if (it && !it.sent()) return setTimeout(leave, 50); setTimeout(() => location.reload(), 300); }; leave();
 }

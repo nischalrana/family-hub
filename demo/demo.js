@@ -14,7 +14,7 @@ const current = () => { const d = demo.now(); return d && S.capture(d.setup, d.a
 
 /* ---------- the bar ---------- */
 let drawn = '';
-export function bar(trial) { const el = $('#demobar'); if (!el) return; const d = demo.now(), h = trial || (d ? `<div class="wrap"><p><b>Demo</b> <span>A made-up family, on this device only</span></p><div><button data-a="dmedit">Customize</button><button data-a="dmask" data-k="reset">Reset</button><button data-a="dmask" data-k="end">End demo</button></div></div>` : '');
+export function bar(trial) { const el = $('#demobar'); if (!el) return; const d = demo.now(), h = trial || (d && !d.trial ? `<div class="wrap"><p><b>Demo</b> <span>A made-up family, on this device only</span></p><div><button data-a="dmedit">Customize</button><button data-a="dmask" data-k="reset">Reset</button><button data-a="dmask" data-k="end">End demo</button></div></div>` : '');
   if (h !== drawn) { drawn = h; el.innerHTML = h; el.hidden = !h; } }
 
 /* ---------- the list of setups ---------- */

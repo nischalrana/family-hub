@@ -56,6 +56,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 - **Banner:** one of four family photos, and a different one each time someone opens the hub, unlocks it or signs in, or comes back after 30 minutes. *Parents > Name, icon and banner* adds your own picture to the mix, or shows only yours, or one of the drawn banners. Credits and the photo license are in `banners/README.md`.
 - **Lost device:** change the family password in Firebase, then sign in again on the devices you still have.
 - **Matching devices over Wi-Fi (test page):** `nearby/` copies a trial family straight from one device to another on the same Wi-Fi, with no server, account or database. Each time, the two devices scan a code from each other's screens. It works with trial families only, and it is not copied to the live site yet.
+- **The copy that is sold:** `tools/sold.mjs` packs a copy with no sign-in and no online database, where a trial pauses at the first midnight after day 14 until the family enters an unlock code. Nothing is erased, and a backup can always be saved. `checker/` holds the small Cloudflare Worker that checks codes, with its own setup steps. This hub's own address does not sell anything: `shop.check` in `shared/config.js` is empty, so trials here never pause.
 - **Backups:** the free plan has no automatic backups. Use *Parents > Links and backup* now and then. A new device can start a trial from a backup on the welcome page, without the five screens. Restoring into a trial that holds other children replaces it after asking, so two families never mix. Restoring into a hub where no player has anything saved yet brings the backup's settings and only its own children.
 - **More families:** each email account has its own separate data. To let other families join this copy, set `openSignups` to `true` in `shared/config.js` and turn on *Enable create (sign-up)* in Firebase. Their data would then sit in your Firebase project, so leave both off until you are ready to look after it.
 - **Clean-up:** messages are removed after 90 days.
@@ -84,6 +85,8 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `prints/prints.js`, `lists.js`, `prints.css` | The Printables page and the sheets that belong to no other page. Add a new sheet here |
 | `chores/care.js`, `care.css`, `today.js` | Helper sheet, first-then and step cards, and what is different on a day |
 | `hub.js` | Dashboard, reports and settings |
+| `shared/paid.js` | When a trial pauses, unlock codes, and checking a receipt |
+| `checker/worker.js` | The code checker, which runs on Cloudflare and not in the app |
 | `shared/store.js` | Saving on the device, and adding up progress from all devices |
 | `guest/guest.js`, `guest.css` | Guest play: setting it up, the guests' page, and the visiting grown-up's page |
 | `shared/games.js` | The one list of games. Add a new game here first, then its picture in `hub.js` and tile color in `hub.css` |
