@@ -44,3 +44,5 @@ button{font-weight:600;color:inherit}
 .card .btn{min-height:58px;font-size:20px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lvnow{background:#fbf3f5;border-radius:16px;padding:12px}.lvnow b{display:block;font:800 24px/1.2 "Baloo 2",sans-serif}
 @media(max-width:620px){.hero .face{width:76px;height:76px}.tog{margin-left:0}.top .btn{padding-inline:10px;font-size:16px}.up>i{font-size:44px}}
 @media(max-height:480px){#play{gap:6px;padding-block:6px}.top h1{font-size:19px}.top .btn{min-height:40px}.foot{grid-template-columns:1fr minmax(220px,46%);align-items:center}.main{min-height:54px;font-size:22px}#msg{font-size:18px}#page{padding:10px 18px}#text{line-height:1.5}.card{gap:8px;padding:14px}.card h2{font-size:26px}.big{font-size:34px}.card .btn{min-height:48px}}
+@media(max-height:560px){#who{gap:12px;padding-block:14px}#who h1{font-size:34px}.pl svg{height:clamp(70px,24dvh,120px)}}
+@media(max-height:560px) and (max-width:480px){.pl{gap:12px}.pl button{width:calc(50% - 6px);font-size:19px;padding:8px}}

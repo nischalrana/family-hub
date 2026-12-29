@@ -27,6 +27,8 @@ export const linkTo = c => `${location.origin}${location.pathname.replace(/index
 
 export function route(hash) {
   if (hash === '#ready' || hash === '#restored') { history.replaceState(null, '', location.pathname); copied = hash === '#restored'; at = 'ready'; return !!demo.trial(); } // shown once
+  // "Open my hub" on the website: a device with a saved family, trial or demo opens it, and any other goes to the setup, not to the sample children.
+  const o = /^#open(?:=([\w-]*))?$/.exec(hash); if (o) { const mine = demo.on || demo.home(); history.replaceState(null, '', location.pathname + (mine ? '' : '#trial')); if (mine) return false; if (o[1]) to = contact(unpack(o[1])); recall(); save(); at = 0; err = ''; return true; }
   const m = /^#trial(?:-([1-5]))?(?:=([\w-]*))?$/.exec(hash); // a screen, where feedback goes, or both: #trial-1=...
   if (!m) return false;
   if (demo.trial()) { history.replaceState(null, '', location.pathname); return false; } // already set up here

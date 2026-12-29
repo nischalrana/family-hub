@@ -7,6 +7,7 @@ import {track} from '../shared/screen.js';
 import {HOUSE, toGames} from '../shared/games.js';
 import {speech, TALK} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
+import {cue} from '../shared/fit.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), over = $('#over'), G = 'math';
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -63,11 +64,12 @@ const VIEWS = {
   battle: () => battleV(),
 };
 function layMap() { const m = $('.map'); if (!m) return; const w = m.clientWidth, h = m.clientHeight, tall = h > w * 1.05;
-  const pt = tall ? [[24, 88], [72, 76], [28, 59], [74, 44], [28, 29], [70, 13]] : [[10, 72], [26, 36], [43, 70], [59, 34], [75, 68], [90, 32]];
+  const pt = tall ? [[24, h < 460 ? 82 : 88], [72, 76], [28, 59], [74, 44], [28, 29], [70, 13]] : [[10, 72], [26, 36], [43, 70], [59, 34], [75, 68], [90, 32]];
+  if (w < 480) for (const p of pt) p[0] = Math.max(14, Math.min(86, p[0]));
   m.querySelectorAll('.stop').forEach((s, i) => { s.style.left = pt[i][0] + '%'; s.style.top = pt[i][1] + '%'; });
   const q = pt.map(([x, y]) => [x * w / 100, y * h / 100]); let d = `M${q[0]}`; for (let i = 1; i < 6; i++) { const [a, b] = q[i - 1], [x, y] = q[i]; d += tall ? `C${a} ${(b + y) / 2} ${x} ${(b + y) / 2} ${x} ${y}` : `C${(a + x) / 2} ${b} ${(a + x) / 2} ${y} ${x} ${y}`; }
   const s = $('.path'); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.innerHTML = `<path d="${d}" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-dasharray="2 24"/>`; }
-addEventListener('resize', layMap);
+addEventListener('resize', () => { layMap(); fitQ(); }); document.fonts?.ready.then(() => fitQ());
 
 function starter() { const th = pf().theme, c = [STOPS[th][0][1], STOPS[th][1][1], STOPS[th][2][1]]; sheet(`<h2>Who will travel with you?</h2><div class="quests">${c.map(k => `<button data-a="start" data-k="${k}">${creature(k, 0, {label: false})}${CREATURES[k].n}<small>Loves ${SKILLS[loves(kid, k)].n.toLowerCase()}</small></button>`).join('')}</div>${window.NOHUB ? '' : `<div class="row">${home()}</div>`}`); say('Who will travel with you?'); }
 const ratingsOf = id => { const p = P(id), o = {}; for (const k in p.skills) if (p.skills[k].rate) o[k] = p.skills[k].rate; return openRatings(o, kids().find(k => k.id === id)?.start); };
@@ -113,7 +115,11 @@ function drawQ(state = '') { const q = B.q, showHint = (q.showHint || B.miss) &&
   const text = q.text.includes('__') ? mt(q.text, box || undefined).replace('__', box || '__') : mt(q.text) + (box ? ` <span class="box">${sum && !/worth/.test(q.ask || '') ? '= ' : ''}${q.dollars ? '$' : ''}${box}</span>` : '');
   const words = q.choices.some(c => c.length > 6), hint = showHint ? `<div class="hint">${B.miss || !q.hint ? `<div>${mt(q.hintSay)}</div>` : ''}${q.hint && q.hint !== q.pic ? `<div class="pic">${q.hint}</div>` : ''}</div>` : '';
   const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, ...(q.dot ? ['.'] : [])];
-  $('#ask').innerHTML = `<div class="say"><button class="spk" data-a="speak" aria-label="Read it to me">${SPK}</button><div class="q ${sum || q.text.length < 6 ? '' : 'long'}">${text}</div></div>${q.ask ? `<div class="t" style="font-weight:600;font-size:21px">${esc(q.ask)}</div>` : ''}${q.paper && !state ? '<div class="paper">You can use paper for this one.</div>' : ''}${q.pic && !(state === 'tell') ? `<div class="pic">${q.pic}</div>` : ''}${state === 'tell' ? `<div class="hint">${q.hint || q.pic ? `<div class="pic">${q.hint || q.pic}</div>` : ''}<div style="font-size:24px">${mt(q.tell)}</div></div>${btn('next', 'Got it!')}` : hint + (pad ? `<div class="pad ${q.dot ? 'dot' : ''}">${keys.map(n => `<button data-a="key" data-n="${n}" ${n === '.' ? 'aria-label="Decimal point"' : ''}>${n}</button>`).join('')}<button data-a="key" data-n="x" aria-label="Erase">⌫</button><button class="ok" data-a="enter">OK</button></div>` : `<div class="ans c${q.choices.length} ${words ? 'words' : ''}">${q.choices.map(c => `<button data-a="ans" data-v="${esc(c)}" class="${B.no === c && B.miss ? 'no' : ''}" ${B.no === c && B.miss ? 'disabled' : ''}>${q.dollars ? '$' : ''}${mt(c)}</button>`).join('')}</div>`)}`; }
+  $('#ask').innerHTML = `<div class="qs"><div class="say"><button class="spk" data-a="speak" aria-label="Read it to me">${SPK}</button><div class="q ${sum || q.text.length < 6 ? '' : 'long'}">${text}</div></div>${q.ask ? `<div class="t" >${esc(q.ask)}</div>` : ''}${q.paper && !state ? '<div class="paper">You can use paper for this one.</div>' : ''}${q.pic && !(state === 'tell') ? `<div class="pic">${q.pic}</div>` : ''}${state === 'tell' ? `<div class="hint">${q.hint || q.pic ? `<div class="pic">${q.hint || q.pic}</div>` : ''}<div class="told">${mt(q.tell)}</div></div></div><div class="as">${btn('next', 'Got it!')}</div>` : `${hint}</div><div class="as">` + (pad ? `<div class="pad ${q.dot ? 'dot' : ''}">${keys.map(n => `<button data-a="key" data-n="${n}" ${n === '.' ? 'aria-label="Decimal point"' : ''}>${n}</button>`).join('')}<button data-a="key" data-n="x" aria-label="Erase">⌫</button><button class="ok" data-a="enter">OK</button></div>` : `<div class="ans c${q.choices.length} ${words ? 'words' : ''}">${q.choices.map(c => `<button data-a="ans" data-v="${esc(c)}" class="${B.no === c && B.miss ? 'no' : ''}" ${B.no === c && B.miss ? 'disabled' : ''}>${q.dollars ? '$' : ''}${mt(c)}</button>`).join('')}</div>`) + '</div>'}`; fitQ(); }
+/* The answers stay on screen, always. When a question is too tall for the room above them, its pictures, words and spaces get smaller (--z),
+   then the creatures give up some room (tight). Only if it still does not fit does the question scroll by itself, with an arrow to say so. */
+function fitQ() { const a = $('#ask'), qs = a?.querySelector('.qs'); if (!qs) return; const full = () => qs.scrollHeight <= qs.clientHeight + 1; a.parentElement.classList.remove('tight', 'tighter');
+  for (const c of ['', 'tight', 'tighter']) { if (c) a.parentElement.classList.add(c); for (let z = 1; z > (c ? .5 : .7); z -= .06) { a.style.setProperty('--z', z.toFixed(2)); if (full()) return cue(); } } qs.scrollTop = 0; cue(qs); }
 const pop = t => { const e = document.createElement('div'); e.className = 'pop'; e.textContent = t; $('.field')?.append(e); setTimeout(() => e.remove(), 1300); $('#live').textContent = t; };
 const act = (id, c) => { const e = $(id); if (!e) return; e.classList.remove(c); void e.offsetWidth; e.classList.add(c); setTimeout(() => e.classList.remove(c), 600); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
