@@ -17,12 +17,13 @@ import * as plan from '../plan/plan.js';
 import * as E from '../plan/events.js';
 import {todoGroups, month, mins} from './lists.js';
 import * as activity from './activity.js';
+import {foot} from './foot.js';
 
 let H; export const setUp = h => { H = h; activity.setUp({...h, sheet: id => { now = id; h.show(); }}); };
 const FRAME = '8 x 10 frame', PAGE = 'Full page';
 const SHEETS = {
   activity: ['Activity sheets', 'A new mix of puzzles every time', FRAME], // it has the banner, not a card
-  day: ['Daily chore sheet', "One day's chores, with something fun to do", FRAME], week: ['Weekly chore sheet', 'Dated, or reusable with no dates', FRAME],
+  day: ['Daily chore sheet', 'One day on a page. Print one, or the next 7 days', FRAME], week: ['Weekly chore sheet', 'Dated, or reusable with no dates', FRAME],
   chart: ['Write-in chore chart', 'Empty rows to fill in by hand', FRAME], log: ['Reading log', 'Books and stories, with stars to color', FRAME],
   first: ['First, then card', 'What happens now and what comes next', FRAME], steps: ['Step card', 'The small steps of one chore, in pictures', FRAME],
   plan: ['Family week', 'Appointments, to-dos and the kids at a glance', PAGE], month: ['Month calendar', 'Family dates and activities for one month', PAGE], todo: ['To-do list', 'What is still open, with room to add more', PAGE],
@@ -43,7 +44,7 @@ export function route(tab) { if (OLD[tab]) { pick(OLD[tab]); return 'prints'; } 
 /* ---------- pieces of paper ---------- */
 const date = (d, o = {month: 'short', day: 'numeric'}) => L.label(d, o), long = d => date(d, {month: 'long', day: 'numeric'});
 const lines = n => '<i class="prline"></i>'.repeat(n), part = (h, x, cls = '') => `<section class="${cls}"><h3>${h}</h3>${x}</section>`;
-const page = (cls, label, title, sub, inside, side = 'For parents') => `<article class="wsheet ${cls}" aria-label="${H.esc(label)}"><header><div><h2>${H.esc(title)}</h2><p>${sub}</p></div><p class="wfor">${side}<br><small>Printed ${date(today())}</small></p></header>${inside}</article>`;
+const page = (cls, label, title, sub, inside, side = 'For parents') => `<article class="wsheet ${cls}" aria-label="${H.esc(label)}"><header><div><h2>${H.esc(title)}</h2><p>${sub}</p></div><p class="wfor">${side}<br><small>Printed ${date(today())}</small></p></header>${inside}${foot()}</article>`;
 const pct = (r, t) => `${Math.round(100 * (r || 0) / t)}%`, DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const table = (cls, head, rows) => `<table class="prtab ${cls}"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.cells.map((c, i) => i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`).join('')}</tr>`).join('')}</tbody></table>`;
 
@@ -105,15 +106,13 @@ const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2.9
 function log(k) { const pics = sheets.styleOf(k) === 'pics';
   return sheets.shell(k, `prlog ${pics ? 'pics' : 'words'}`, `${sheets.top(k, 'My reading log', L.setOf(k.id).label)}
   <table><thead><tr><th scope="col">Day</th><th scope="col">${pics ? 'What we read' : 'Book or story'}</th>${pics ? '' : '<th scope="col">Pages</th>'}<th scope="col">Color a star</th></tr></thead><tbody>${`<tr><td></td><td></td>${pics ? '' : '<td></td>'}<td>${STAR}</td></tr>`.repeat(pics ? 8 : 12)}</tbody></table>
-  <section class="pfun"><h3>${pics ? 'Draw the best part' : 'My favorite, and why'}</h3></section>
-  <footer class="pfoot"><p class="pline"><b>When this page is full, we will:</b> <u></u></p></footer>`); }
+  <section class="pfun"><h3>${pics ? 'Draw the best part' : 'My favorite, and why'}</h3></section>`, `<p class="pline"><b>When this page is full, we will:</b> <u></u></p>`); }
 function chart(k) { const pics = sheets.styleOf(k) === 'pics', days = L.weekDays(L.monday());
   return sheets.shell(k, `week prchart ${pics ? 'pics' : 'words'}`, `${sheets.top(k, 'My chores', L.setOf(k.id).label)}
   <p class="pline"><b>Week of</b> <u></u> <b>My goal is</b> <u></u> <b>boxes</b></p>
   <div class="plist"><table><thead><tr><td></td>${days.map(d => `<th scope="col">${DAYS[L.dow(d)]}</th>`).join('')}</tr></thead><tbody>${`<tr><th scope="row"><u></u></th>${'<td><span class="pbox"></span></td>'.repeat(7)}</tr>`.repeat(pics ? 7 : 10)}</tbody></table></div>
   <p class="pline"><b>I am working toward:</b> <u></u></p>
-  <section class="pfun"><h3>Something I am proud of this week</h3></section>
-  <footer class="pfoot"><p class="pline"><b>From a grown-up:</b> <u></u></p></footer>`); }
+  <section class="pfun"><h3>Something I am proud of this week</h3></section>`, `<p class="pline"><b>From a grown-up:</b> <u></u></p>`); }
 const code = () => page('prcode', 'QR code for this hub', H.name(), 'Scan to open our hub', '<div class="prqr"></div><ol><li>Point a phone or tablet camera at the code.</li><li>Tap the link that appears.</li><li>The first time on a device, a grown-up signs in.</li></ol><p><small>This code only opens the page. It holds no family data.</small></p>', '');
 
 /* ---------- the screen ---------- */
@@ -135,10 +134,10 @@ function own() { const {more, pages} = VIEW[now](), frame = SHEETS[now][2] === F
   return `<div class="shpage"><form class="shopts">${more}<div><button type="button" class="btn" id="prprint" data-a="print">Print${pages.length > 1 ? ` ${pages.length} pages` : ''}</button></div><p class="none">Use Letter paper at 100% scale.${frame ? ' Then cut along the dashed lines for an 8 x 10 frame.' : ''}</p></form>
   <div class="shviews">${pages.map(([h, p]) => `<div class="shview">${h && pages.length > 1 ? `<h2>${H.esc(h)}</h2>` : ''}<div class="${frame ? 'shfit' : 'wfit'}">${p}</div><p class="${frame ? 'shfull' : 'wfull'}" role="status" hidden>There is more here than fits on one page.</p></div>`).join('')}</div></div>`; }
 const inside = () => now === 'activity' ? activity.screen() : now === 'day' || now === 'week' ? sheets.printing() : ['helper', 'first', 'steps'].includes(now) ? care.screen() : now === 'plan' ? `<div class="prplan">${plan.printing()}</div>` : own();
-// Off unless a grown-up wants it. hub.css draws the line on every sheet, on screen and on paper.
-export const credit = () => `<label class="plopt"><input type="checkbox" id="credit" data-c="credit" ${settings().credit ? 'checked' : ''}>Print a small "fridgefort.com" line at the bottom of the sheets</label>`;
+// The same words as on the website's Free sheets page. On screen only.
+const TIP = `<aside class="prtip" aria-labelledby="prtiph"><b>Tip</b><h2 id="prtiph">Printing a lot? Try a laser printer</h2><p>You don’t have to, but we recommend one with Wi‑Fi to make the best use of these sheets. A black-and-white laser is plenty, and you can print from your phone or Chromebook.</p><p>Toner doesn’t dry out between uses, and each page usually costs less than with ink cartridges.</p></aside>`;
 export function view() {
-  if (!now) return `<div class="prall">${activity.banner()}<p>Tap a sheet to see it, make changes and print.</p>${GROUPS.map(([g, l]) => `<section><h2>${g}</h2><div class="prcards">${l.filter(has).map(id => `<button class="prcard" id="prc-${id}" ${id === 'share' ? 'data-a="tab" data-t="share"' : `data-a="sheet" data-s="${id}"`}>${thumb(id)}<span><b>${SHEETS[id][0]}</b>${SHEETS[id][1]}<small>${SHEETS[id][2]}</small></span></button>`).join('')}</div></section>`).join('')}${credit()}</div>`;
+  if (!now) return `<div class="prall">${activity.banner()}<p>Tap a sheet to see it, make changes and print.</p>${GROUPS.map(([g, l]) => `<section><h2>${g}</h2><div class="prcards">${l.filter(has).map(id => `<button class="prcard" id="prc-${id}" ${id === 'share' ? 'data-a="tab" data-t="share"' : `data-a="sheet" data-s="${id}"`}>${thumb(id)}<span><b>${SHEETS[id][0]}</b>${SHEETS[id][1]}<small>${SHEETS[id][2]}</small></span></button>`).join('')}</div></section>`).join('')}${TIP}</div>`;
   return `<div class="prhead"><button class="btn alt" id="prback" data-a="sheet" data-s="">‹ All printables</button><h2>${SHEETS[now][0]}</h2></div>${inside()}`;
 }
 // Small drawings of the pages, so a sheet can be found by its shape.
