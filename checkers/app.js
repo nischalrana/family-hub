@@ -7,6 +7,7 @@ import {askParent} from '../shared/unlock.js';
 import {track} from '../shared/screen.js';
 import {speech} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
+import {fitWords} from '../shared/fit.js';
 import {creature, stageOf} from '../math/art.js';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -58,13 +59,17 @@ const reader = speech({who: () => kid, prefs: () => P, save,
   lines: {story: 'Once upon a time, on a quiet pond, the frogs got ready to play.', fairy: 'Hello, little hopper! Let’s go collect some stars!', wizard: 'Ahh, young one. Every king of the pond once started with a single hop.', mouse: 'Squeak! Can I ride on a frog? Please?', giant: 'Fee, fi, fo, fum. I hear a big jump coming!', robot: 'Beep boop. Checkers computer ready. Let us play.'},
   extra: [{id: 'frog', name: 'Fern the Frog', desc: 'Hoppy and friendly.', g: 'f', pitch: 1.25, rate: 1, line: 'Ribbit! I am Fern. Hop along with me!'}]});
 const speak = reader.speak;
-function msg(t, kind = '', talk = true) { const m = $('msg'); m.textContent = t; m.className = 'msg ' + kind; if (talk) speak(t); }
+function msg(t, kind = '', talk = true) { const m = $('msg'); m.textContent = t; m.className = 'msg ' + kind; fitWords(m); if (talk) speak(t); }
 
 /* ---------- map ---------- */
+const lname = L => L.title || `World ${L.w} · Level ${LEVELS.filter(l => l.w === L.w).indexOf(L) + 1}`;
 function home() {
   bank(); G = null; hush(); show('home');
   $('hello').textContent = `Hi, ${kids().find(k => k.id === kid)?.name || 'friend'}!`;
   $('cast').innerHTML = Object.keys(CHARS).map(c => `<div>${token(PIC[c])}<span>${CHARS[c].name}</span></div>`).join('');
+  // The next level to play is always in sight, so nobody has to look for it further down.
+  const up = LEVELS.find(l => !P.stars[l.id]) || LEVELS.find(l => P.stars[l.id] < 3) || LEVELS.at(-1);
+  $('up').dataset.lv = up.id; $('up').innerHTML = `<i style="width:48px;height:48px">${token(PIC[up.ch])}</i><span>Play: ${lname(up)}<small>${WORLDS.find(w => w.id === up.w).name}</small></span>`;
   $('total').innerHTML = `<i>★</i> ${total(P.stars)} of ${STARS} stars`;
   $('badges').innerHTML = BADGES.map(b => `<span class="badge${b.test(P.stars) ? ' on' : ''}">${b.name}</span>`).join('');
   $('tVoice').setAttribute('aria-pressed', P.voice); $('tMoves').setAttribute('aria-pressed', P.moves);
@@ -74,6 +79,7 @@ function home() {
   scrollTo(0, 0);
 }
 $('worlds').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b) openLevel(b.dataset.lv); });
+$('up').onclick = () => openLevel($('up').dataset.lv);
 $('tVoice').onclick = () => { P.voice = !P.voice; save(); $('tVoice').setAttribute('aria-pressed', P.voice); P.voice ? speak('Read aloud is on.') : hush(); };
 $('tMoves').onclick = () => { P.moves = !P.moves; save(); $('tMoves').setAttribute('aria-pressed', P.moves); };
 $('swap').onclick = chooser;
@@ -99,7 +105,7 @@ function openLevel(id) {
   G = {L, s, hist: [], sel: null, stars: new Set((L.stars || []).map(x => E.sq(x, s.n))), moves: 0, hints: 0, wrong: 0, over: false, busy: false, step: 1, last: null, hint: null, hop: null, path: [], par: 0};
   if (alone()) G.par = E.solve(s, [...G.stars])?.length || 0;
   show('play'); const vs = L.type === 'game';
-  $('ltitle').textContent = L.title || `World ${L.w} · Level ${LEVELS.filter(l => l.w === L.w).indexOf(L) + 1}`;
+  $('ltitle').textContent = lname(L);
   $('pic').innerHTML = token(PIC[L.ch]); $('wname').textContent = vs ? 'You vs. Mudge' : CHARS[L.ch].name; $('wsay').textContent = vs ? 'You play the green frogs. Jump every toad, or leave them stuck, to win.' : CHARS[L.ch].say;
   let words = L.say; if (L.w === 1 && !P.met[L.ch]) { words = CHARS[L.ch].say + ' ' + L.say; P.met[L.ch] = true; save(); }
   msg(L.say, '', false); speak(words); draw(); scrollTo(0, 0);
