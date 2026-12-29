@@ -6,12 +6,12 @@
 <script src="../shared/nozoom.js"></script>
 <link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="mancala.css">
-<link rel="stylesheet" href="../shared/tohub.css">
+<link rel="stylesheet" href="../shared/tohub.css"><link rel="stylesheet" href="../shared/fit.css"><script type="module" src="../shared/fit.js"></script>
 </head><body>
 <div id="app">
 <main id="who"><a class="tohub corner" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a><h1>Mancala Garden</h1><p>Who is planting today?</p><div class="pl" id="players"></div></main>
 <main id="home" hidden>
-  <header class="hero"><div class="in"><a class="tohub" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a><button type="button" class="tohub tovoice" data-voice aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg><span>Voice</span></button></div><div class="in"><div class="face" id="pema"></div><div><h1>Mancala Garden</h1><p><span id="hello"></span> Plant seeds, count the hops, and fill your basket with Pema the red panda.</p></div></div></header>
+  <header class="hero"><div class="in"><a class="tohub" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a><button type="button" class="tohub tovoice" data-voice aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg><span>Voice</span></button></div><div class="in"><div class="face" id="pema"></div><div><h1>Mancala Garden</h1><p><span id="hello"></span> Plant seeds, count the hops, and fill your basket with Pema the red panda.</p></div></div><div class="in"><button type="button" class="up" id="up" data-a="level"></button></div></header>
   <div class="bar"><b id="total"></b><div id="badges"></div><div class="tog" id="chips"></div></div>
   <section id="worlds"></section>
 </main>

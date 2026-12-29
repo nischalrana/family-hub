@@ -1,0 +1,17 @@
+/* Cards that would be taller than the screen, made to fit by fit.js, and the arrow that says there is more below. */
+.snug{gap:8px 10px!important;padding:14px 16px!important}
+.snug .btn{min-height:50px!important;padding-block:6px}
+.snug:is(.card,.ovc){display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center}
+.snug:is(.card,.ovc)>*{flex:1 1 100%}.snug:is(.card,.ovc)>:empty{display:none}
+.snug:is(.card,.ovc)>.btn,.snug .ovb .btn{flex:1 1 30%}.snug .ovb{display:flex;flex-wrap:wrap;gap:10px}
+.snug :is(h2,p){margin-block:0!important}.snug h2{font-size:28px}
+.snug.card>.face{flex:0 0 72px;height:72px;margin:0}.snug .big{font-size:40px}
+.snug .big:has(svg){flex:0 0 auto;width:min(130px,24vh)}
+.snug .quests{gap:10px}.snug .quests button{padding:8px;font-size:18px}.snug .quests .cr{height:64px}
+.snug .row>div{gap:6px}.snug fieldset.row{flex:1 1 40%;min-width:min(100%,270px);gap:2px}
+.res.snug svg{max-height:110px;width:auto}.res.snug .bigstars .stars{font-size:44px;line-height:1.1}.res.snug .av{width:52px;height:52px}
+@media(orientation:portrait){.snug:is(.card,.ovc)>.btn.go,.snug .ovb .btn.go{flex-basis:100%}
+.snug .quests{grid-template-columns:1fr}.snug .quests button{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:0 12px;text-align:left}.snug .quests .cr{grid-row:1/3}.snug .quests small{align-self:start}}
+#more{position:fixed;z-index:95;width:52px;height:52px;margin:-60px 0 0 -26px;padding:0;border:4px solid #fff;border-radius:50%;background:#1f3a56;color:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer;animation:more 1.4s ease-in-out infinite}
+#more[hidden]{display:none}#more svg{width:26px;height:26px}@keyframes more{50%{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){#more{animation:none}}
