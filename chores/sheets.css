@@ -17,7 +17,8 @@
 .pgoal{flex:none;width:.75in}.pgoal svg{display:block;width:100%;max-height:.85in}
 .pline{display:flex;align-items:baseline;gap:.08in;font-size:16px;margin:0}.pline b{flex:none}.pline u{flex:1;border-bottom:1.5px solid #46566a;height:1.3em;text-decoration:none}.pline span{overflow-wrap:anywhere}
 .sheet>.pfun{flex:1 0 .95in;border:2px dashed #8b98a6;border-radius:.14in;padding:.08in .14in}.pfun p{font-size:17px;margin:0}
-.pfoot{display:grid;gap:.05in}
+/* The last line of every printed page (prints/foot.js). The code keeps a white edge so a camera can find it. */
+.sheet{padding-bottom:.32in}.ffoot{flex:none;display:flex;align-items:center;gap:.14in;margin-top:auto;font:12px/1.2 Andika,"Trebuchet MS",sans-serif;color:#1f2a3a}.ffoot>div{flex:1;min-width:0;display:grid;gap:.05in;color:#46566a}.ffoot .pline{color:#1f2a3a}:is(.sheet,.wsheet,.ppage) .ffoot>p{margin:0;font-size:12px;font-weight:400;text-align:right}:is(.sheet,.wsheet,.ppage) .ffoot svg{flex:none;display:block;width:.5in;height:.5in;margin:.04in}
 
 /* ---------- print screen ---------- */
 .shpage{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:24px 40px;align-items:start}.shopts{display:grid;gap:14px}.shopts fieldset{border:0;padding:0;margin:0}.shopts legend{font-weight:700;padding:0}.shopts summary{cursor:pointer;min-height:44px;font-weight:700;padding-block:8px}.shopts ol{margin:0 0 8px;padding-left:22px;display:grid;gap:6px}
@@ -34,4 +35,4 @@
 .ppage{position:relative;width:8.5in;height:10.98in;overflow:hidden;break-after:page}.ppage:last-child{break-after:auto}.ppage .sheet{position:absolute;left:0;top:0;transform:none!important}
 .ppage:has(.sheet)::after{content:"";position:absolute;left:0;top:0;width:8in;height:10in;border:solid #8b98a6;border-width:0 1px 1px 0;border-style:dashed}
 .pcut,.pbar{position:absolute;margin:0;font:12px/1 Andika,sans-serif;color:#46566a}.pcut{left:.5in;top:10.14in}.pbar{left:.5in;top:10.42in;width:4in;border:solid #46566a;border-width:0 1px 1px;padding-bottom:4px;text-align:center}
-.ppage>#qr{margin:1in}}
+.ppage>#qr{margin:1in}.ppage>.ffoot{position:absolute;left:.5in;right:.5in;bottom:.4in}}

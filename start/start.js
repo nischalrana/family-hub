@@ -208,7 +208,7 @@ export function manage() { const t = demo.trial(); if (!t) return ''; return `${
     : `<p>The hub asks how it went on <b>${when(t.ask)}</b>. Nothing is erased that day, and you can keep using the trial for as long as you like. ${SALE}</p>
   <div class="quick"><button class="btn" data-a="trsay">Send feedback</button></div>`}
   ${steps.on() ? '' : steps.again()}
-  <h2>Pass it on</h2><p>Know a family who might like this? They can set up their own free trial. Nothing from yours goes with it.</p><div><button class="btn alt" data-a="tab" data-t="share">Share a free trial</button></div>${H.credit()}
+  <h2>Pass it on</h2><p>Know a family who might like this? They can set up their own free trial. Nothing from yours goes with it.</p><div><button class="btn alt" data-a="tab" data-t="share">Share a free trial</button></div>
   <h2>Put this on the children's device</h2>${canMove() ? `<p>Show a code here and scan it with their tablet or Chromebook. It opens there with your setup answers filled in.</p><div>${MOVE}</div>` : '<p>This hub came from a backup, so a backup is also the way to put it on another device. Save one below, then choose <b>I have a backup</b> on the other device.</p>'}
   <h2>Keep a copy</h2><p>The trial lives in this browser only, and clearing the browser erases it. A backup file keeps your setup and progress.</p><div><button class="btn alt" data-a="tab" data-t="setup">Go to backups</button></div>
   <h2>Start over or erase</h2><p>Both remove everything in the trial from this browser, including names, chores and game progress.</p><div class="quick"><button class="btn alt" data-a="trask" data-k="over">Start over</button><button class="btn alt" data-a="trask" data-k="erase">Erase this trial</button></div></div>`; }
