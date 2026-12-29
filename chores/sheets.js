@@ -17,7 +17,8 @@ const points = n => `${n} point${n === 1 ? '' : 's'}`;
 let opt = {kind: 'day', art: 'line', who: 'all'};
 try { opt = {...opt, ...JSON.parse(local.get('fam:sheet') || '{}')}; } catch {}
 const keep = p => { Object.assign(opt, p); local.set('fam:sheet', JSON.stringify(opt)); H.render(); };
-let when = 0, week = 'this', other = {}; // days from today, which week, and how many times each child's activity was swapped
+const ALL = 7; // the choice that prints a daily sheet for each of the next seven days, starting today
+let when = 0, week = 'this', other = {}; // days from today (or ALL), which week, and how many times each child's activity was swapped
 // Children who start at counting get bigger pictures and fewer words, unless a grown-up chooses otherwise.
 export const styleOf = k => L.setOf(k.id).sheet || (k.start === 'early' ? 'pics' : 'words');
 
@@ -72,20 +73,21 @@ function goal(k) { const s = L.choresOf(k.id).reduce((a, c) => a + c.pts * (c.da
 
 /* ---------- the print screen ---------- */
 const picks = (name, title, list, on) => `<fieldset><legend>${title}</legend><div class="picks">${list.map(([v, n]) => `<label class="pick"><input type="radio" id="sh-${name}-${H.esc(v)}" name="sh-${name}" value="${H.esc(v)}" data-c="sheet" data-n="${name}" ${String(on) === String(v) ? 'checked' : ''}><span class="tag plain">${H.esc(n)}</span></label>`).join('')}</div></fieldset>`;
-const easier = (k, day) => `<label class="sw"><input type="checkbox" id="she-${H.esc(k.id)}" data-c="cheasy" data-k="${H.esc(k.id)}" data-d="${day}" ${L.week(k.id, L.monday(day)).easy(day) ? 'checked' : ''}>Easier day<span class="sr"> for ${H.esc(k.name)}</span></label>`;
+const easier = (k, day, id = k.id) => `<label class="sw"><input type="checkbox" id="she-${H.esc(id)}" data-c="cheasy" data-k="${H.esc(k.id)}" data-d="${day}" ${L.week(k.id, L.monday(day)).easy(day) ? 'checked' : ''}>Easier day<span class="sr"> for ${H.esc(k.name)}, ${long(day)}</span></label>`;
 // The daily and weekly sheets are separate printables (prints/prints.js), which choose the kind.
 export const choose = kind => { opt.kind = kind; };
 export const artPicks = () => picks('art', 'Pictures', [['line', 'Outlines to color in'], ['color', 'In color']], opt.art);
 export function printing() {
-  const {esc} = H, ks = kids(), now = today(), who = ks.some(k => k.id === opt.who) ? opt.who : 'all', list = ks.filter(k => who === 'all' || k.id === who), day = L.plus(now, when), mon = L.plus(L.monday(), week === 'next' ? 7 : 0);
+  const {esc} = H, ks = kids(), now = today(), who = ks.some(k => k.id === opt.who) ? opt.who : 'all', list = ks.filter(k => who === 'all' || k.id === who), all = opt.kind === 'day' && when === ALL, days = all ? [...Array(7)].map((_, i) => L.plus(now, i)) : [L.plus(now, when)], count = list.length * (opt.kind === 'day' ? days.length : 1), mon = L.plus(L.monday(), week === 'next' ? 7 : 0);
   return `<div class="shpage"><form class="shopts">
-  ${opt.kind === 'day' ? picks('when', 'Day', [[0, 'Today'], [1, 'Tomorrow'], [2, L.label(L.plus(now, 2), {weekday: 'long'})]], when) : picks('week', 'Week', [['this', 'This week'], ['next', 'Next week'], ['blank', 'Reusable, no dates']], week)}
+  ${opt.kind === 'day' ? picks('when', 'Day', [[0, 'Today'], [1, 'Tomorrow'], [2, L.label(L.plus(now, 2), {weekday: 'long'})], [ALL, 'Next 7 days']], when) + (all ? `<p class="none">A sheet for each day, from ${short(now)} to ${short(days[6])}. To see every day on one page, use the weekly chore sheet instead.</p>` : '') : picks('week', 'Week', [['this', 'This week'], ['next', 'Next week'], ['blank', 'Reusable, no dates']], week)}
   ${ks.length > 1 ? picks('who', 'Who', [['all', ks.length > 2 ? 'Everyone' : 'Both'], ...ks.map(k => [k.id, k.name])], who) : ''}
   ${artPicks()}
-  <div><button type="button" class="btn" id="shprint" data-a="print">Print ${list.length === 1 ? 'the sheet' : `${list.length} sheets`}</button></div>
+  <div><button type="button" class="btn" id="shprint" data-a="print">Print ${count === 1 ? 'the sheet' : `${count} sheets`}</button></div>
   <details><summary>Fitting an 8 x 10 frame</summary><ol><li>Load Letter paper.</li><li>In the print window, open <b>More settings</b>. Set the scale to <b>100%</b> or <b>Default</b>, not "Fit to page". Turn two-sided printing off.</li><li>Print, then cut along the two dashed lines.</li></ol><p>The bar printed below the cut line should measure 4 inches. If it does not, the scale is off. On a reusable sheet, write on the frame's clear cover with a dry-erase marker after testing a corner.</p></details></form>
-  <div class="shviews">${list.map(k => `<div class="shview"><h2>${esc(k.name)}</h2><div class="shfit">${opt.kind === 'day' ? daily(k, day) : weekly(k, mon, week === 'blank')}</div><p class="shfull" role="status" hidden>There are more chores than fit on one sheet. Remove a few, or move some to other days.</p>
-  <div class="quick">${opt.kind === 'day' ? `<button class="btn alt" id="shidea-${esc(k.id)}" data-a="shidea" data-k="${esc(k.id)}" aria-label="Different activity for ${esc(k.name)}">Different activity</button>${easier(k, day)}` : ''}<label class="shstyle">Style<select id="shstyle-${esc(k.id)}" data-c="shstyle" data-k="${esc(k.id)}" aria-label="Style for ${esc(k.name)}"><option value="pics" ${styleOf(k) === 'pics' ? 'selected' : ''}>Big pictures</option><option value="words" ${styleOf(k) === 'words' ? 'selected' : ''}>More words</option></select></label></div></div>`).join('')}</div></div>`;
+  <div class="shviews">${list.flatMap(k => (opt.kind === 'day' ? days : ['']).map((day, i) => { const id = all ? `${k.id}-${day}` : k.id, name = esc(k.name) + (all ? `, ${long(day)}` : '');
+    return `<div class="shview"><h2>${name}</h2><div class="shfit">${day ? daily(k, day) : weekly(k, mon, week === 'blank')}</div><p class="shfull" role="status" hidden>There are more chores than fit on one sheet. Remove a few, or move some to other days.</p>
+  <div class="quick">${day ? `${i ? '' : `<button class="btn alt" id="shidea-${esc(k.id)}" data-a="shidea" data-k="${esc(k.id)}" aria-label="Different ${all ? 'activities' : 'activity'} for ${esc(k.name)}">Different ${all ? 'activities' : 'activity'}</button>`}${easier(k, day, id)}` : ''}${i ? '' : `<label class="shstyle">Style<select id="shstyle-${esc(k.id)}" data-c="shstyle" data-k="${esc(k.id)}" aria-label="Style for ${esc(k.name)}"><option value="pics" ${styleOf(k) === 'pics' ? 'selected' : ''}>Big pictures</option><option value="words" ${styleOf(k) === 'words' ? 'selected' : ''}>More words</option></select></label>`}</div></div>`; })).join('')}</div></div>`;
 }
 // Makes the chores as large as the page allows, then scales the preview to the screen and copies it to the paper.
 function fit() { const all = document.querySelectorAll('.shfit'); if (!all.length) return;

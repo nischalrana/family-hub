@@ -23,7 +23,7 @@ let H; export const setUp = h => { H = h; activity.setUp({...h, sheet: id => { n
 const FRAME = '8 x 10 frame', PAGE = 'Full page';
 const SHEETS = {
   activity: ['Activity sheets', 'A new mix of puzzles every time', FRAME], // it has the banner, not a card
-  day: ['Daily chore sheet', "One day's chores, with something fun to do", FRAME], week: ['Weekly chore sheet', 'Dated, or reusable with no dates', FRAME],
+  day: ['Daily chore sheet', 'One day on a page. Print one, or the next 7 days', FRAME], week: ['Weekly chore sheet', 'Dated, or reusable with no dates', FRAME],
   chart: ['Write-in chore chart', 'Empty rows to fill in by hand', FRAME], log: ['Reading log', 'Books and stories, with stars to color', FRAME],
   first: ['First, then card', 'What happens now and what comes next', FRAME], steps: ['Step card', 'The small steps of one chore, in pictures', FRAME],
   plan: ['Family week', 'Appointments, to-dos and the kids at a glance', PAGE], month: ['Month calendar', 'Family dates and activities for one month', PAGE], todo: ['To-do list', 'What is still open, with room to add more', PAGE],
