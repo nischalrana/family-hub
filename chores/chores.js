@@ -29,11 +29,11 @@ export function chart() {
   const tabs = kids().length > 1 ? `<div class="chwho" role="group" aria-label="Whose chores">${kids().map(x => `<button id="chk-${esc(x.id)}" data-a="chkid" data-k="${esc(x.id)}" aria-pressed="${x.id === k.id}">${esc(x.name)}</button>`).join('')}</div>` : '';
   const head = `<div class="chhead"><h2>${esc(s.label || 'Chores')}</h2>${tabs}</div>`, wrap = x => `<section class="ch" style="--t:${t.main};--ts:${t.soft}">${head}${x}</section>`;
   const strip = (inside = '') => `<div class="chscene ${t.fly ? 'fly' : ''}" role="img" aria-label="${w.need ? `${w.pts} of ${pl(w.need, 'point')}` : t.n}">${scene(s.theme)}<div class="chgoalpic">${t.goal}</div><div class="chmove ${t.tall ? 'tall' : ''} ${H.pic('chore-' + k.id) ? 'own' : ''}" data-k="${esc(k.id)}" data-p="${pct}" style="--p:${pct}">${mover(k.id)}</div>${inside}</div>`;
-  if (!cs.length) return wrap(`${strip()}<p class="none">No chores here yet. A grown-up can choose some.</p><button class="btn alt" data-a="chsetup" data-k="${esc(k.id)}">Set up chores</button>`);
+  const note = d => w.say(d) ? `<p class="chsay"><b>A note for you</b>${esc(w.say(d))}</p>` : '';
+  if (!cs.length) return wrap(`${strip()}${note(now)}<p class="none">No chores here yet. A grown-up can choose some.</p><button class="btn alt" data-a="chsetup" data-k="${esc(k.id)}">Set up chores</button>`);
   const aloud = 'speechSynthesis' in window && list.length ? '<button class="quiet" id="chread" data-a="chread">Read my chores aloud</button>' : '';
-  if (s.paper) return wrap(`${strip()}<div class="chsum"><p>Your chart is on paper today.</p><p class="chrew">${w.won ? '<b>You reached your goal!</b> ' : ''}${w.pick ? `${w.won ? 'Your reward' : 'Working toward'}: <b>${esc(w.pick)}</b>${w.given ? ', enjoyed' : ''}` : 'What would you like to work toward?'} ${!w.given && s.rewards.length ? `<button class="quiet" id="chpick" data-a="chpick">${w.pick ? 'Change' : 'Choose a reward'}</button>` : ''}</p></div>${diff(k.id, now)}${w.say(now) ? `<p class="chsay"><b>A note for you</b>${esc(w.say(now))}</p>` : ''}${aloud}`);
+  if (s.paper) return wrap(`${strip()}<div class="chsum"><p>Your chart is on paper today.</p><p class="chrew">${w.won ? '<b>You reached your goal!</b> ' : ''}${w.pick ? `${w.won ? 'Your reward' : 'Working toward'}: <b>${esc(w.pick)}</b>${w.given ? ', enjoyed' : ''}` : 'What would you like to work toward?'} ${!w.given && s.rewards.length ? `<button class="quiet" id="chpick" data-a="chpick">${w.pick ? 'Change' : 'Choose a reward'}</button>` : ''}</p></div>${diff(k.id, now)}${note(now)}${aloud}`);
   const owed = L.owed(k.id), earlier = owed.filter(x => x.week !== w.week);
-  const say = w.say(day);
   const tile = c => { const v = w.tick(c, day), on = !!v?.on; return `<li><button class="chore ${on ? 'on' : ''}" id="ch-${esc(c.id)}" data-a="chtick" data-id="${esc(c.id)}" aria-pressed="${on}"><span class="chi" aria-hidden="true">${H.face('c-' + c.id, c.icon)}</span><span class="cht"><b>${esc(c.text)}</b>${v?.again ? '<em>Nearly there. Have one more go.</em>' : ''}${c.how ? `<small>${esc(c.how)}</small>` : ''}</span><span class="chp">${c.pts ? `<b>${c.pts}</b> ${c.pts === 1 ? 'point' : 'points'}` : ''}</span><span class="chc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>${steps(c, k)}</li>`; };
   const group = ([title, l]) => `<div class="chgroup"><h3>${title}</h3><ul>${l.map(tile).join('')}</ul></div>`;
   const daily = list.filter(c => c.days !== 'once');
@@ -43,7 +43,7 @@ export function chart() {
   ${earlier.map(x => `<p class="chnote">Reward to enjoy from the week of ${L.label(x.week, {month: 'long', day: 'numeric'})}: <b>${esc(x.pick || 'ask a grown-up')}</b></p>`).join('')}
   <div class="chdays" role="group" aria-label="Day">${L.weekDays(w.week).map(d => { const p = w.perDay[d], full = p.due && p.done === p.due; return `<button id="chd-${d}" data-a="chday" data-d="${d}" aria-pressed="${d === day}" ${d > now ? 'disabled' : ''} class="${full ? 'full' : ''}"><span>${d === now ? 'Today' : DAYS[L.dow(d)]}</span><i aria-hidden="true">${[...Array(Math.min(p.due, 6))].map((_, i) => `<u class="${i < Math.round(p.done * Math.min(p.due, 6) / (p.due || 1)) ? 'on' : ''}"></u>`).join('')}</i><span class="sr">${p.due ? `, ${p.done} of ${p.due} done` : ', nothing planned'}</span></button>`; }).join('')}</div>
   ${diff(k.id, day)}
-  ${say ? `<p class="chsay"><b>A note for you</b>${esc(say)}</p>` : ''}
+  ${note(day)}
   ${w.easy(day) ? '<p class="none">A shorter list this day.</p>' : ''}
   <div class="chgroups">${L.groupsOf(list).map(group).join('')}</div>${daily.length ? '' : '<p class="none">Nothing planned for this day.</p>'}
   ${aloud}`);
@@ -68,6 +68,14 @@ export function helper() { const {esc} = H, now = today();
 export const about = () => { const n = kids().reduce((a, k) => a + L.owed(k.id).length, 0); return n ? `${pl(n, 'reward')} to give` : 'Chores and rewards'; };
 const planOf = c => { if (c.days === 'once') return 'Once a week, any day'; const d = [...c.days].sort().join(''); return `${{'0123456': 'Every day', '12345': 'Monday to Friday', '06': 'Weekends', '01234': 'School nights'}[d] || [1, 2, 3, 4, 5, 6, 0].filter(x => c.days.includes(x)).map(x => DAYS[x]).join(', ')}${c.when === 'any' ? '' : ', ' + L.WHEN.find(x => x[0] === c.when)?.[1].toLowerCase()}`; };
 const PRAISE = ['You did that without being asked.', 'You kept going when it was hard.', 'You did every single step.', 'That really helped the whole family.'];
+// The quick note under Parents' messages. It uses the same daily note as each child's own page, so it shows on the chart and prints on that day's sheet.
+const NOTES = ['Proud of you!', 'Great job today!', 'Thank you for helping!', 'You kept going when it was hard.', 'I love you!', 'Have a great day!'];
+export function quickNote() { const {esc} = H, ks = kids(); if (!ks.length) return ''; const now = today(), up = ks.map(k => [k, L.week(k.id).say(now)]).filter(x => x[1]), same = ks.length > 1 && up.length === ks.length && up.every(x => x[1] === up[0][1]);
+  const line = (who, t, k) => `<li class="chrow"><span class="cht"><small>${who}</small>${esc(t)}</span><button class="quiet" data-a="chnoteoff" ${k ? `data-k="${esc(k)}"` : ''} aria-label="Take off the note for ${k ? who : 'all the children'}">Take off</button></li>`;
+  return `<section class="kidnote"><h2>Note to the kids</h2><p>${ks.length > 1 ? 'The children see this on their chore charts.' : `${esc(ks[0].name)} sees this on the chore chart.`} It stays up for today.</p>
+  <div class="knpicks" role="group" aria-label="Ready-made notes">${NOTES.map(n => `<button type="button" data-a="chnotepick" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+  <form data-f="chnote"><label>Your note<input id="t-kidnote" value="${esc(NOTES[0])}" maxlength="120" required autocomplete="off" enterkeyhint="send"></label><div class="knsend">${ks.length > 1 ? `<label>For<select id="t-kidwho"><option value="">All the kids</option>${ks.map(k => `<option value="${esc(k.id)}">${esc(k.name)}</option>`).join('')}</select></label>` : ''}<button class="btn">Put on ${ks.length > 1 ? 'charts' : 'chart'}</button></div></form>
+  ${up.length ? `<h3>On the ${ks.length > 1 ? 'charts' : 'chart'} today</h3><ul>${same ? line('All the kids', up[0][1]) : up.map(([k, t]) => line(esc(k.name), t, k.id)).join('')}</ul><p class="none">A new note takes the place of the old one.</p>` : ''}</section>`; }
 export function setup(id) {
   const {esc} = H, ks = kids(), k = ks.find(k => k.id === id); if (!k) return '<p>Add a player first.</p>';
   const s = L.setOf(k.id), w = L.week(k.id), cs = L.choresOf(k.id), now = today(), perDay = Math.max(0, ...L.weekDays(w.week).map(d => cs.filter(c => c.days !== 'once' && c.days.includes(L.dow(d))).length));
@@ -136,6 +144,7 @@ function common(k) { const {esc} = H, have = new Set(L.choresOf(k).map(c => c.te
   <p class="none">Ages are a guide. You know what each child is ready for.</p><div class="quick chstick"><button class="btn">Add chosen chores</button><button type="button" class="btn alt" data-a="close">Cancel</button></div></form>`); }
 
 export const ACT = {
+  chnotepick: d => { $('#t-kidnote').value = d.v; $('#live').textContent = `Note: ${d.v}`; }, chnoteoff: d => { L.note(d.k ? [d.k] : kids().map(k => k.id), ''); $('#live').textContent = 'Note taken off.'; },
   chkid: d => { kid = d.k; local.set('fam:chkid', kid); day = today(); H.render(); }, chday: d => { day = d.d; H.render(); },
   chtick: d => { const k = current(), c = L.choresOf(k.id).find(c => c.id === d.id); if (!c) return; const on = !L.week(k.id).tick(c, day)?.on, won = L.toggle(k.id, c, day, on), w = L.week(k.id);
     $('#live').textContent = on ? `${c.text}: done. ${w.pts} points this week.` : `${c.text}: not done.`;
@@ -157,6 +166,8 @@ export const FORM = {
     L.saveChore(f.dataset.id || '', {text, how: $('#cf-how').value.trim(), icon: v('icon'), pts: +v('pts'), when: once ? 'any' : v('when'), days, kids: who}); H.close(); },
   chcommon: f => { const k = f.dataset.k; let n = 0; f.querySelectorAll('[type=checkbox]:checked:not(:disabled)').forEach(e => { if (e.closest('[hidden]')) return; const [icon, text, , how, when, days, pts] = flat[+e.value], old = L.all().find(c => c.text === text); if (old) { const {id, u, ...c} = old; L.saveChore(id, {...c, kids: [...Object.keys(c.kids), k]}); } else L.saveChore('', {icon, text, how, when, days, pts, at: Date.now() + n++, kids: [k]}); }); H.close(); },
   chpick: f => { L.put(f.dataset.k, L.monday(), 'pick', f.elements.r.value); H.close(); },
+  chnote: f => { const i = $('#t-kidnote'), t = i.value.trim(), s = $('#t-kidwho'), k = s?.value; if (!t) return; i.value = NOTES[0]; if (s) s.value = '';
+    L.note(k ? [k] : kids().map(x => x.id), t); $('#live').textContent = `Note put on ${k ? `${kids().find(x => x.id === k)?.name}'s chart` : s ? 'all the charts' : 'the chart'}.`; },
   chsay: f => { const i = $('#t-chsay'), t = i.value.trim(); i.value = ''; if (t) L.put(f.dataset.k, L.monday(), 'say.' + today(), t); },
   chrew: f => { const i = $('#t-chrew'), t = i.value.trim(), r = L.setOf(f.dataset.k).rewards; i.value = ''; if (t && !r.includes(t)) L.saveSet(f.dataset.k, {rewards: [...r, t]}); },
 };

@@ -70,6 +70,8 @@ export function week(kid, w = monday()) {
 function settle(kid) { const w = monday(), x = week(kid, w), won = x.m.won?.v; if (won) { if (x.pts < won.need && !x.given && !won.paper) put(kid, w, 'won', null); } else if (x.won) put(kid, w, 'won', {need: x.need}); }
 export function toggle(kid, c, day, on) { const w = monday(day), before = week(kid, w).won;
   put(kid, w, tkey(c.id, slot(c, day)), on ? {on: 1, p: c.pts, n: c.text, d: day} : null); const x = week(kid, w); if (x.m.need?.v !== x.need) put(kid, w, 'need', x.need); settle(kid); return !before && week(kid, w).won; }
+// Today's note on one or more children's charts. An empty note takes it off.
+export const note = (ids, text) => ids.forEach(id => put(id, monday(), 'say.' + today(), text || null));
 // Makes a day easier, or puts it back. The weekly goal follows, and a goal already reached stays reached.
 export function setEasy(kid, day, on) { const w = monday(day); put(kid, w, 'easy.' + day, on ? 1 : null); const x = week(kid, w); if (x.m.need?.v !== x.goal) put(kid, w, 'need', x.goal); settle(kid); }
 // With a paper-only chart, a grown-up says when the goal is reached.
