@@ -6,6 +6,7 @@ import {track} from '../shared/screen.js';
 import {speech} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
 import {creature,stageOf} from '../math/art.js';
+import {fitWords} from '../shared/fit.js';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const $=id=>document.getElementById(id);
 const GLYPH={K:'\u265A',Q:'\u265B',R:'\u265C',B:'\u265D',N:'\u265E',P:'\u265F'};
@@ -50,15 +51,19 @@ const reader=speech({who:()=>kid,prefs:()=>P,save:()=>save(),
   lines:{story:'Once upon a time, in the Kingdom of Sixty-Four, the pieces got ready to play.',fairy:'Hello, little champion! Let\u2019s go collect some stars!',wizard:'Ahh, young one. Every great player once started with a single pawn.',mouse:'Squeak! I can hop onto any square I like! Well, almost.',giant:'Fee, fi, fo, fum. I smell a checkmate coming!',robot:'Beep boop. Chess computer ready. Let us play.'},
   extra:[{id:'cast',name:'Every piece talks',desc:'Each piece has its own voice.',pieces:Object.values(PIECEV),voice:()=>PIECEV[(G&&G.L.ch)||'K'],line:'I am King Kip. And I am Hoppy the Horse! Neigh!'}]});
 const speak=reader.speak;
-function msg(t,kind,talk){const m=$('msg');m.textContent=t;m.className='msg'+(kind?' '+kind:'');if(talk!==false)speak(t);}
+function msg(t,kind,talk){const m=$('msg');m.textContent=t;m.className='msg'+(kind?' '+kind:'');fitWords(m);if(talk!==false)speak(t);}
 
 // ---------- home ----------
+const lname=L=>L.title||`World ${L.w} \u00b7 Level ${LEVELS.filter(l=>l.w===L.w).indexOf(L)+1}`;
 function home(){
   bank();G=null;try{speechSynthesis.cancel();}catch(e){}
   $('who').classList.add('hide');$('hello').textContent=`Hi, ${kids().find(k=>k.id===kid)?.name||'friend'}!`;
   $('play').classList.add('hide');$('home').classList.remove('hide');$('ov').classList.add('hide');
   $('cast').innerHTML='KQRBNP'.split('').map(t=>`<div><b class="glyph wg">${G_(t)}</b><span>${CHARS[t].name}</span></div>`).join('');
   const got=Object.values(P.stars).reduce((a,b)=>a+b,0);
+  // The next level to play is always in sight, so nobody has to look for it further down.
+  const up=LEVELS.find(l=>!P.stars[l.id])||LEVELS.find(l=>P.stars[l.id]<3)||LEVELS.at(-1);
+  $('up').dataset.lv=up.id;$('up').innerHTML=`<b class="glyph wg" style="font-size:1.7em;line-height:1">${G_(up.ch)}</b><span>Play: ${lname(up)}<small>${WORLDS.find(w=>w.id===up.w).name}</small></span>`;
   $('total').innerHTML=`<i>\u2605</i> ${got} of ${LEVELS.length*3} stars`;
   $('badges').innerHTML=BADGES.map(b=>`<span class="badge${b.test(P.stars)?' on':''}">${b.name}</span>`).join('');
   $('tVoice').setAttribute('aria-pressed',P.voice);$('tMoves').setAttribute('aria-pressed',P.moves);
@@ -71,6 +76,7 @@ function home(){
   window.scrollTo(0,0);
 }
 $('worlds').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b)openLevel(b.dataset.lv);});
+$('up').onclick=()=>openLevel($('up').dataset.lv);
 $('tVoice').onclick=()=>{P.voice=!P.voice;save();$('tVoice').setAttribute('aria-pressed',P.voice);if(P.voice)speak('Read aloud is on.');else try{speechSynthesis.cancel();}catch(e){}};
 $('tMoves').onclick=()=>{P.moves=!P.moves;save();$('tMoves').setAttribute('aria-pressed',P.moves);};
 $('swap').onclick=chooser;
@@ -95,8 +101,7 @@ function openLevel(id){
   G={L,s,hist:[],sel:null,stars:new Set((L.stars||[]).map(sq)),moves:0,hints:0,wrong:0,over:false,busy:false,step:1,last:null,hint:null,pop:-1,par:0};
   if(L.type==='stars'||L.type==='capture'){const p=solveSolo(s,[...G.stars],12);G.par=p?p.length:0;}
   $('home').classList.add('hide');$('ov').classList.add('hide');$('play').classList.remove('hide');
-  const idx=LEVELS.filter(l=>l.w===L.w).indexOf(L)+1;
-  $('ltitle').textContent=L.title||`World ${L.w} \u00b7 Level ${idx}`;
+  $('ltitle').textContent=lname(L);
   const c=CHARS[L.ch];
   if(L.type==='game'||L.type==='pawns'){$('pic').textContent=G_(L.ch);$('wname').textContent=L.type==='game'?'You vs. Grumble':'Pawn race';$('wsay').textContent=L.type==='game'?'You play the white pieces. Checkmate Grumble\u2019s king to win.':'Pawns only. First to the far side wins.';}
   else{$('pic').textContent=G_(L.ch);$('wname').textContent=c.name;$('wsay').textContent=L.w===1?c.say:'Grumble\u2019s pieces are the dark ones.';}

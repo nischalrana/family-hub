@@ -12,8 +12,11 @@ button{font-weight:600;color:inherit}
 #who{min-height:100dvh;background:var(--main);color:#fff;display:grid;align-content:center;justify-items:center;gap:20px;padding:24px 16px;text-align:center}
 #who h1{font-size:clamp(38px,8vw,62px)}#who p{font-size:20px}
 .pl{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}.pl button{width:clamp(140px,38vw,210px);border:0;border-radius:22px;background:#fbfbff;color:var(--ink);padding:12px;box-shadow:0 6px 0 var(--deep);font-size:22px;font-weight:800;line-height:1.15}.pl svg{display:block;width:100%;height:150px}.pl small{display:block;font:400 15px/1.3 Andika,sans-serif}
+@media(max-height:560px){#who{gap:12px;padding-block:14px}#who h1{font-size:34px}.pl svg{height:clamp(70px,24dvh,120px)}}
+@media(max-height:420px){.hero{padding-block:8px}.hero p{display:none}.hero .face{width:64px;height:64px}}
+@media(max-height:560px) and (max-width:480px){.pl{gap:12px}.pl button{width:calc(50% - 6px);font-size:19px;padding:8px}}
 
-.hero{background:var(--main);color:#fff;padding:18px 16px}.in{max-width:1100px;margin:auto;display:flex;align-items:center;gap:18px}.hero .face{width:104px;height:104px;flex:none}.hero h1{font-size:clamp(32px,6vw,48px)}.hero p{font-size:18px;max-width:36em}
+.hero{background:var(--main);color:#fff;padding:18px 16px}.in{max-width:1100px;margin:auto;display:flex;align-items:center;gap:18px}.hero .face{width:104px;height:104px;flex:none}.hero h1{font-size:clamp(32px,6vw,48px)}.hero p{font-size:18px;max-width:36em}.hero .face{cursor:pointer}.hero .chip{margin-top:10px;border-color:transparent}
 #home>section,.bar{max-width:1100px;margin:auto;padding:0 16px 18px}#home>#next{padding-top:18px}#home h2{font-size:26px;margin-bottom:10px}
 .up{width:100%;border:0;border-radius:24px;background:var(--main);color:#fff;box-shadow:0 6px 0 var(--deep);padding:14px 20px;display:flex;align-items:center;gap:18px;text-align:left}
 .up:active{transform:translateY(4px);box-shadow:0 2px 0 var(--deep)}.up>i{width:76px;height:76px;flex:none;background:#fff;border-radius:16px;overflow:hidden}.up svg{display:block;width:100%}.up b{display:block;font-size:clamp(25px,5vw,36px);font-weight:800}.up span{font:400 18px/1.3 Andika,sans-serif}
@@ -30,7 +33,7 @@ button{font-weight:600;color:inherit}
 #play{height:100dvh;max-width:1240px;margin:auto;padding:10px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px}
 .top{display:flex;align-items:center;gap:8px}.top h1{font-size:clamp(19px,3.500vw,26px);flex:1;text-align:center}
 .talk{display:grid;gap:4px;text-align:center}/* The message always has the room of its longest text, so the tiles never move during a game. */
-#msg{font-weight:700;font-size:20px;line-height:1.25;min-height:1.25em}#msg.good{color:#17663d}#stats{color:var(--soft);display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;font-size:16px}#stats b{color:var(--ink)}
+#msg{font-weight:700;font-size:20px;line-height:1.25;min-height:44px;display:flex;align-items:center;justify-content:center;gap:10px}#msg svg{height:40px;flex:none}#msg .pup{animation:look 1.8s ease-in-out infinite}@keyframes look{0%,100%{transform:translateX(-6px)}50%{transform:translateX(6px)}}#msg .hop{animation:hop .35s ease-out}@keyframes hop{40%{transform:translateY(-6px) scale(1.12)}}#msg.good{color:#17663d}#stats{color:var(--soft);display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;font-size:16px}#stats b{color:var(--ink)}
 #board{display:grid;grid-template-columns:repeat(var(--c),var(--z));grid-auto-rows:var(--z);place-content:center;perspective:1200px}
 .tile{position:relative;border:0;padding:0;background:none;border-radius:calc(var(--z)*.14)}
 .tile .in{position:absolute;inset:0;max-width:none;margin:0;display:block;transform-style:preserve-3d;transition:transform .28s}.tile.on .in{transform:rotateY(180deg)}
@@ -40,6 +43,7 @@ button{font-weight:600;color:inherit}
 .front{transform:rotateY(180deg);background:#fff;padding:5%;box-shadow:inset 0 0 0 3px var(--line)}.fill .front{padding:0}.front svg{display:block;width:100%;height:100%}
 .got .front{box-shadow:inset 0 0 0 4px #2f9d5f;background:#ecf9ee}.got{cursor:default}.got .front svg{opacity:.62}.fill .got .front::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 5px #2f9d5f}
 .miss .front::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 4px #d9641e}
+.looking .tile{cursor:default}.looking .front::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 4px var(--sun)}
 .tile:focus-visible{outline-color:#e83e7b;z-index:2}
 .pop{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:5;background:var(--sun);border-radius:99px;padding:2px 12px;font:800 clamp(18px,calc(var(--z)*.24),30px)/1.4 "Baloo 2",sans-serif;box-shadow:0 0 0 3px #fff;animation:pop .25s ease-out}@keyframes pop{0%{transform:scale(.5)}70%{transform:scale(1.15)}}
 
@@ -48,5 +52,8 @@ button{font-weight:600;color:inherit}
 .card{display:grid;gap:12px;max-height:calc(100dvh - 32px);overflow:auto}.card h2,.ovc h2{font-size:32px}.card p{font-size:18px}.card .face{width:104px;height:104px;margin:auto}
 .big{font-size:54px;line-height:1;letter-spacing:6px;color:#d5d9ea}.won{font:800 24px/1.2 "Baloo 2",sans-serif;color:var(--main)}.new{background:var(--sun);border-radius:14px;padding:8px;font-weight:700}.new.camp{background:var(--main);color:#fff}
 .card .btn{min-height:56px;font-size:19px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:620px){.hero .face{width:76px;height:76px}.tog{margin-left:0}.top{flex-wrap:wrap}.top h1{order:-1;flex:1 0 100%}.top .btn{flex:1;padding-inline:6px;font-size:16px}#msg{font-size:18px;min-height:2.5em;display:grid;place-content:center}.set h3 i{width:34px;height:34px}.lvls{padding:10px;gap:6px}.lv small{font-size:12px}#play{gap:8px}}
-@media(max-height:480px){#play{gap:4px;padding-block:6px}.top h1{font-size:18px}.top .btn{min-height:40px}.talk{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px;height:38px}#stats{gap:0 12px}#msg{font-size:15px;min-height:0}#stats{font-size:14px;line-height:1.3}.card{gap:8px;padding:14px}.card h2{font-size:26px}.big{font-size:40px}.card .btn{min-height:46px}}
+/* Choosing a climbing buddy. The Done button stays in sight when the pictures have to scroll. */
+.card.wide{max-width:640px}.pals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pals button{border:3px solid var(--line);border-radius:18px;background:#fff;padding:8px 4px 10px;line-height:1.2}.pals button:hover{background:#f2f4fc}.pals [aria-pressed=true]{border-color:var(--main);background:#e6e9f9}.pals svg{display:block;width:100%;height:clamp(84px,17dvh,130px)}.pals b{display:block;font:800 20px/1.2 "Baloo 2",sans-serif}.pals span{font:400 15px/1.25 Andika,sans-serif;color:var(--soft)}.pals [aria-pressed=true] b::before{content:"\2713  "}
+.wide .go{position:sticky;bottom:0;box-shadow:0 3px 0 var(--deep),0 0 0 8px #fff,0 24px 0 8px #fff}
+@media(max-width:620px){.pals{grid-template-columns:1fr 1fr}.pals svg{height:clamp(66px,12dvh,120px)}.wide h2{font-size:26px}.hero .face{width:76px;height:76px}.tog{margin-left:0}.top{flex-wrap:wrap}.top h1{order:-1;flex:1 0 100%}.top .btn{flex:1;padding-inline:6px;font-size:16px}#msg{font-size:18px;min-height:2.6em}.set h3 i{width:34px;height:34px}.lvls{padding:10px;gap:6px}.lv small{font-size:12px}#play{gap:8px}}
+@media(max-height:480px){#play{gap:4px;padding-block:6px}.top h1{font-size:18px}.top .btn{min-height:40px}.talk{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px;height:38px}#stats{gap:0 12px}#msg{font-size:15px;min-height:0;gap:6px}#msg svg{height:28px}#stats{font-size:14px;line-height:1.3}.card{gap:8px;padding:14px}.card h2{font-size:26px}.big{font-size:40px}.card .btn{min-height:46px}}
