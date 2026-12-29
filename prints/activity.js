@@ -9,6 +9,7 @@ import {COUNTRIES} from '../world/countries.js';
 import {setOf} from '../chores/logic.js';
 import {themeOf} from '../chores/themes.js';
 import {KINDS, GROUPS, newCode, sheet} from './puzzles.js';
+import {foot} from './foot.js';
 
 let H; export const setUp = h => { H = h; };
 export const GRADES = ['PreK', 'Kindergarten', ...Object.values(START_NAMES).slice(1)];
@@ -45,9 +46,8 @@ export const open = kid => { who = kid || 'all'; any = false; ease = 0; fresh();
 const art = k => { const own = H.pic('chore-' + k.id), t = themeOf(setOf(k.id).theme); return own ? `<img src="${own}" alt="">` : t.move; };
 const head = (k, title, side = '') => `<header class="acttop"><h2>${k.name ? H.esc(k.name) : '<u class="pname"></u>'}</h2><p>${title}</p>${side || (k.id ? `<div class="acthead">${art(k)}</div>` : '')}</header>`;
 const wrap = (k, cls, inside) => `<article class="sheet act ${cls}" style="--t:${k.id ? themeOf(setOf(k.id).theme).main : '#1c6fa8'}" aria-label="Activity sheet for ${H.esc(k.name || 'any child')}">${inside}</article>`;
-const foot = (c, more = '') => `<footer class="actfoot">Sheet ${c}${more}</footer>`;
-const one = (k, s, p, i) => wrap(k, '', `${head(k, 'Activity sheet')}<div class="actgrid">${p.map(a => `<section data-kind="${a.kind}" style="grid-area:${a.at[1] + 1}/${a.at[0] + 1}/span ${a.at[3]}/span ${a.at[2]}"><h3>${a.title}</h3><p>${a.how}</p><div class="actart">${a.html}</div></section>`).join('')}</div>${foot(s.code, s.pages.length > 1 ? `, page ${i + 1} of ${s.pages.length}` : '')}`);
-const answers = (k, l) => wrap(k, 'actans', `${head(k, 'Answers, for grown-ups', ' ')}${l.map(s => `<section><h3>Sheet ${s.code}</h3><div>${s.pages.flat().filter(a => a.ans).map(a => `<div><b>${a.title}</b>${a.ans.svg ? `<div class="actsol">${a.ans.svg}</div>` : `<p>${a.ans.text}</p>`}</div>`).join('') || '<p>Nothing here needs an answer page.</p>'}</div></section>`).join('')}`);
+const one = (k, s, p, i) => wrap(k, '', `${head(k, 'Activity sheet')}<div class="actgrid">${p.map(a => `<section data-kind="${a.kind}" style="grid-area:${a.at[1] + 1}/${a.at[0] + 1}/span ${a.at[3]}/span ${a.at[2]}"><h3>${a.title}</h3><p>${a.how}</p><div class="actart">${a.html}</div></section>`).join('')}</div>${foot(`Sheet ${s.code}${s.pages.length > 1 ? `, page ${i + 1} of ${s.pages.length}` : ''}`)}`);
+const answers = (k, l) => wrap(k, 'actans', `${head(k, 'Answers, for grown-ups', ' ')}${l.map(s => `<section><h3>Sheet ${s.code}</h3><div>${s.pages.flat().filter(a => a.ans).map(a => `<div><b>${a.title}</b>${a.ans.svg ? `<div class="actsol">${a.ans.svg}</div>` : `<p>${a.ans.text}</p>`}</div>`).join('') || '<p>Nothing here needs an answer page.</p>'}</div></section>`).join('')}${foot()}`);
 let made = {}; // the last sheets drawn, so a redraw of the screen does not make them again
 function pagesFor(k) { const o = {...levels(k, ease, opt.grade), map}, kinds = any ? [] : opt.kinds.filter(x => o.can.includes(x)), id = k.id || 'none', list = Array.from({length: opt.copies}, (_, i) => code(id, i)), key = JSON.stringify([list, kinds, ease, opt.grade, o.lv, o.read, o.rates, o.words, o.places.length, o.can]);
   if (made[id]?.key !== key) { const away = setOf(id).off, can = o.can.filter(x => !(x === 'math' && away.includes('math'))); made[id] = {key, sheets: list.map(c => sheet(c, kinds, o, can))}; } const l = made[id].sheets, out = l.flatMap((s, i) => s.pages.map((p, j) => ({k, i, first: !j, html: one(k, s, p, j)})));
