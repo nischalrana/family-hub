@@ -3,6 +3,7 @@ import {store, kids, settings, local, today, demo} from '../shared/store.js';
 import {timeOf, total, say} from '../shared/screen.js';
 import * as L from '../chores/logic.js';
 import * as E from './events.js';
+import {foot} from '../prints/foot.js';
 
 let H; // helpers handed over by hub.js
 export const setUp = h => { H = h; };
@@ -40,7 +41,7 @@ function sheet(mon) {
   <aside>${side('Coming up', soon.length ? `<ul>${soon.slice(0, 8).map(([d, e]) => `<li><b>${date(d)}</b> ${esc(e.text)}${whoOf(e) ? ` <small>${esc(whoOf(e))}</small>` : ''}</li>`).join('')}</ul>${soon.length > 8 ? `<p>and ${soon.length - 8} more</p>` : ''}` : '<p>Nothing in the next four weeks.</p>')}
   ${opt.todos ? side('To-dos', todos.length ? `<ul class="wtodo">${todos.slice(0, 12).map(t => `<li>${box}<span>${esc(t.text)}${t.who || t.due ? ` <small>${[t.who, t.due && (t.due < today() ? 'overdue, ' : '') + date(t.due, {weekday: 'short', month: 'short', day: 'numeric'})].filter(Boolean).map(esc).join(', ')}</small>` : ''}</span></li>`).join('')}</ul>${todos.length > 12 ? `<p>and ${todos.length - 12} more in the hub</p>` : ''}` : '<p>None waiting.</p>') : ''}
   ${opt.chores && ks.length ? side('The kids', ks.map(stat).join('')) : ''}
-  <section class="wnotes"><h3>Notes</h3>${'<i></i>'.repeat(30)}</section></aside></div></article>`; }
+  <section class="wnotes"><h3>Notes</h3>${'<i></i>'.repeat(30)}</section></aside></div>${foot()}</article>`; }
 
 /* ---------- the screen ---------- */
 // The preview and its choices, also shown under Printables.

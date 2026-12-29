@@ -36,3 +36,7 @@
 .tdpage{padding-block:20px 44px}.tdpage>p{color:var(--soft)}.tdkids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px 40px;margin-top:18px;align-items:start}
 .tdkid{border-top:4px solid var(--t);padding-top:12px}.tdkid h2{overflow-wrap:anywhere}.tdkid h3{margin-top:14px}.tdkid h4{margin:10px 0 0;color:var(--soft);font-size:16px}.tdkid li{display:flex;align-items:center;gap:12px;min-height:56px;padding-block:6px;border-bottom:1px solid var(--line)}.tdkid li.done b{font-weight:400;color:var(--soft)}.tdkid li>em{font-style:normal;font-weight:700;color:#1f7a45;flex:none}.tdkid>p{margin-top:8px}
 @media(min-width:981px){.chscene{height:150px}}
+/* The note the children see sits in its own tinted box, so it is not mistaken for the grown-ups' messages above it. */
+.kidnote{background:#fdf3d3;border-radius:16px;padding:16px;overflow-wrap:anywhere}.kidnote form{display:grid;gap:10px}.kidnote label{display:grid;gap:4px;font-weight:700}.kidnote label :is(input,select){font-weight:400}
+.knpicks{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}.knpicks button{border:1px solid #b9a566;border-radius:22px;background:#fff;color:var(--ink);min-height:44px;padding:4px 14px;font:16px/1.3 Andika,"Trebuchet MS",sans-serif}
+.knsend{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.knsend label{flex:1 1 130px}.knsend .btn{flex:0 0 auto}.kidnote h3{margin-top:16px}.kidnote .chrow .quiet,.kidnote .none,.kidnote .cht small{color:#4d5866}
