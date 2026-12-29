@@ -1,6 +1,7 @@
 // Checks Memory Mountain: every board deals fairly, three stars are always possible, levels move sensibly, and badges can be earned.
 import {SETS, nameOf, draw} from '../memory/pictures.js';
-import {LEVELS, PICS, TOP, START, CAMPS, BADGES, deal, flip, rating, goal, over, worth, nextRate, rateOf, openTo, nextBoard, campOf, facts} from '../memory/logic.js';
+import {LEVELS, PICS, TOP, START, CAMPS, BADGES, deal, flip, rating, goal, over, worth, nextRate, rateOf, openTo, nextBoard, campOf, facts, BUDDIES, buddyOf} from '../memory/logic.js';
+import {CREATURES} from '../math/art.js';
 let bad = 0; const ok = (m, v, ...x) => { if (!v) { bad++; console.log('FAIL', m, ...x); } };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 ok('four picture sets', PICS.join() === 'animals,cars,shapes,patterns');
@@ -23,4 +24,6 @@ let x = 3.5; ok('three stars move up', Math.floor(nextRate(x, 3, 3)) === 4); x =
 ok('two stars open the next level', openTo(at(3.5, {'lv.cars.4': 2}), 'first') === 5 && openTo(at(3.5, {'lv.cars.4': 1}), 'first') === 3 && openTo(at(9.5, {'lv.cars.10': 3}), 'first') === TOP); const n = nextBoard(at(3.5, {'lv.animals.3': 3, 'lv.cars.3': 1}), 'first', 'shapes'); ok('the next board is new and fits', n.lv === 3 && n.set === 'patterns', n);
 ok('camps go up', CAMPS.every(([p], i) => (!i || p > CAMPS[i - 1][0]) && campOf(p) === i && (!i || campOf(p - 1) === i - 1)));
 const best = {row: 6}; for (const s of PICS) for (const L of LEVELS) best[`lv.${s}.${L.lv}`] = 3; const F = facts({best, c: {points: 8849}}); ok('every badge can be earned, and none is given away', BADGES.every(b => b.test(F) && !b.test(facts(none))));
+ok('Momo is the buddy until another is chosen', [null, undefined, {}, {buddy: 'nobody'}, {buddy: 'toString'}].every(p => buddyOf(p).name === 'Momo') && buddyOf({buddy: 'rabi'}).name === 'Rabi');
+ok('every buddy can be drawn under its own name', BUDDIES.every(b => CREATURES[b.id]?.n === b.name) && new Set(BUDDIES.map(b => b.id)).size === BUDDIES.length);
 console.log(bad ? bad + ' problems' : 'Memory Mountain checks passed'); process.exit(bad ? 1 : 0);

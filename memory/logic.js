@@ -58,3 +58,10 @@ export const BADGES = [
   {id: 'master', name: 'Memory master', how: `Finish level ${TOP}`, test: f => lvls(f.stars).includes(TOP)},
   {id: 'top', name: 'Reached the summit', how: 'Climb 8,849 points', test: f => f.points >= 8849},
 ];
+
+/* ---------- climbing buddies ----------
+   Who climbs with the child. Momo is everyone's first buddy, and a child can change at any time, with nothing to earn.
+   The choice is saved as buddy in the child's prefs, so it syncs. id is a creature in math/art.js. */
+export const BUDDIES = [{id: 'yeti', name: 'Momo', is: 'the yeti'}, {id: 'tashi', name: 'Tashi', is: 'the snow leopard'}, {id: 'rabi', name: 'Rabi', is: 'the red panda'},
+  {id: 'yakko', name: 'Yakko', is: 'the yak'}, {id: 'danphe', name: 'Danphe', is: 'the mountain pheasant'}, {id: 'gaida', name: 'Gaida', is: 'the rhino'}];
+export const buddyOf = p => BUDDIES.find(b => b.id === p?.buddy) || BUDDIES[0];

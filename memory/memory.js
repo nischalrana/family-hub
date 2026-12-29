@@ -1,6 +1,6 @@
 // Memory Mountain: the screens. The levels, points and badges are in logic.js and the pictures in pictures.js.
 import {SETS, nameOf, draw} from './pictures.js';
-import {PICS, LEVELS, TOP, STARS, CAMPS, BADGES, about, deal, flip, over as finished, goal, rating, bonus, starsOf, rateOf, nextRate, openTo, nextBoard, campOf, facts} from './logic.js';
+import {PICS, LEVELS, TOP, STARS, CAMPS, BADGES, about, deal, flip, over as finished, goal, rating, bonus, starsOf, rateOf, nextRate, openTo, nextBoard, campOf, facts, BUDDIES, buddyOf} from './logic.js';
 import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, today} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
@@ -14,7 +14,7 @@ let kid = null, G = null, more = 0, last = '', timers = [];
 const K = () => kids().find(k => k.id === kid), start = () => K()?.start, P = id => progress('memory', id || kid);
 const edit = (game, f) => { const s = slice(game, kid); f(s); saveSlice(game, kid, s); }, inc = (t, k, n = 1) => { t[k] = (t[k] || 0) + n; };
 const later = (f, ms) => timers.push(setTimeout(f, ms)), quiet = () => { timers.forEach(clearTimeout); timers = []; reader.stop(); };
-const MOMO = creature('yeti', 1, {label: false}), num = n => n.toLocaleString('en-US'), cap = s => s[0].toUpperCase() + s.slice(1), things = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const buddy = () => buddyOf(kid && prefs(kid)), pal = (b = buddy()) => creature(b.id, 1, {label: false}), num = n => n.toLocaleString('en-US'), cap = s => s[0].toUpperCase() + s.slice(1), things = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const reader = speech({who: () => kid, prefs: () => ({voice: prefs(kid).read}), lines: {
   story: 'Two foxes! You found a match.', fairy: 'Ooh, sparkly! You remembered!', wizard: 'A sharp memory is the finest magic.',
   mouse: 'Squeak! I saw that one before!', giant: 'Up, up, up the mountain we go.', robot: 'Beep boop. Match found.'}});
@@ -37,16 +37,18 @@ const friend = k => { const f = prefs(k.id), b = f['b_' + f.theme], c = progress
 function who() { bank(); quiet(); G = null; kid = null; show('who'); $('#players').innerHTML = kids().map(k => `<button data-a="kid" data-k="${esc(k.id)}">${friend(k)}${esc(k.name)}<small>${num(P(k.id).c.points || 0)} points climbed</small></button>`).join(''); }
 const row = n => [1, 2, 3].map(k => `<span class="${k <= n ? 'f' : ''}">★</span>`).join('');
 const chips = () => { $('#chips').innerHTML = `<button class="chip" data-a="read" aria-pressed="${!!prefs(kid).read}">Read aloud</button><button class="chip" data-a="who">Change player</button>`; };
-// The path up the mountain. Momo stands as far along as the child has climbed.
+// The path up the mountain. The buddy stands as far along as the child has climbed.
 const PATH = [[24, 142], [96, 126], [168, 134], [236, 106], [306, 110], [366, 76], [428, 66], [486, 26]];
 function mountain(pts) { const at = campOf(pts), next = CAMPS[at + 1], part = next ? (pts - CAMPS[at][0]) / (next[0] - CAMPS[at][0]) : 0, a = PATH[at], b = PATH[at + 1] || a, x = a[0] + (b[0] - a[0]) * part, y = a[1] + (b[1] - a[1]) * part;
   return `<svg viewBox="0 0 520 160" role="img" aria-label="${CAMPS[at][1]}, ${num(pts)} points"><path d="M0 160V132L80 96L130 116L230 62L290 88L390 34L420 50L486 8L520 40V160Z" fill="#c9d3f3"/><path d="M0 160V150L90 134L170 144L240 116L310 120L370 86L430 76L488 34L520 60V160Z" fill="#8f9fdc"/><path d="M452 47L488 14L512 34L500 40L489 33L476 46L466 42Z" fill="#fff"/>
   <polyline points="${PATH.join(' ')}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/><polyline points="${[...PATH.slice(0, at + 1), [x, y]].join(' ')}" fill="none" stroke="#ffc72c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  ${PATH.map(([x, y], i) => `<path d="M${x} ${y}v-20h15l-4 5 4 5h-15" fill="${i <= at ? '#ffc72c' : '#fff'}" stroke="#2b3470" stroke-width="2.500" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="4.500" fill="${i <= at ? '#ffc72c' : '#fff'}" stroke="#2b3470" stroke-width="2.500"/>`).join('')}<g transform="translate(${x - 24} ${y - 47}) scale(.24)">${MOMO.replace('<svg', '<svg width="200" height="200" x="0" y="0"')}</g></svg><p><b>${CAMPS[at][1]}</b> ${num(pts)} points. ${next ? `${num(next[0] - pts)} more to ${next[1]}.` : 'You climbed all the way up!'}</p>`; }
+  ${PATH.map(([x, y], i) => `<path d="M${x} ${y}v-20h15l-4 5 4 5h-15" fill="${i <= at ? '#ffc72c' : '#fff'}" stroke="#2b3470" stroke-width="2.500" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="4.500" fill="${i <= at ? '#ffc72c' : '#fff'}" stroke="#2b3470" stroke-width="2.500"/>`).join('')}<g transform="translate(${x - 24} ${y - 47}) scale(.24)">${pal().replace('<svg', '<svg width="200" height="200" x="0" y="0"')}</g></svg><p><b>${CAMPS[at][1]}</b> ${num(pts)} points. ${next ? `${num(next[0] - pts)} more to ${next[1]}.` : 'You climbed all the way up!'}</p>`; }
+// The buddy at the top of the page and on the path.
+function climb() { const b = buddy(); $('#buddy').innerHTML = pal(b); $('#with').textContent = `${b.name} ${b.is}`; $('#climb').innerHTML = mountain(P().c.points || 0); }
 function home() { bank(); quiet(); G = null; show('home'); const p = P(), st = starsOf(p), open = openTo(p, start()), up = nextBoard(p, start(), last), f = facts(p);
-  $('#hello').textContent = `Hi, ${K()?.name || 'friend'}!`; $('#momo').innerHTML = MOMO; $('#total').textContent = `★ ${Object.values(st).reduce((a, b) => a + b, 0)} of ${STARS} stars`; chips();
+  $('#hello').textContent = `Hi, ${K()?.name || 'friend'}!`; $('#total').textContent = `★ ${Object.values(st).reduce((a, b) => a + b, 0)} of ${STARS} stars`; chips();
   $('#next').innerHTML = `<button class="up" data-a="open" data-t="${up.set}" data-n="${up.lv}"><i>${draw(up.set, '0')}</i><span><b>Play: ${SETS[up.set].name}</b>Level ${up.lv}: ${about(LEVELS[up.lv - 1])}</span></button>`;
-  $('#climb').innerHTML = mountain(f.points);
+  climb();
   $('#sets').innerHTML = `<h2>Or choose a board</h2><div class="cards">${PICS.map(s => `<article class="set"><h3 style="background:${SETS[s].color}">${['0', '4', '8'].map(k => `<i>${draw(s, k)}</i>`).join('')}${SETS[s].name}</h3><div class="lvls">${LEVELS.map(l => { const n = st[`${s}.${l.lv}`] || 0, shut = l.lv > open; return `<button class="lv ${l.lv === up.lv ? 'mine' : ''}" data-a="open" data-t="${s}" data-n="${l.lv}" ${shut ? 'disabled' : ''} aria-label="${SETS[s].name}, level ${l.lv}, ${about(l)}, ${shut ? 'not open yet' : `${n} of 3 stars`}">${l.lv}<small>${l.n} tiles</small><em>${shut ? 'Later' : row(n)}</em></button>`; }).join('')}</div></article>`).join('')}</div>${open < TOP ? `<p class="tip">Get 2 stars on level ${open} with any pictures to open level ${open + 1}.</p>` : ''}`;
   $('#badges').innerHTML = `<h2>Badges</h2><ul>${BADGES.map(b => { const on = b.test(f); return `<li class="${on ? 'on' : ''}"><b>${on ? '★ ' : ''}${b.name}</b><span>${on ? 'You earned it!' : b.how}</span></li>`; }).join('')}</ul>`; scrollTo(0, 0); }
 
@@ -55,7 +57,9 @@ function card(h) { over.innerHTML = `<div class="card" role="dialog" aria-modal=
 function shut() { over.hidden = true; over.innerHTML = ''; $('#app').inert = false; }
 // The daily limit from the hub's Parents tab, and chores first. They stop a new board from starting, never one in progress.
 const timeUp = () => { const m = settings().limitMemory; return !!m && (P().days[today()]?.s || 0) / 60 >= m + more; };
-function stop(title, text, open) { home(); card(`<div class="face">${MOMO}</div><h2>${title}</h2><p>${text}</p><button class="btn go" data-a="shut">OK</button><button class="btn" data-a="more">${open}</button>`); say(title); }
+function stop(title, text, open) { home(); card(`<div class="face">${pal()}</div><h2>${title}</h2><p>${text}</p><button class="btn go" data-a="shut">OK</button><button class="btn" data-a="more">${open}</button>`); say(title); }
+
+function buddies() { reader.stop(); const now = buddy().id; card(`<h2>Who climbs with you?</h2><div class="pals">${BUDDIES.map(b => `<button data-a="pal" data-b="${b.id}" aria-pressed="${b.id === now}">${pal(b)}<b>${b.name}</b><span>${b.is}</span></button>`).join('')}</div><button class="btn go" data-a="picked">Done</button>`); over.firstChild.classList.add('wide'); say('Who climbs with you?'); }
 
 /* ---------- playing ---------- */
 const tile = i => $(`#board [data-i="${i}"]`);
@@ -99,10 +103,12 @@ function win() { const me = G, {set, L} = G, id = `${set}.${L.lv}`, stars = rati
 const ACT = {
   kid: d => { kid = d.k; last = ''; home(); }, who, home, open: d => open(d.t, +d.n), again: () => G && open(G.set, G.L.lv), tile: d => turn(+d.i), peek,
   shut: () => { reader.stop(); shut(); }, read: () => { savePrefs(kid, {read: !prefs(kid).read}); chips(); $('[data-a=read]').focus(); prefs(kid).read ? say('Read aloud is on.') : reader.stop(); },
+  buddies, picked: () => { ACT.shut(); $('#change').focus({preventScroll: true}); },
+  pal: d => { savePrefs(kid, {buddy: d.b}); climb(); over.querySelectorAll('[data-b]').forEach(e => e.setAttribute('aria-pressed', e.dataset.b === d.b)); const b = buddy(); sfx([523, 659]); say(`${b.name} ${b.is}!`); },
   more: async () => { if (await askParent()) { more += 10; home(); } },
 };
 document.addEventListener('click', e => { wake(); const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACT[b.dataset.a]?.(b.dataset); });
-addEventListener('keydown', e => { if (e.key === 'Escape' && !over.hidden && !G && kid && !document.querySelector('.unlock')) return ACT.shut();
+addEventListener('keydown', e => { if (e.key === 'Escape' && !over.hidden && !G && kid && !document.querySelector('.unlock')) return over.querySelector('.pals') ? ACT.picked() : ACT.shut();
   const t = document.activeElement?.closest?.('.tile'), step = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -G?.cols, ArrowDown: G?.cols}[e.key]; if (t && step) { e.preventDefault(); tile(+t.dataset.i + step)?.focus(); } });
 // Progress from another device shows up on the map, but never interrupts a board.
 store.on(why => { if (why === 'local' || G) return; if (!kid || !K()) who(); else if (over.hidden && !reader.isOpen()) { const y = scrollY; home(); scrollTo(0, y); } });
