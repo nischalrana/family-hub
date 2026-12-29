@@ -26,4 +26,5 @@ ok('camps go up', CAMPS.every(([p], i) => (!i || p > CAMPS[i - 1][0]) && campOf(
 const best = {row: 6}; for (const s of PICS) for (const L of LEVELS) best[`lv.${s}.${L.lv}`] = 3; const F = facts({best, c: {points: 8849}}); ok('every badge can be earned, and none is given away', BADGES.every(b => b.test(F) && !b.test(facts(none))));
 ok('Momo is the buddy until another is chosen', [null, undefined, {}, {buddy: 'nobody'}, {buddy: 'toString'}].every(p => buddyOf(p).name === 'Momo') && buddyOf({buddy: 'rabi'}).name === 'Rabi');
 ok('every buddy can be drawn under its own name', BUDDIES.every(b => CREATURES[b.id]?.n === b.name) && new Set(BUDDIES.map(b => b.id)).size === BUDDIES.length);
+ok('every board starts with a look, never shorter on a bigger one', LEVELS.every((L, i) => L.look >= 4 && L.look <= 8 && (!i || L.look >= LEVELS[i - 1].look)));
 console.log(bad ? bad + ' problems' : 'Memory Mountain checks passed'); process.exit(bad ? 1 : 0);

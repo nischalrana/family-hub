@@ -67,26 +67,30 @@ function open(set, lv) { const same = G && !finished(G); bank(); if (!same) { co
   quiet(); G = deal(set, lv); last = set; show('play'); $('#title').textContent = `${SETS[set].name} · Level ${lv}`;
   $('#board').className = SETS[set].fill ? 'fill' : ''; $('#board').innerHTML = G.tiles.map((k, i) => `<button class="tile" data-a="tile" data-i="${i}"><span class="in"><span class="back"></span><span class="front">${draw(set, k)}</span></span></button>`).join(''); fit(); scrollTo(0, 0); paint();
   const L = G.L, find = L.of > 2 ? 'Find 3 tiles that are the same.' : L.twins ? `Look closely! ${{animals: 'A fox and a fox with glasses', cars: 'A car and a car with a flag', shapes: 'A star and a hollow star', patterns: 'Light dots and dark dots'}[set]} are different.` : 'Find two tiles that are the same.';
-  if (L.look) { msg('Look first! Where is everything?'); say('Look first! Where is everything?'); lookAt(L.look * 1000, () => { msg(find); say(find); }); } else { msg(find); say(find); }
+  // Every board starts face up. The look is free: only the Peek button counts as a peek.
+  msg('Look! Where is everything?', 'eyes'); say('Look! Where is everything?'); lookAt(L.look * 1000, () => { sfx([523, 392]); msg(find); say(find); });
   fit(); paint(); } // again, now that the words above the board are in place
-function msg(t, kind = '') { $('#msg').textContent = t; $('#msg').className = kind; }
+const EYES = '<svg viewBox="0 0 84 44" aria-hidden="true"><g fill="#fff" stroke="#2b3470" stroke-width="4"><ellipse cx="22" cy="22" rx="18" ry="19"/><ellipse cx="62" cy="22" rx="18" ry="19"/></g><g class="pup" fill="#2b3470"><circle cx="22" cy="24" r="9"/><circle cx="62" cy="24" r="9"/></g></svg>';
+function msg(t, kind = '') { $('#msg').innerHTML = `${kind === 'eyes' ? EYES : ''}<span>${esc(t)}</span>`; $('#msg').className = kind; }
 function paint() { const all = G.show, g = goal(G.L); document.querySelectorAll('#board .tile').forEach((e, i) => { const got = G.found.includes(i), on = all || got || G.up.includes(i), n = cap(nameOf(G.set, G.tiles[i])), spot = `Row ${Math.floor(i / G.cols) + 1}, column ${i % G.cols + 1}`;
     e.classList.toggle('on', on); e.classList.toggle('got', got); e.classList.toggle('miss', G.miss && G.up.includes(i)); e.setAttribute('aria-label', on ? `${n}${got ? ', matched' : ''}. ${spot}` : `${spot}, face down`); });
-  $('#stats').innerHTML = `<span><b>${num(G.points)}</b> points</span><span>${G.found.length / G.L.of} of ${G.L.sets} matches</span><span>${things(G.turns, 'turn')}${G.turns < g[3] ? ` (3 stars: ${g[3]} or fewer)` : ''}</span>`; $('#peek').disabled = !!all || finished(G); }
+  $('#stats').innerHTML = `<span><b>${num(G.points)}</b> points</span><span>${G.found.length / G.L.of} of ${G.L.sets} matches</span><span>${things(G.turns, 'turn')}${G.turns < g[3] ? ` (3 stars: ${g[3]} or fewer)` : ''}</span>`; $('#board').classList.toggle('looking', !!all); $('#peek').disabled = !!all || finished(G); }
 // Every tile turned over for a moment, before an easy board or for a peek.
 function lookAt(ms, then) { const me = G; G.up = []; G.miss = false; G.show = true; paint(); later(() => { if (G !== me) return; G.show = false; paint(); then?.(); }, ms); }
+// A tap while the tiles are showing turns nothing over. The eyes give a hop, to say it is still time to look.
+function hop() { const e = $('#msg svg'); if (!e) return; e.classList.remove('hop'); e.getBoundingClientRect(); e.classList.add('hop'); }
 /* The biggest square tiles that fit without scrolling. A tile never changes its place in the order. */
 function fit() { if (!G) return; const box = $('#board'), n = G.tiles.length, w = box.clientWidth, h = box.clientHeight; let best = [0, 1];
   for (let c = 2; c <= n / 2; c++) { if (n % c) continue; const gap = Math.max(5, Math.min(12, w / 70)), rows = n / c, z = Math.floor(Math.min((w - gap * (c - 1)) / c, (h - gap * (rows - 1)) / rows, 190)); if (z > best[0]) best = [z, c, gap]; }
   G.cols = best[1]; box.style.cssText = `--z:${best[0]}px;--c:${best[1]};gap:${best[2]}px`; }
 new ResizeObserver(() => { if (G) { fit(); paint(); } }).observe($('#board'));
-function turn(i) { if (!G || G.show || finished(G)) return; const r = flip(G, i); if (!r) return; timers.forEach(clearTimeout); timers = []; const me = G, name = nameOf(G.set, G.tiles[i]); paint();
+function turn(i) { if (G?.show) return hop(); if (!G || finished(G)) return; const r = flip(G, i); if (!r) return; timers.forEach(clearTimeout); timers = []; const me = G, name = nameOf(G.set, G.tiles[i]); paint();
   if (r.is === 'up') { sfx([392]); say(cap(name) + '.'); return; }
   if (r.is === 'miss') { sfx([330, 262]); msg('Not the same. Remember where they are!'); say(cap(name) + '.'); // They go back by themselves, or as soon as another tile is tapped.
     later(() => { if (G !== me || !G.miss) return; G.up = []; G.miss = false; paint(); }, start() === 'early' ? 2400 : 1700); return; }
   sfx(G.row > 1 ? [523, 659, 784] : [523, 659]); msg(`${cap(name)}! ${G.row > 1 ? `${G.row} in a row! ` : ''}+${r.won} points`, 'good'); const pop = document.createElement('span'); pop.className = 'pop'; pop.textContent = '+' + r.won; tile(i).append(pop); setTimeout(() => pop.remove(), 900);
   say(`${cap(name)}!${G.row > 1 ? ` ${G.row} in a row!` : ' A match!'}`); if (r.over) win(); }
-function peek() { if (!G || G.show || finished(G)) return; G.peeks++; reader.stop(); timers.forEach(clearTimeout); timers = []; msg('Quick, look! A peek means two stars at most.'); lookAt(2500, () => msg('Where was it?')); }
+function peek() { if (!G || G.show || finished(G)) return; G.peeks++; reader.stop(); timers.forEach(clearTimeout); timers = []; msg('Look! A peek means two stars at most.', 'eyes'); lookAt(2500, () => msg('Where was it?')); }
 
 /* ---------- finishing ---------- */
 function win() { const me = G, {set, L} = G, id = `${set}.${L.lv}`, stars = rating(G), won = G.points + bonus(stars), p = P(), was = facts(p), gain = Math.max(0, stars - (was.stars[id] || 0)), wide = openTo(p, start()), rate = rateOf(p, start()), old = Math.floor(rate); bank();

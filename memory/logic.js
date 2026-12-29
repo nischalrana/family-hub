@@ -1,14 +1,14 @@
 /* Memory Mountain: levels, dealing, turning tiles, points, stars and badges. No screens here. `node test/memory.mjs` checks it. */
 import {SETS} from './pictures.js';
 export const PICS = Object.keys(SETS);
-/* n: how many tiles. of: how many tiles make a match. look: seconds to look at every tile first.
+/* n: how many tiles. of: how many tiles make a match. look: seconds every tile shows before play starts, a little longer on bigger boards.
    twins: how many pictures also have a look-alike on the board, such as a fox and a fox with glasses. */
 export const LEVELS = [
-  {n: 6, of: 2, look: 4}, {n: 8, of: 2, look: 4}, {n: 12, of: 2}, {n: 16, of: 2}, {n: 16, of: 2, twins: 4},
-  {n: 20, of: 2}, {n: 24, of: 3}, {n: 24, of: 2, twins: 6}, {n: 30, of: 2, twins: 3}, {n: 36, of: 2, twins: 9},
+  {n: 6, of: 2, look: 4}, {n: 8, of: 2, look: 4}, {n: 12, of: 2, look: 5}, {n: 16, of: 2, look: 5}, {n: 16, of: 2, look: 5, twins: 4},
+  {n: 20, of: 2, look: 6}, {n: 24, of: 3, look: 6}, {n: 24, of: 2, look: 6, twins: 6}, {n: 30, of: 2, look: 7, twins: 3}, {n: 36, of: 2, look: 8, twins: 9},
 ].map((l, i) => ({...l, lv: i + 1, sets: l.n / l.of}));
 export const TOP = LEVELS.length, STARS = TOP * PICS.length * 3;
-export const about = l => `${l.n} tiles${l.of > 2 ? `, find ${l.of} of a kind` : l.twins ? ', with look-alikes' : l.look ? ', look first' : ''}`;
+export const about = l => `${l.n} tiles${l.of > 2 ? `, find ${l.of} of a kind` : l.twins ? ', with look-alikes' : ''}`;
 
 /* ---------- which level ----------
    A child begins near their grade ("Starts at" in the Parents tab). The number inside a level fills with good games and
