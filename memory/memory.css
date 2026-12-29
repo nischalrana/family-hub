@@ -12,6 +12,9 @@ button{font-weight:600;color:inherit}
 #who{min-height:100dvh;background:var(--main);color:#fff;display:grid;align-content:center;justify-items:center;gap:20px;padding:24px 16px;text-align:center}
 #who h1{font-size:clamp(38px,8vw,62px)}#who p{font-size:20px}
 .pl{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}.pl button{width:clamp(140px,38vw,210px);border:0;border-radius:22px;background:#fbfbff;color:var(--ink);padding:12px;box-shadow:0 6px 0 var(--deep);font-size:22px;font-weight:800;line-height:1.15}.pl svg{display:block;width:100%;height:150px}.pl small{display:block;font:400 15px/1.3 Andika,sans-serif}
+@media(max-height:560px){#who{gap:12px;padding-block:14px}#who h1{font-size:34px}.pl svg{height:clamp(70px,24dvh,120px)}}
+@media(max-height:420px){.hero{padding-block:8px}.hero p{display:none}.hero .face{width:64px;height:64px}}
+@media(max-height:560px) and (max-width:480px){.pl{gap:12px}.pl button{width:calc(50% - 6px);font-size:19px;padding:8px}}
 
 .hero{background:var(--main);color:#fff;padding:18px 16px}.in{max-width:1100px;margin:auto;display:flex;align-items:center;gap:18px}.hero .face{width:104px;height:104px;flex:none}.hero h1{font-size:clamp(32px,6vw,48px)}.hero p{font-size:18px;max-width:36em}
 #home>section,.bar{max-width:1100px;margin:auto;padding:0 16px 18px}#home>#next{padding-top:18px}#home h2{font-size:26px;margin-bottom:10px}

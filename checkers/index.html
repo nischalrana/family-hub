@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0f6b62">
 <link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="checkers.css">
-<link rel="stylesheet" href="../shared/tohub.css">
+<link rel="stylesheet" href="../shared/tohub.css"><link rel="stylesheet" href="../shared/fit.css"><script type="module" src="../shared/fit.js"></script>
 </head>
 <body>
 <main id="who"><a class="tohub corner" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a><h1>Frog Pond</h1><p>Who is playing checkers?</p><div class="pl" id="players"></div></main>
@@ -16,6 +16,7 @@
     <a class="tohub" href="../#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2h2.8V20a1 1 0 0 0 1 1h4v-6h3.4v6h4a1 1 0 0 0 1-1v-8.8h2.8z" fill="currentColor"/></svg><span>Games</span></a><button type="button" class="tohub tovoice" data-voice aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg><span>Voice</span></button>
     <h1>Frog Pond</h1>
     <p><span id="hello"></span> Learn checkers with Fern the Frog. Collect stars, jump over Mudge’s toads, and make kings.</p>
+    <button type="button" class="up" id="up"></button>
     <div class="cast" id="cast"></div>
   </div></header>
   <div class="bar">
@@ -37,7 +38,7 @@
     <button class="btn sun" id="hear">Hear again</button>
   </div>
   <div class="stage">
-    <div class="board" id="board" role="group" aria-label="Checkers board"></div>
+    <div class="cell"><div class="board" id="board" role="group" aria-label="Checkers board"></div></div>
     <div class="side">
       <div class="who"><div class="pic" id="pic"></div><div><h3 id="wname"></h3><p id="wsay"></p></div></div>
       <div class="msg" id="msg" aria-live="polite"></div>

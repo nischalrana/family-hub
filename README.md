@@ -93,6 +93,7 @@ Menu names in Firebase change from time to time, so look for the closest match.
 | `guest/guest.js`, `guest.css` | Guest play: setting it up, the guests' page, and the visiting grown-up's page |
 | `shared/games.js` | The one list of games. Add a new game here first, then its picture in `hub.js` and tile color in `hub.css` |
 | `shared/screen.js` | Counting screen time, and adding it up from all devices |
+| `shared/fit.js`, `fit.css` | Keeping every button on screen: cards that would be too tall get tighter and smaller, and an arrow shows when there is more below. Every new game loads both. Math Quest fits its questions with `fitQ` in `math/game.js` |
 | `shared/unlock.js`, `lock.css` | Asking for the PIN or pattern inside a game, and its look |
 | `shared/speech.js`, `speech.css` | Reading aloud and choosing a voice, for the two board games, Story Trail and Memory Mountain |
 | `nearby/match.js`, `link.js`, `nearby.js`, `jsqr.js` | Test page for matching two devices over Wi-Fi: what to send, the direct connection, the screens, and reading codes (jsQR 1.4.0, Apache License 2.0) |
