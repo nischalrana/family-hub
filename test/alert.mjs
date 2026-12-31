@@ -6,6 +6,7 @@ const {store, here, saveKid, dropKid} = await import('../shared/store.js'), {era
 const fill = () => { for (const k of ['a', 'b']) { saveKid({id: k, name: k, ord: 1}); here.set(k, {alert: 'Peanut'}); here.set(k, {alertdo: 'Call Mom'}); } }, has = k => box.has('fam:alert:' + k);
 fill(); ok('it is saved', here.get('a').alert === 'Peanut' && here.get('a').alertdo === 'Call Mom');
 ok('nothing that is synced or backed up holds it', !/Peanut|Call Mom/.test(JSON.stringify([...store._raw]) + JSON.stringify(store.exportAll())));
+const file = j => Object.keys(j).sort().join(); { const w = file(store.exportAll()), n = store.exportAll().docs.length; for (const k of ['a', 'b']) here.del(k); ok('a backup does not even say that there is one', file(store.exportAll()) === w && store.exportAll().docs.length === n && !/alert/i.test(w)); fill(); }
 here.set('a', {alert: '', alertdo: ''}); ok('emptying removes it', !has('a') && has('b'));
 fill(); dropKid('a'); ok('removing a child removes only theirs', !has('a') && has('b'));
 fill(); eraseKid('a'); ok('erasing a child too', !has('a') && has('b'));
