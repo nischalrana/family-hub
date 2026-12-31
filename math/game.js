@@ -7,6 +7,7 @@ import {askParent} from '../shared/unlock.js';
 import {track} from '../shared/screen.js';
 import {HOUSE, toGames} from '../shared/games.js';
 import {speech, TALK} from '../shared/speech.js';
+import {levels, trail} from '../shared/back.js';
 import {games} from '../chores/logic.js';
 import {cue} from '../shared/fit.js';
 
@@ -52,7 +53,7 @@ const sheet = h => { over.innerHTML = `<div class="card" role="dialog" aria-moda
 const shut = () => { over.hidden = true; over.innerHTML = ''; };
 const btn = (a, t, c = '', d = '') => `<button class="btn ${c}" data-a="${a}" ${d}>${t}</button>`;
 function go(v) { view = v; shut(); render(); }
-function render() { if (view !== 'who' && !K()) { kid = null; view = 'who'; } paint(kid ? pf().theme : 'peak'); app.innerHTML = VIEWS[view](); if (view === 'map') layMap(); }
+function render() { if (view !== 'who' && !K()) { kid = null; view = 'who'; } paint(kid ? pf().theme : 'peak'); app.innerHTML = VIEWS[view](); if (view === 'map') layMap(); trail(); }
 const home = c => window.NOHUB ? '' : toGames(c); // the same way out on every screen
 const topbar = () => { const p = P(), x = p.c.xp || 0, r = rankOf(x), nx = RANKS[r + 1], b = buddyOf(kid);
   return `<header class="top">${home()}${TALK}<div class="face">${b ? pet(kid, b, {label: false}) : ''}</div><div><b>${esc(K().name)}</b><small>${RANKS[r][1]}${nx ? `, ${nx[0] - x} points to ${nx[1]}` : ''}</small><div class="xp"><i style="width:${nx ? 100 * (x - RANKS[r][0]) / (nx[0] - RANKS[r][0]) : 100}%"></i></div></div><div class="coin" aria-label="${p.coins} coins"><i></i>${p.coins}</div></header>`; };
@@ -99,7 +100,7 @@ function sides() { const id = who(), b = buddyOf(id) || PETS(pf(id).theme)[0]; $
 function ask() { const id = who(), r = B.hard ? hardOf(id) : ratingsOf(id); let s, q, tries = 0;
   const i = B.redo.findIndex(x => x.id === id && x.n <= B.n); s = i >= 0 ? B.redo.splice(i, 1)[0].s : B.hard ? nextTopic(Object.fromEntries(Object.entries(progress(HARD, id).skills).map(([k, v]) => [k, v.at]))) : pickSkill(B.focus, r, lastAt(id));
   do q = B.hard ? challengeQuestion(s, r[s]) : makeQuestion(s, Math.min(r[s] || 1, cap(s, r))); while (B.asked.has(q.text + (q.answer)) && ++tries < 12);
-  B.asked.add(q.text + q.answer); B.q = q; B.miss = 0; clear(); B.lock = false; B.n++; sides(); drawQ(); shown = performance.now(); speakQ(); }
+  B.asked.add(q.text + q.answer); B.q = q; B.told = B.due = 0; B.miss = 0; clear(); B.lock = false; B.n++; sides(); drawQ(); shown = performance.now(); speakQ(); }
 const speakQ = f => say(B.q.say || [B.q.text, B.q.ask].filter(Boolean).join('. '), f);
 const SPK = '<svg viewBox="0 0 24 24" width="28" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="#fff"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>';
 /* Typed answers. Most have one box. Fractions, mixed numbers and remainders have one box for each part: tap a box to choose it,
@@ -138,9 +139,13 @@ async function answer(v) { if (!B || B.lock || v === '') return; const b = B, id
     if (ok) { const xp = !first ? 5 : b.hard ? 15 : 10, coins = !first ? 1 : b.hard ? 3 : 2; inc(s.c, 'xp', xp); inc(s.c, 'coins', coins); B.xp += xp; B.coins += coins; if (b.hard && first) { const f = buddyOf(id), c = f && (s.cr[f] ||= {g: 0}); if (c) c.g = (c.g || 0) + 1; } if (!first) inc(s.c, 'fixed');
       for (const k in all.cr) if ([CREATURES[k]?.sk, CREATURES[k]?.up].includes(q.skill)) { const c = s.cr[k] ||= {g: 0}; c.g = (c.g || 0) + (first ? 1 : 0) + (up ? 6 : 0); }
       if (up) { inc(s.c, 'ups'); B.ups.push([id, up]); } } });
-  if (ok) { sfx('yes'); document.querySelectorAll('.ans button').forEach(e => { if (e.dataset.v === v) e.classList.add('yes'); }); act('#me', 'go'); const st = B.streak[id], big = first && st > 0 && st % 3 === 0; const z = document.createElement('div'); z.className = 'zap'; z.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 1l3 7.500 8 .5-6.200 5 2.100 8L12 17.500 5.100 22l2.100-8L1 9l8-.5z" fill="#ffd43b" stroke="#fff" stroke-width="1.200"/></svg>'; $('.field').append(z); await wait(430); z.remove(); if (B !== b) return; act('#foe', 'hit'); pop(up ? 'New skill!' : big ? 'Super move!' : first ? ['Yes!', 'Great!', 'Nice!', 'You got it!'][B.n % 4] : 'You fixed it!'); B.hp = Math.max(0, B.hp - (big ? 2 : 1)); $('#foe .bar').outerHTML = bar(B.hp, B.max); await wait(850); if (B === b) nextTurn(); }
+  if (ok) { sfx('yes'); document.querySelectorAll('.ans button').forEach(e => { if (e.dataset.v === v) e.classList.add('yes'); }); act('#me', 'go'); const st = B.streak[id], big = first && st > 0 && st % 3 === 0; B.due = big ? 2 : 1; const z = document.createElement('div'); z.className = 'zap'; z.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 1l3 7.500 8 .5-6.200 5 2.100 8L12 17.500 5.100 22l2.100-8L1 9l8-.5z" fill="#ffd43b" stroke="#fff" stroke-width="1.200"/></svg>'; $('.field').append(z); await wait(430); z.remove(); if (B !== b) return; act('#foe', 'hit'); pop(up ? 'New skill!' : big ? 'Super move!' : first ? ['Yes!', 'Great!', 'Nice!', 'You got it!'][B.n % 4] : 'You fixed it!'); B.hp = Math.max(0, B.hp - B.due); B.due = 0; $('#foe .bar').outerHTML = bar(B.hp, B.max); await wait(850); if (B === b) nextTurn(); }
   else { sfx('no'); if (first) { B.miss = 1; B.no = v; clear(); B.lock = false; drawQ(); say(`Not quite. ${q.hintSay || 'Try again.'}`); $('#live').textContent = 'Try again'; }
-    else { B.hearts--; B.redo.push({id, s: q.skill, n: B.n + 1 + B.ids.length}); act('#foe', 'go'); act('#me', 'hit'); $('#me .bar').outerHTML = bar(B.hearts, 5); drawQ('tell'); say(q.tell); } } }
+    else { B.hearts--; B.redo.push({id, s: q.skill, n: B.n + 1 + B.ids.length}); act('#foe', 'go'); act('#me', 'hit'); $('#me .bar').outerHTML = bar(B.hearts, 5); B.told = 1; drawQ('tell'); say(q.tell); } } }
+/* The Back button goes to the map and keeps the battle (shared/back.js). An answer whose show was cut short still counts. */
+levels({playing: () => view === 'battle', who: () => kid, leave() { const b = B, team = b?.ids.length > 1; B = null; try { speechSynthesis.cancel(); } catch {} team ? ACT.home() : go('map'); if (!b) return;
+  return () => { if (!b.ids.every(id => kids().some(k => k.id === id))) return go(kid ? 'map' : 'who'); B = {...b, hp: Math.max(0, b.hp - (b.due || 0)), due: 0}; kid = b.ids[0]; music(); view = 'battle'; shut(); render(); lastBeat = Date.now(); shown = performance.now(); sides();
+    if (B.lock && !B.told) return nextTurn(); drawQ(B.told ? 'tell' : ''); if (!B.told) speakQ(); }; }});
 function nextTurn() { if (B.hp <= 0) return win(); if (B.hearts <= 0) return nap(); B.turn = (B.turn + 1) % B.ids.length; B.no = null; ask(); }
 function checkBadges(id) { const p = P(id), n = Object.keys(BADGES).filter(k => !p.badges[k] && BADGES[k][2](p)); if (n.length) edit(id, s => n.forEach(k => s.badges[k] = Date.now())); return n; }
 function results() { const o = []; for (const id of B.ids) { const nm = B.ids.length > 1 ? esc(kids().find(k => k.id === id).name) + ': ' : '', p = P(id), old = B.before[id]; for (const k in p.cr) if (old.cr[k] && stageOf(p.cr[k].g) > stageOf(old.cr[k].g)) o.push({t: `${nm}${CREATURES[k].n} grew! Now ${STAGES[stageOf(p.cr[k].g)]} ${CREATURES[k].n}`, k, id, grow: 1}); if (rankOf(p.c.xp || 0) > rankOf(old.c.xp || 0)) o.push({t: `${nm}New rank: ${RANKS[rankOf(p.c.xp)][1]}`}); for (const b of checkBadges(id)) o.push({t: `${nm}Badge: ${BADGES[b][0]}`}); } for (const [, u] of B.ups) o.push({t: `New skill level: ${u}`}); return o; }

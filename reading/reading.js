@@ -6,6 +6,7 @@ import {store, kids, settings, prefs, progress, slice, saveSlice, today} from '.
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
 import {track} from '../shared/screen.js';
+import {levels, trail} from '../shared/back.js';
 import {speech} from '../shared/speech.js';
 import {choice, choose} from '../shared/voice.js';
 import {TAPES, nameOf, player, keep} from './recorded.js';
@@ -81,9 +82,12 @@ const timeUp = () => { const m = settings().limitReading; return !!m && (P().day
 function open(id, note = '', redo = false) { const st = STORIES.find(s => s.id === id); bank(); const g = games(kid, 'reading');
   if (!more && !g.open) return stop(g.hide ? 'Games are closed today.' : 'Chores first, then games.', `${g.left ? `${g.left} to go. ` : ''}The stories will wait for you.`, 'Grown-up: open for now');
   if (timeUp()) return stop('Time for a break', 'Great reading today! The stories will be here next time.', 'Grown-up: 10 more minutes');
-  quiet(); G = {st, ws: words(st.text).map((w, i) => ({...w, i})), at: 0, known: false, redo, note}; show('play'); $('#title').textContent = st.title; $('#text').style.setProperty('--size', SIZE[st.lv - 1]);
-  $('#text').innerHTML = G.ws.map(w => `${w.br ? '<br><br>' : ''}${esc(w.pre)}<${w.hi ? 'mark data-a="word"' : 'span'} data-i="${w.i}">${esc(w.w)}</${w.hi ? 'mark' : 'span'}>${esc(w.post)}`).join(' '); $('#page').scrollTop = 0; $('#main').focus({preventScroll: true});
+  quiet(); G = {st, ws: words(st.text).map((w, i) => ({...w, i})), at: 0, known: false, redo, note}; lay();
   fetchTape(); begin(); }
+function lay() { const {st} = G; show('play'); trail(); $('#title').textContent = st.title; $('#text').style.setProperty('--size', SIZE[st.lv - 1]);
+  $('#text').innerHTML = G.ws.map(w => `${w.br ? '<br><br>' : ''}${esc(w.pre)}<${w.hi ? 'mark data-a="word"' : 'span'} data-i="${w.i}">${esc(w.w)}</${w.hi ? 'mark' : 'span'}>${esc(w.post)}`).join(' '); $('#page').scrollTop = 0; $('#main').focus({preventScroll: true}); }
+// The Back button goes to the shelves and keeps the child's place in the story (shared/back.js).
+levels({playing: () => !!G, who: () => kid, leave() { const g = G && G.state !== 'done' && G; home(); if (!g) return; return () => { G = {...g, known: false, ask: null}; lay(); fetchTape(); lit(Math.min(G.at, G.ws.length - 1)); state('paused', 'Welcome back!', 'Keep reading'); }; }});
 // The note from the last story, then the title, then the story.
 function begin() { if (!ready(begin)) return; const {st, note} = G; state('reading', note || 'Read along out loud.', 'Pause'); if (!G.tape) return say(`${note} ${st.title}.`.trim(), [], go);
   const title = () => G.tape.play(0, G.tape.m.title, {done: noTape(go)}); if (!note || !tape.line(taped(), NOTES[note] || 'shelf', {done: title})) title(); }
@@ -115,8 +119,8 @@ track('reading', () => kid ? [kid] : [], busy);
 /* ---------- who, the shelves and cards ---------- */
 const show = id => { for (const x of ['who', 'home', 'play']) $('#' + x).hidden = x !== id; shut(); };
 const friend = k => { const f = prefs(k.id), b = f['b_' + f.theme], c = progress('math', k.id).cr; return b && c[b] ? creature(b, stageOf(c[b].g), {hat: f['h_' + b], label: false}) : creature(k.start === 'early' ? 'rabi' : 'tashi', 0, {label: false}); };
-function who() { bank(); quiet(); G = null; kid = null; show('who'); $('#players').innerHTML = kids().map(k => `<button data-a="kid" data-k="${esc(k.id)}">${friend(k)}${esc(k.name)}<small>${P(k.id).c.points || 0} story points</small></button>`).join(''); }
-function home() { bank(); quiet(); G = null; show('home'); const p = P(), n = counts(p), lv = levelOf(kid), up = nextStory(p.map, lv); $('#hello').textContent = `Hi, ${K()?.name || 'friend'}!`; $('#guide').innerHTML = GUIDE; $('#total').textContent = `${p.c.points || 0} points · ${n.found} ${n.found === 1 ? 'story' : 'stories'} read`;
+function who() { bank(); quiet(); G = null; kid = null; show('who'); trail(); $('#players').innerHTML = kids().map(k => `<button data-a="kid" data-k="${esc(k.id)}">${friend(k)}${esc(k.name)}<small>${P(k.id).c.points || 0} story points</small></button>`).join(''); }
+function home() { bank(); quiet(); G = null; show('home'); trail(); const p = P(), n = counts(p), lv = levelOf(kid), up = nextStory(p.map, lv); $('#hello').textContent = `Hi, ${K()?.name || 'friend'}!`; $('#guide').innerHTML = GUIDE; $('#total').textContent = `${p.c.points || 0} points · ${n.found} ${n.found === 1 ? 'story' : 'stories'} read`;
   $('#badges').innerHTML = BADGES.map(b => `<span class="badge ${b.test(n) ? 'on' : ''}">${b.name}</span>`).join('');
   $('#next').innerHTML = `<button class="up" data-a="open" data-t="${up.id}"><i>${up.icon}</i><span><b>Read: ${esc(up.title)}</b>${p.map[up.id] ? 'Read it again' : 'Your next story'}</span></button>`;
   $('#shelves').innerHTML = LEVELS.map((L, i) => i + 1 > lv ? '' : `<article class="shelf"><h2 style="background:${L.color}">${L.name}<small>${L.about}</small></h2><div class="books">${STORIES.filter(s => s.lv === i + 1).map(s => { const t = p.map[s.id]; return `<button class="book ${t ? 'done' : ''}" data-a="open" data-t="${s.id}"><i>${s.icon}</i><span>${esc(s.title)}<small>${t ? `Read ${t === 1 ? 'once' : t + ' times'}` : 'New'}</small></span></button>`; }).join('')}</div></article>`).reverse().join(''); scrollTo(0, 0); }
