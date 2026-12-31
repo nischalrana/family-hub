@@ -7,6 +7,7 @@ import {speech} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
 import {creature,stageOf} from '../math/art.js';
 import {fitWords} from '../shared/fit.js';
+import {levels, trail} from '../shared/back.js';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const $=id=>document.getElementById(id);
 const GLYPH={K:'\u265A',Q:'\u265B',R:'\u265C',B:'\u265D',N:'\u265E',P:'\u265F'};
@@ -38,7 +39,7 @@ track('chess',()=>kid?[kid]:[]);
 function chooser(){bank();G=null;kid=null;try{speechSynthesis.cancel();}catch(e){}
   $('home').classList.add('hide');$('play').classList.add('hide');$('ov').classList.add('hide');$('who').classList.remove('hide');
   $('players').innerHTML=kids().map(k=>{const f=prefs(k.id),c=progress('math',k.id).cr,b=f['b_'+f.theme],art=b&&c[b]?creature(b,stageOf(c[b].g),{hat:f['h_'+b],label:false}):creature(k.start==='early'?'rabi':'tashi',0,{label:false});
-    return `<button data-kid="${esc(k.id)}">${art}${esc(k.name)}<small>${total(starsOf(k.id))} chess stars</small></button>`;}).join('');}
+    return `<button data-kid="${esc(k.id)}">${art}${esc(k.name)}<small>${total(starsOf(k.id))} chess stars</small></button>`;}).join('');trail();}
 $('players').addEventListener('click',e=>{const b=e.target.closest('[data-kid]');if(b)pickPlayer(b.dataset.kid);});
 
 // ---------- sound & voice ----------
@@ -77,6 +78,7 @@ function home(){
       if(shut)return `<button class="lv wide shut" data-lv="${l.id}" aria-label="${lab}, locked">${LOCK}<span>${lab}</span></button>`;
       return `<button class="lv${l.challenge?' ch':''}${l.title?' wide':''}" data-lv="${l.id}" aria-label="${lab}, ${n} stars"><b class="glyph wg">${G_(l.ch)}</b><span>${lab}</span><em>${st}</em></button>`;}).join('')}</div></article>`;}).join('');
   window.scrollTo(0,0);
+  trail();
 }
 // The two hardest games are always in sight from the top of the map: first as a goal, then as an open door.
 const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/><rect x="4" y="10.500" width="16" height="11" rx="3" fill="currentColor"/></svg>',CASTLE='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 30V13L5 11V3h5v3h3.500V3h5v3H22V3h5v8l-2 2v17z" fill="#2b1d14"/><path d="M13 30v-7a3 3 0 0 1 6 0v7zM14.500 13h3v5h-3z" fill="#ffc93c"/></svg>';
@@ -110,16 +112,27 @@ function openLevel(id){
   const s=L.type==='game'?startPos():fromPlace(L.place,'w');
   G={L,s,hist:[],sel:null,stars:new Set((L.stars||[]).map(sq)),moves:0,hints:0,wrong:0,over:false,busy:false,step:1,last:null,hint:null,pop:-1,par:0};
   if(L.type==='stars'||L.type==='capture'){const p=solveSolo(s,[...G.stars],12);G.par=p?p.length:0;}
+  stage();
+  let spoken=L.say;
+  if(L.w===1&&!P.met[L.ch]){spoken=CHARS[L.ch].say+' '+L.say;P.met[L.ch]=true;save();}
+  msg(L.say,'',false);speak(spoken);
+  draw();window.scrollTo(0,0);trail();
+}
+function stage(){
+  const L=G.L,c=CHARS[L.ch];
   $('home').classList.add('hide');$('ov').classList.add('hide');$('play').classList.remove('hide');
   $('ltitle').textContent=lname(L);
-  const c=CHARS[L.ch];
   if(L.type==='game'||L.type==='pawns'){$('pic').textContent=G_(L.ch);$('wname').textContent=L.type==='game'?'You vs. Grumble':'Pawn race';$('wsay').textContent=L.type==='game'?'You play the white pieces. Checkmate Grumble\u2019s king to win.':'Pawns only. First to the far side wins.';}
   else{$('pic').textContent=G_(L.ch);$('wname').textContent=c.name;$('wsay').textContent=L.w===1?c.say:'Grumble\u2019s pieces are the dark ones.';}
-  let spoken=L.say;
-  if(L.w===1&&!P.met[L.ch]){spoken=c.say+' '+L.say;P.met[L.ch]=true;save();}
-  msg(L.say,'',false);speak(spoken);
-  draw();window.scrollTo(0,0);
 }
+/* The Back button goes to the map and keeps the level (shared/back.js). The copy of G makes sure nothing still waiting from before,
+   such as Grumble's move, can touch the level again. A puzzle's half-shown answer is taken back; in a real game Grumble thinks again. */
+levels({playing:()=>!!G,who:()=>kid,leave(){
+  const g=G&&!G.over&&G;home();if(!g)return;
+  return ()=>{
+    G={...g,busy:false,pop:-1};const vs=G.L.type==='game'||G.L.type==='pawns';if(g.busy&&!vs)restore(G.hist.pop());
+    stage();msg(vs?'Your turn!':G.step===2?'Now finish it: find the checkmate!':G.L.say,'',false);draw();window.scrollTo(0,0);if(vs&&G.s.turn==='b')computer();
+  };}});
 function playerMoves(){return G&&G.s.turn==='w'?legal(G.s):[];}
 function draw(){
   const s=G.s,b=s.b,mine=G.sel!=null?playerMoves().filter(m=>m.from===G.sel):[];
@@ -297,8 +310,8 @@ function win(n,text,title){
   },650);
 }
 function lose(text){
-  G.over=true;draw();const id=G.L.id;
-  setTimeout(()=>{overlay('Good try!',null,text+' Every chess player loses sometimes. Want to try again?',null,[['Try again',()=>openLevel(id),'go'],['Map',home]]);speak(text+' Want to try again?');},700);
+  G.over=true;draw();const me=G,id=G.L.id;
+  setTimeout(()=>{if(G!==me)return;overlay('Good try!',null,text+' Every chess player loses sometimes. Want to try again?',null,[['Try again',()=>openLevel(id),'go'],['Map',home]]);speak(text+' Want to try again?');},700);
 }
 
 // ---------- start ----------
