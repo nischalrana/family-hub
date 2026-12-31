@@ -76,6 +76,17 @@ export function newDevice() {
 }
 export const local = ls;
 
+/* The red alert box on a child's helper sheet, such as an allergy: {alert, alertdo}. It may never leave this device, so it is
+   not one of the documents above. Syncing, backups and setup links only carry those. Don't move it into them.
+   It goes when the child does, also when another device removed them, and at sign-out. */
+const HERE = 'fam:alert:';
+export const here = {
+  get(kid) { try { return JSON.parse(ls.get(HERE + kid)) || {}; } catch { return {}; } },
+  set(kid, p) { const d = {...here.get(kid), ...p}; d.alert || d.alertdo ? ls.set(HERE + kid, JSON.stringify(d)) : here.del(kid); tell('here'); },
+  del(kid) { ls.del(HERE + kid); },
+  wipe() { const l = []; try { for (let i = 0; i < localStorage.length; i++) l.push(localStorage.key(i)); } catch {} l.filter(k => k.startsWith(key(HERE))).forEach(disk.del); },
+};
+
 export const store = {
   get(id) { const r = mem.get(id); return r && !r.x ? r.d : undefined; },
   all(kind) { const o = []; for (const [id, r] of mem) if (r.k === kind && !r.x) o.push({id, u: r.u, ...r.d}); return o; },
@@ -84,10 +95,10 @@ export const store = {
   kept(id) { const r = mem.get(id); return !!r && ls.get(PRE0 + id) === JSON.stringify(r); }, // false when this browser has run out of room
   on(f) { subs.add(f); return () => subs.delete(f); },
   // used by cloud.js
-  _put(id, r) { keep(id, r); if (mem.has(id)) ls.set(PRE0 + id, JSON.stringify(mem.get(id))); },
-  _drop(id) { mem.delete(id); ls.del(PRE0 + id); },
+  _put(id, r) { if (r.x && id.startsWith('kid.')) here.del(id.slice(4)); keep(id, r); if (mem.has(id)) ls.set(PRE0 + id, JSON.stringify(mem.get(id))); },
+  _drop(id) { if (id.startsWith('kid.')) here.del(id.slice(4)); mem.delete(id); ls.del(PRE0 + id); },
   _raw: mem, _tell: tell,
-  wipe() { for (const id of [...mem.keys()]) this._drop(id); tell('wipe'); },
+  wipe() { here.wipe(); for (const id of [...mem.keys()]) this._drop(id); tell('wipe'); },
   // The parents' lock stays out of backups, both ways. gone: children who were removed, so the placeholder players stay away too.
   exportAll() { return {app: 'family-hub', v: 1, saved: new Date().toISOString(), gone: [...mem].filter(([, r]) => r.x && r.k === 'kid').map(([id]) => id), docs: [...mem].filter(([, r]) => !r.x && r.k !== 'lock').map(([id, r]) => ({id, k: r.k, d: r.d, u: r.u}))}; },
   readBackup(j) { // the usable documents in a backup file
