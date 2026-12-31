@@ -7,6 +7,7 @@ import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, tod
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
 import {track} from '../shared/screen.js';
+import {levels, trail} from '../shared/back.js';
 import {games} from '../chores/logic.js';
 import {creature, stageOf} from '../math/art.js';
 
@@ -41,11 +42,11 @@ track('mancala', () => kid ? [kid] : []);
 /* ---------- who, and the garden map ---------- */
 const show = id => { for (const x of ['who', 'home', 'play']) $('#' + x).hidden = x !== id; shut(); };
 const friend = k => { const f = prefs(k.id), b = f['b_' + f.theme], c = progress('math', k.id).cr; return b && c[b] ? creature(b, stageOf(c[b].g), {hat: f['h_' + b], label: false}) : creature(k.start === 'early' ? 'rabi' : 'tashi', 0, {label: false}); };
-function who() { bank(); G = null; kid = null; V.hush(); show('who'); $('#players').innerHTML = kids().map(k => `<button data-a="kid" data-k="${esc(k.id)}">${friend(k)}${esc(k.name)}<small>${total(starsOf(k.id))} Mancala stars</small></button>`).join(''); }
+function who() { bank(); G = null; kid = null; V.hush(); show('who'); trail(); $('#players').innerHTML = kids().map(k => `<button data-a="kid" data-k="${esc(k.id)}">${friend(k)}${esc(k.name)}<small>${total(starsOf(k.id))} Mancala stars</small></button>`).join(''); }
 const chips = () => { const m = my(), t = (k, n, on) => `<button class="chip" data-a="flip" data-t="${k}" aria-pressed="${!!on}">${n}</button>`; $('#chips').innerHTML = t('read', 'Read aloud', prefs(kid).read) + '' + t('count', 'Count aloud', m.count) + t('nums', 'Show numbers', m.nums) + t('land', 'Show where seeds land', m.land) + '<button class="chip" data-a="who">Change player</button>'; };
 const row = n => [1, 2, 3].map(k => `<span class="${k <= n ? 'f' : ''}">★</span>`).join('');
 const SPROUT = '<svg viewBox="0 0 24 24" width="44" aria-hidden="true"><path d="M12 22V11" stroke="#2f7d4f" stroke-width="3" stroke-linecap="round"/><path d="M12 12C4 12 3 6 3 4c6 0 9 3 9 8zM12 10c0-4 3-7 9-7 0 5-3 8-9 7z" fill="#2f7d4f"/></svg>', lname = L => L.title || `${WORLDS[L.w - 1].name} · Level ${LEVELS.filter(l => l.w === L.w).indexOf(L) + 1}`;
-function home() { bank(); G = null; V.hush(); show('home'); const st = starsOf(kid); $('#hello').textContent = `Hi, ${K()?.name || 'friend'}!`; $('#pema').innerHTML = PEMA; // The next level to play is always in sight, so nobody has to look for it further down.
+function home() { bank(); G = null; V.hush(); show('home'); trail(); const st = starsOf(kid); $('#hello').textContent = `Hi, ${K()?.name || 'friend'}!`; $('#pema').innerHTML = PEMA; // The next level to play is always in sight, so nobody has to look for it further down.
   const up = LEVELS.find(l => !st[l.id]) || LEVELS.find(l => st[l.id] < 3) || LEVELS.at(-1); $('#up').dataset.t = up.id; $('#up').innerHTML = `<i>${SPROUT}</i><span>Play: ${lname(up)}<small>${WORLDS[up.w - 1].blurb}</small></span>`;
   $('#total').textContent = `★ ${total(st)} of ${STARS} stars`;
   $('#badges').innerHTML = BADGES.map(b => `<span class="badge ${b.test(st) ? 'on' : ''}">${b.name}</span>`).join(''); chips();
@@ -79,7 +80,12 @@ function open(id) { const own = id === 'own', o = own && my().own, L = own ? {id
   const again = G && !G.over; bank(); if (!again) { const g = games(kid, 'mancala'); if (!more && !g.open) return stop(g.hide ? 'Games are closed today.' : 'Chores first, then games.', `${g.left ? `${g.left} to go. ` : ''}The garden will wait for you.`, 'Grown-up: open for now'); if (timeUp()) return stop('Time for a break', 'Great planting today! The garden will be here next time.', 'Grown-up: 10 more minutes'); }
   const s = L.type === 'game' ? start(L.n, L.seeds, L.cap, L.first || 0) : {n: L.b.length / 2 - 1, b: [...L.b], turn: 0, cap: L.w === 3};
   G = {L, s, hist: [], hint: null, hintAt: null, turns: 0, wrong: 0, hints: 0, left: L.turns || 1, busy: false, over: false, par: L.type === 'fill' ? fill(s, L.goal).length : 0};
-  show('play'); $('#ltitle').textContent = lname(L); face(); build(); draw(); msg(L.say); scrollTo(0, 0); if (s.turn) hazel(); }
+  stage(); msg(L.say); if (s.turn) hazel(); }
+function stage() { show('play'); $('#ltitle').textContent = lname(G.L); face(); build(); draw(); scrollTo(0, 0); trail(); }
+/* The Back button goes to the garden and keeps the level (shared/back.js). The copy of G stops whatever was still being planted.
+   Those seeds go back to where they were: the child's own turn can be played again, and Hazel plants hers again. */
+levels({playing: () => !!G, who: () => kid, leave() { const g = G && !G.over && G; home(); if (!g) return;
+  return () => { G = {...g, busy: false}; const hers = G.L.type === 'game' && G.s.turn; if (g.busy && !hers && G.hist.length) back(G.hist.pop()); stage(); msg(G.L.type === 'game' ? (hers ? 'Hazel is next.' : 'Your turn!') : G.L.say, '', ''); if (hers) hazel(); }; }});
 const face = h => { $('#face').innerHTML = h ? HAZEL : PEMA; };
 // Plants the seeds one at a time, counting them. Gives back false if the child left in the meantime.
 async function plant(i, r, loud) { const me = G, b = [...G.s.b], n = b[i]; const m = my(); G.busy = true; G.hint = null; G.hintAt = loud && m.land ? r.last : null; b[i] = 0; draw(b); const at = p => $(`#board [data-i="${p}"]`); at(i).classList.add('lift'); if (loud) V.hush(); await wait(260);

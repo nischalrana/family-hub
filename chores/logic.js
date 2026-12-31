@@ -37,7 +37,11 @@ export function saveChore(id, d) { // d.kids is a list of child ids; children al
   const old = store.get(id), kids = Object.fromEntries(d.kids.map(k => [k, old?.kids?.[k] || today()]));
   store.set(id || 'chore.' + newId(), 'chore', {at: Date.now(), ...old, ...d, kids}); new Set([...Object.keys(old?.kids || {}), ...d.kids]).forEach(settle); }
 export function dropChore(id, kid) { const c = store.get(id); if (!c) return; const kids = {...c.kids}; delete kids[kid]; if (Object.keys(kids).length) store.set(id, 'chore', {...c, kids}); else { store.del('img.c-' + id); (c.steps || []).forEach(s => store.del('img.s-' + s.id)); store.del(id); } settle(kid); }
-export const dueOn = (c, kid, day) => c.days === 'once' || (c.days.includes(dow(day)) && day >= c.kids[kid]);
+/* A chore starts on the day it is added, so a start still to come means the clock was ahead then, or the family has flown west since.
+   Such a chore starts today instead of staying hidden until that date. heal() saves that, so it does not start again tomorrow. */
+const from = (c, kid) => { const s = c.kids[kid], t = today(); return s > t ? t : s; };
+export function heal() { const t = today(); for (const {id, u, ...c} of store.all('chore')) if (Object.values(c.kids || {}).some(s => s > t)) store.set(id, 'chore', {...c, kids: Object.fromEntries(Object.entries(c.kids).map(([k, s]) => [k, s > t ? t : s]))}); }
+export const dueOn = (c, kid, day) => c.days === 'once' || (c.days.includes(dow(day)) && day >= from(c, kid));
 // An easier day keeps the chores a grown-up marked. If none are marked, it keeps the first one from each part of the day.
 export function essentials(kid, list) { const e = setOf(kid).easy, some = list.filter(c => e.includes(c.id)); return some.length ? some : groupsOf(list).map(g => g[1][0]); }
 // The day's own chores, without the ones that can be done any day this week. Anything already done stays.
@@ -55,7 +59,7 @@ const tkey = (id, slot) => `t.${id}.${slot}`;
 export function week(kid, w = monday()) {
   const m = entries(kid, w), days = weekDays(w), cs = choresOf(kid), val = k => m[k]?.v ?? null; let pts = 0, max = 0, count = 0; const perDay = {};
   for (const k in m) if (k.startsWith('t.') && m[k].v?.on) { pts += m[k].v.p; count++; }
-  for (const c of cs) if (c.days === 'once' && c.kids[kid] <= days[6]) max += c.pts;
+  for (const c of cs) if (c.days === 'once' && from(c, kid) <= days[6]) max += c.pts;
   const plans = Object.fromEntries(days.map(d => [d, planOf(kid, d, m, cs)]));
   for (const d of days) { const due = plans[d]; for (const c of due) max += c.pts; perDay[d] = {due: due.length, done: due.filter(c => val(tkey(c.id, d))?.on).length}; }
   // An earlier week keeps the goal it had. If nothing was done until now, as with a paper chart entered late, it is worked out here.

@@ -7,6 +7,7 @@ import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, tod
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
 import {track} from '../shared/screen.js';
+import {levels, trail} from '../shared/back.js';
 import {toGames} from '../shared/games.js';
 import {speech, TALK} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
@@ -76,7 +77,7 @@ function ask() {
   if (timeUp()) return stop('Time for a break', 'Great exploring today! The map will be here next time.', 'Grown-up: 10 more minutes');
   const s = P().skills; if (capsOpen(s) && pf().capitals == null) return newMode();
   const on = caps(), lv = on ? capLevel(s) : levelOf(s, K().start), back = redo.findIndex(r => r.n <= asked && !recent.slice(-2).includes(r.id)), id = back >= 0 ? redo.splice(back, 1)[0].id : on ? pickCap(s, lv, recent) : pick(s, lv, recent);
-  asked++; recent = [...recent, id].slice(-12); Q = {id, lv, on, picks: choices(id, on ? Math.min(lv + 1, levelOf(s, K().start)) : lv, GEO[id].near), at: performance.now()}; beat = Date.now(); labels = [];
+  asked++; recent = [...recent, id].slice(-12); Q = {id, lv, on, picks: choices(id, on ? Math.min(lv + 1, levelOf(s, K().start)) : lv, GEO[id].near), at: performance.now()}; beat = Date.now(); labels = []; trail();
   land.querySelector('.was')?.classList.remove('was'); paint(); top(); panel(); voiceQ();
   // Start from the whole world so the child sees where it is, then move closer.
   const mine = Q; if (calm.matches) return go(true, 0); go(false, view ? 700 : 0); setTimeout(() => { if (Q === mine && !Q.moved && !near) go(true, 1100); }, 1700);
@@ -103,11 +104,15 @@ async function answer(id) { const q = Q; if (!q || q.done || q.no === id) return
 const friend = k => { const f = prefs(k.id), b = f['b_' + f.theme], c = progress('math', k.id).cr; return b && c[b] ? creature(b, stageOf(c[b].g), {hat: f['h_' + b], label: false}) : creature(k.start === 'early' ? 'rabi' : 'tashi', 0, {label: false}); };
 const sheet = h => { over.innerHTML = `<div class="card" role="dialog" aria-modal="true">${h}</div>`; over.hidden = false; $('#app').inert = true; };
 const shut = () => { over.hidden = true; over.innerHTML = ''; $('#app').inert = false; };
-const clear = () => { hush(); Q = null; labels = []; land.querySelector('.was')?.classList.remove('was'); paint(); $('#ask').innerHTML = ''; zoom.hidden = $('#caps').hidden = true; near = false; if (view) moveTo(world(), 0); };
+const clear = () => { hush(); Q = null; labels = []; land.querySelector('.was')?.classList.remove('was'); paint(); $('#ask').innerHTML = ''; zoom.hidden = $('#caps').hidden = true; near = false; if (view) moveTo(world(), 0); trail(); };
 function who() { clear(); kid = null; top(); sheet(`${toGames('corner')}<h1>Country Quest</h1><p>Who is exploring today?</p><div class="kids">${kids().map(k => `<button data-a="kid" data-k="${esc(k.id)}">${friend(k)}${esc(k.name)}<small>Countries found: ${found(P(k.id).skills)}</small>${capsFound(P(k.id).skills) ? `<small>Capitals found: ${capsFound(P(k.id).skills)}</small>` : ''}</button>`).join('')}</div>`); }
 // Shown once, when capitals open. The switch on the map changes it at any time.
 function newMode() { clear(); sheet(`<div class="newtag">New challenge</div><h2>Countries and capitals</h2>${creature('danphe', 1, {label: false})}<p>You know a lot of countries! Now name the country, then pick its capital city.</p><div class="row"><button class="btn gold" data-a="caps" data-on="1">Play with capitals</button><button class="btn alt" data-a="caps" data-on="">Not now</button></div>`); speak('New challenge! Name the country, then pick its capital city.'); }
 function stop(title, text, more) { clear(); sheet(`<h2>${title}</h2>${creature('rabi', 1, {label: false})}<p>${text}</p><div class="row"><button class="btn" data-a="who">OK</button><button class="btn alt" data-a="more">${more}</button></div>`); speak(title); }
+// The Back button goes to "Who is exploring", and Keep going brings the same question back (shared/back.js). One that was just answered moves on.
+levels({playing: () => !!Q, who: () => '', host: () => over.querySelector('.card'), leave() { const was = {kid, recent, redo, asked, streak, labels}, q = Q; who();
+  return () => { if (!kids().some(k => k.id === was.kid)) return who(); ({kid, recent, redo, asked, streak} = was); shut(); if (q.done === 'yes' && (q.cap || !q.on)) return ask();
+    Q = {...q, at: performance.now(), moved: true}; beat = Date.now(); labels = was.labels; paint(Q.cap || Q.done === 'yes' ? 'yes' : ''); go(true, 0); if (Q.done === 'yes') return askCapital(Q); top(); panel(); voiceQ(); }; }});
 const ACT = {
   kid: d => { kid = d.k; recent = []; redo = []; asked = streak = 0; shut(); ask(); }, who, next: () => ask(), pick: d => answer(d.id), again: () => voiceQ(true), hear: d => say([[COUNTRIES[d.id].say, d.id]], true),
   read: () => { savePrefs(kid, {read: !pf().read}); top(); $('[data-a=read]').focus({preventScroll: true}); pf().read ? voiceQ() : hush(); },

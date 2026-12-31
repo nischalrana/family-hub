@@ -8,6 +8,7 @@ import {track} from '../shared/screen.js';
 import {speech} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
 import {fitWords} from '../shared/fit.js';
+import {levels, trail} from '../shared/back.js';
 import {creature, stageOf} from '../math/art.js';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -48,7 +49,7 @@ const hush = () => { try { speechSynthesis.cancel(); } catch {} };
 const show = id => { for (const x of ['who', 'home', 'play']) $(x).classList.toggle('hide', x !== id); $('ov').classList.add('hide'); };
 function chooser() { bank(); G = null; kid = null; hush(); show('who');
   $('players').innerHTML = kids().map(k => { const f = prefs(k.id), c = progress('math', k.id).cr, b = f['b_' + f.theme], art = b && c[b] ? creature(b, stageOf(c[b].g), {hat: f['h_' + b], label: false}) : creature(k.start === 'early' ? 'rabi' : 'tashi', 0, {label: false});
-    return `<button data-kid="${esc(k.id)}">${art}${esc(k.name)}<small>${total(starsOf(k.id))} checkers stars</small></button>`; }).join(''); }
+    return `<button data-kid="${esc(k.id)}">${art}${esc(k.name)}<small>${total(starsOf(k.id))} checkers stars</small></button>`; }).join(''); trail(); }
 $('players').addEventListener('click', e => { const b = e.target.closest('[data-kid]'); if (b) pickPlayer(b.dataset.kid); });
 
 /* ---------- sound and voice ---------- */
@@ -77,6 +78,7 @@ function home() {
     const n = P.stars[l.id] || 0, name = l.title || 'Level ' + (i + 1);
     return `<button class="lv${l.challenge ? ' ch' : ''}${l.title ? ' wide' : ''}" data-lv="${l.id}" aria-label="${name}${l.challenge ? ', challenge' : ''}, ${n} stars">${token(PIC[l.ch])}<span>${name}</span><em>${[1, 2, 3].map(k => `<span class="${k <= n ? 'f' : ''}">★</span>`).join('')}</em></button>`; }).join('')}</div></article>`).join('');
   scrollTo(0, 0);
+  trail();
 }
 $('worlds').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b) openLevel(b.dataset.lv); });
 $('up').onclick = () => openLevel($('up').dataset.lv);
@@ -104,12 +106,20 @@ function openLevel(id) {
   const s = E.fromPlace(L.place || E.START[L.size]);
   G = {L, s, hist: [], sel: null, stars: new Set((L.stars || []).map(x => E.sq(x, s.n))), moves: 0, hints: 0, wrong: 0, over: false, busy: false, step: 1, last: null, hint: null, hop: null, path: [], par: 0};
   if (alone()) G.par = E.solve(s, [...G.stars])?.length || 0;
-  show('play'); const vs = L.type === 'game';
+  stage();
+  let words = L.say; if (L.w === 1 && !P.met[L.ch]) { words = CHARS[L.ch].say + ' ' + L.say; P.met[L.ch] = true; save(); }
+  msg(L.say, '', false); speak(words); draw(); scrollTo(0, 0); trail();
+}
+function stage() {
+  const L = G.L, vs = L.type === 'game'; show('play');
   $('ltitle').textContent = lname(L);
   $('pic').innerHTML = token(PIC[L.ch]); $('wname').textContent = vs ? 'You vs. Mudge' : CHARS[L.ch].name; $('wsay').textContent = vs ? 'You play the green frogs. Jump every toad, or leave them stuck, to win.' : CHARS[L.ch].say;
-  let words = L.say; if (L.w === 1 && !P.met[L.ch]) { words = CHARS[L.ch].say + ' ' + L.say; P.met[L.ch] = true; save(); }
-  msg(L.say, '', false); speak(words); draw(); scrollTo(0, 0);
 }
+/* The Back button goes to the map and keeps the level (shared/back.js). The copy of G makes sure nothing still waiting from before,
+   such as Mudge's turn, can touch the level again. A puzzle's half-shown answer is taken back; in a real game Mudge thinks again. */
+levels({playing: () => !!G, who: () => kid, leave() { const g = G && !G.over && G; home(); if (!g) return;
+  return () => { G = {...g, busy: false, hop: null}; const vs = G.L.type === 'game'; if (g.busy && !vs) restore(G.hist.pop());
+    stage(); msg(G.path.length ? 'You can jump again! Keep going.' : vs ? 'Your turn!' : G.step > 1 ? 'Now finish it!' : G.L.say, '', false); draw(); scrollTo(0, 0); if (vs && G.s.turn === 'b') mudge(); }; }});
 const moves = () => G && G.s.turn === 'w' && !G.over ? E.legal(G.s) : [];
 function draw() {
   const s = G.s, n = s.n, ms = moves(), to = new Set(ms.filter(m => m.from === G.sel).map(m => m.to)), must = new Set(P.moves && !G.busy ? ms.filter(m => m.cap).map(m => m.from) : []), at = document.activeElement?.dataset?.i;

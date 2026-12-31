@@ -50,4 +50,4 @@ export function how(easy) { const ok = easy && !inside, red = kids().some(k => {
   <p><b>From then on, use only the icon.</b> This page keeps its own copy, and the two do not match each other.</p>`}
   ${red ? '<p class="icred"><b>The red alert box on your helper sheet does not come along.</b> Type it again in the app before you print a sheet there.</p>' : ''}
   ${ok ? '<details><summary>If the icon asks you to set up again</summary><p>Come back here and save a backup. Then open the icon and choose <b>I have a backup</b>.</p><div><button class="btn alt" data-a="backup">Save a backup</button></div></details>' : `${inside ? '' : '<p>Before you start, save a backup. It carries your setup to the icon.</p>'}<div><button class="btn alt" data-a="backup">Save a backup</button></div>`}
-  <p id="bmsg" role="status"></p><div><button class="btn" data-a="close">Close</button></div></div>`; }
+  <p id="erbmsg" role="status"></p><div><button class="btn" data-a="close">Close</button></div></div>`; }
