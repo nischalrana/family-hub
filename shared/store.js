@@ -138,13 +138,18 @@ export const store = {
   wipe() { here.wipe(); for (const id of [...mem.keys()]) this._drop(id); tell('wipe'); },
   // The parents' lock stays out of backups, both ways. gone: children who were removed, so the placeholder players stay away too.
   // trial: how long it runs or that it was paid for, so a backup opened elsewhere goes on from there.
-  exportAll() { const t = paid.carry(demo.trial()); return {app: 'family-hub', v: 1, saved: new Date().toISOString(), ...(t ? {trial: t} : {}), gone: [...mem].filter(([, r]) => r.x && r.k === 'kid').map(([id]) => id), docs: [...mem].filter(([, r]) => !r.x && r.k !== 'lock').map(([id, r]) => ({id, k: r.k, d: r.d, u: r.u}))}; },
+  /* What only the Parents tab shows: parents' messages, their to-dos, events marked "Parents only" and an event's notes for parents.
+     A backup can leave it out, for a file that goes to someone else. "pin" says only that a PIN or pattern kept children out where the file was made. */
+  isPrivate: r => ['pmsg', 'todo'].includes(r.k) || (r.k === 'event' && !!(r.d?.secret || r.d?.note)),
+  withoutPrivate(j) { const {pin, ...rest} = j; return {...rest, docs: j.docs.filter(r => !this.isPrivate(r) || (r.k === 'event' && !r.d.secret)).map(r => { if (!this.isPrivate(r)) return r; const {note, ...d} = r.d; return {...r, d}; })}; },
+  exportAll() { const t = paid.carry(demo.trial()); return {app: 'family-hub', v: 1, saved: new Date().toISOString(), ...(t ? {trial: t} : {}), pin: !!mem.get('lock') && !mem.get('lock').x, gone: [...mem].filter(([, r]) => r.x && r.k === 'kid').map(([id]) => id), docs: [...mem].filter(([, r]) => !r.x && r.k !== 'lock').map(([id, r]) => ({id, k: r.k, d: r.d, u: r.u}))}; },
   readBackup(j) { // the usable documents in a backup file
     if (j?.app !== 'family-hub' || !Array.isArray(j.docs)) throw Error('This is not a FridgeFort backup.');
     return j.docs.filter(r => r && typeof r.id === 'string' && typeof r.k === 'string' && r.k !== 'lock' && plain(r.id + r.k) && r.d && typeof r.d === 'object' && Number.isFinite(r.u)).map(r => ({...r, d: checked(r.k, r.d)}));
   },
   importAll(j) { // adds what is missing or newer; never removes anything
-    let n = 0; for (const r of this.readBackup(j)) if (!(mem.get(r.id)?.u >= r.u)) { this._put(r.id, {k: r.k, d: r.d, u: r.u, n: 1}); n++; }
+    let n = 0; for (const r of this.readBackup(j)) if (!(mem.get(r.id)?.u >= r.u)) { const old = mem.get(r.id); // an event from a backup without private notes keeps the note it has here
+      this._put(r.id, {k: r.k, d: r.k === 'event' && r.d.note === undefined && old?.d?.note ? {...r.d, note: old.d.note} : r.d, u: r.u, n: 1}); n++; }
     tell('local'); return n;
   },
 };

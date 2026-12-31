@@ -127,7 +127,9 @@ function suggest() { if (at === 4) d.kids.forEach(k => { k.jobs ||= F.suggested(
 function check() { if (at === 1 && !d.help.length) return ['tr-help-evenings', 'Choose at least one to go on.']; if (at === 2) { const i = d.kids.findIndex(k => !k.age); if (i >= 0) return ['tr-age-' + i, `Choose a grade for ${F.kidName(d, i)}.`]; const w = wrong(d.g); return w && ['tr-g-0', w]; } if (at === 3) for (const [i, k] of d.kids.entries()) for (const [n, a] of k.acts.entries()) if (!a[1]) return [`tr-day-${i}-${n}-1`, `Pick at least one day for ${F.kidName(d, i)}'s ${a[0] === 'own' ? a[2] : F.activity(a)[0].toLowerCase()}, or tap it again to remove it.`]; return ''; }
 
 let copied = false; // the hub came from a backup file, not from the five screens
-const and = l => new Intl.ListFormat('en-US').format(l), restored = () => `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Your hub is restored</h2><p><b>${H.esc(and(kids().map(k => k.name)))}</b> and everything else in the backup are now in this browser.</p><p class="none">This is a copy. What you change here does not appear on your other device. To bring changes across, save a new backup there and restore it here.</p><div><button class="btn" data-a="trhome">Open the hub</button></div></div>`;
+/* A backup never holds the red alert box, and nothing in the file says whether there was one. So every family is told, whether they use it or not. */
+const redBox = () => `<div class="trnote trstack"><p><b>Allergy alerts are never in a backup.</b> If you typed one in the red alert box on a helper sheet, type it again here before you print that sheet.</p><button class="btn alt" data-a="grown" data-t="care">Open the helper sheet</button></div>`;
+const and = l => new Intl.ListFormat('en-US').format(l), restored = () => `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Your hub is restored</h2><p><b>${H.esc(and(kids().map(k => k.name)))}</b> and what was in the backup are now in this browser.</p>${redBox()}<p class="none">This is a copy. What you change here does not appear on your other device. To bring changes across, save a new backup there and restore it here.</p><div><button class="btn" data-a="trhome">Open the hub</button></div></div>`;
 /* The end of the setup: good news and one button. What to do next is shown inside the hub, by steps.js. */
 let cheered = false;
 function ready() { if (copied) return restored(); const ks = kids(), t = F.pageName(settings().title), them = H.esc(and(ks.map(k => k.name)));
@@ -150,21 +152,26 @@ function begin() { const s = F.finish(d); navigator.storage?.persist?.().catch((
 /* ---------- backups ----------
    On a new device a backup becomes the whole family, so nobody answers the five screens again. In a trial that already holds
    other children, adding a backup would mix two families, so it can only replace them. */
-let back = null; // the backup waiting for an answer: {j, b}
-function putBack(b) { const was = demo.trial(), kept = Object.entries(localStorage).filter(([k]) => k === 'hubdemo' || k.startsWith('demo:')); navigator.storage?.persist?.().catch(() => {});
-  const from = joined(was, b.trial) || (!was && (selling() || trying()) ? {hub: newHub(), early: true, ask: b.ask} : null); /* a backup without a hub number is from an early family */ try { demo.start(b.setup, b.docs, {to: was ? was.to : to, from}); } catch { for (const [k, v] of kept) localStorage.setItem(k, v); return 'This browser has no room for that backup. Nothing was changed.'; }
+let back = null; // the backup waiting for an answer: {j, b, say, how}
+function putBack(b) { const was = demo.trial(), mine = was && store.get('lock'), kept = Object.entries(localStorage).filter(([k]) => k === 'hubdemo' || k.startsWith('demo:')); navigator.storage?.persist?.().catch(() => {});
+  const from = joined(was, b.trial) || (!was && (selling() || trying()) ? {hub: newHub(), early: true, ask: b.ask} : null); /* a backup without a hub number is from an early family */ try { demo.start(b.setup, mine ? [...b.docs, ['lock', {k: 'lock', d: mine, u: Date.now()}]] : b.docs, {to: was ? was.to : to, from}); } catch { for (const [k, v] of kept) localStorage.setItem(k, v); return 'This browser has no room for that backup. Nothing was changed.'; }
   if (!from) { const f = JSON.parse(localStorage.getItem('hubdemo')); f.trial.ask = was ? was.ask : b.ask; localStorage.setItem('hubdemo', JSON.stringify(f)); } // a backup does not restart the 14 days
   try { sessionStorage.removeItem(KEY); } catch {} reload('#restored'); return ''; }
 const NOT = 'That file is not a FridgeFort backup. Look in your downloads for a name that starts with fridgefort-backup or family-hub-backup.';
 async function open(e) { try { const j = JSON.parse(await e.files[0].text()); return {j, b: F.fromBackup(j)}; } catch { return null; } finally { e.value = ''; } }
-const add = () => { const n = F.addBackup(back.j), t = back.b.trial; if (t?.key && demo.trial() && !demo.paid() && demo.join(t)) reload('#opened'); return n ? `Backup restored. ${n} ${n === 1 ? 'item was' : 'items were'} new or changed.` : 'Everything in that backup is already here.'; };
+const add = () => { const n = F.addBackup(back.j), t = back.b.trial; if (t?.key && demo.trial() && !demo.paid() && demo.join(t)) reload('#opened'); return n ? `Backup restored. ${n} ${n === 1 ? 'item was' : 'items were'} new or changed. Allergy alerts are never in a backup, so check the red alert box on the helper sheet here.` : 'Everything in that backup is already here.'; };
+/* Parents' private notes stay behind a PIN when they move. If this hub has none, a grown-up chooses one before the notes are saved
+   here, or leaves the notes out. A family that never used a PIN (pin: false) is not asked. Older files do not say, so they are. */
+const finishBack = how => { const out = how === 'all' ? putBack(back.b) : add(), say = back.say; back = null; say(out); };
+function settle(how) { back.how = how; if (back.j.pin === false || store.get('lock') || !store.readBackup(back.j).some(store.isPrivate)) return finishBack(how);
+  H.open(`<form class="stackf" data-f="trpin"><h2>Choose a PIN for parents</h2><p>This backup holds parents' private notes. A PIN keeps children out of the Parents tab here.</p><label>4-digit PIN<input id="tr-pin" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="tr-pinerr"></label><p class="err" id="tr-pinerr" role="alert"></p><p class="none">It can be a new one. You can change it later, or use a pattern.</p><div class="quick"><button class="btn">Set PIN and restore</button><button type="button" class="btn alt" data-a="trnotes">Leave the private notes out</button><button type="button" class="btn alt" data-a="close">Cancel</button></div></form>`); }
 /* The Restore button under Parents. say() shows one line beside it. */
 export async function restore(e, say) { if (!e.files[0]) return; back = await open(e); if (!back) return say(NOT); back.say = say;
   const here = kids(), theirs = back.b.kids, l = k => `<b>${H.esc(and(k.map(x => x.name)))}</b>`, same = theirs.every(k => here.some(h => h.id === k.id && h.name === k.name)), trial = !!demo.trial();
-  if (trial ? false : same || !store.all('kid').length || theirs.some(k => here.some(h => h.name === k.name))) return say(add());
+  if (trial ? false : same || !store.all('kid').length || theirs.some(k => here.some(h => h.name === k.name))) return settle('add');
   const button = (k, n, alt) => `<button class="btn ${alt ? 'alt' : ''}" data-a="trput" data-k="${k}">${n}</button>`, no = '<button class="btn alt" data-a="close">Cancel</button>';
-  H.open(trial && same ? `<div class="stackf"><h2>Restore this backup?</h2><p><b>Add newer changes</b> keeps this hub and brings in what is new in the backup.</p><p><b>Use only the backup</b> removes this hub from this browser first. That cannot be undone.</p><div class="quick">${button('add', 'Add newer changes')}${button('all', 'Use only the backup', 1)}${no}</div></div>`
-    : trial ? `<div class="stackf"><h2>Use the backup instead of this hub?</h2><p>The backup is for ${l(theirs)}. This hub has ${l(here)}.</p><p>So the two do not mix, this hub is removed from this browser and the backup takes its place. That cannot be undone.</p><div class="quick">${button('all', 'Use the backup')}${no}</div></div>`
+  H.open(trial && same ? `<div class="stackf"><h2>Restore this backup?</h2><p><b>Add newer changes</b> keeps this hub and brings in what is new in the backup.</p><p><b>Use only the backup</b> removes this hub from this browser first, with any red alert box typed here. That cannot be undone.</p><div class="quick">${button('add', 'Add newer changes')}${button('all', 'Use only the backup', 1)}${no}</div></div>`
+    : trial ? `<div class="stackf"><h2>Use the backup instead of this hub?</h2><p>The backup is for ${l(theirs)}. This hub has ${l(here)}.</p><p>So the two do not mix, this hub is removed from this browser, with any red alert box typed here, and the backup takes its place. That cannot be undone.</p><div class="quick">${button('all', 'Use the backup')}${no}</div></div>`
     : `<div class="stackf"><h2>This backup has other children</h2><p>It is for ${l(theirs)}. This hub has ${l(here)}. Adding it would mix the two families, on every device that is signed in.</p><div class="quick"><button class="btn" data-a="close">Cancel</button>${button('add', 'Add it anyway', 1)}</div></div>`); }
 const when = t => new Date(t).toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'}), over = t => Date.now() >= t.ask;
 /* Children see this bar too, so it has no days left to count down and nothing that erases. */
@@ -246,7 +253,8 @@ export const ACT = {
   trdrop: x => { d.kids.splice(+x.i, 1); err = bad = ''; save(); H.render(); $('#tr-name-0')?.focus(); }, trown: x => { const n = addOwn(+x.i); err = bad = ''; if (n < 0) $('#tr-mine-' + x.i)?.focus(); else toDays(x.i, n); }, trjob: x => { err = bad = ''; if (addJob(+x.i)) jobAdded(x.i); else $('#tr-newjob-' + x.i)?.focus(); }, trmore: x => { more[x.k] = 1; H.render(); },
   trhome: () => { history.replaceState(null, '', location.pathname); H.page('home'); scrollTo(0, 0); },
   trin: () => { history.replaceState(null, '', location.pathname); H.tab('parents'); $('#sthead')?.focus({preventScroll: true}); },
-  trput: x => { H.close(); if (back) back.say(x.k === 'all' ? putBack(back.b) : add()); back = null; },
+  trput: x => { H.close(); if (back) settle(x.k); },
+  trnotes: () => { H.close(); if (!back) return; const j = store.withoutPrivate(back.j); back = {...back, j, b: F.fromBackup(j)}; finishBack(back.how); },
   trkeep: () => { demo.goOn(); note = 'Good to have you. Everything stays as it is.'; H.render(); note = ''; },
   trask: x => { const e = x.k === 'erase', own = demo.paid(); H.open(`<div class="stackf"><h2>${e ? `Erase this ${own ? 'hub' : 'trial'}?` : 'Start over?'}</h2><p>Names, chores, messages and game progress are removed from this browser. This cannot be undone.</p>${!own ? '' : e ? '<p>The unlock goes too. Your code opens three hubs in all, so you may need another one if you come back.</p>' : '<p>The unlock stays, and opens the next hub you set up here.</p>'}<div class="quick"><button class="btn" data-a="trend" data-k="${x.k}">${e ? 'Erase it' : 'Start over'}</button><button class="btn alt" data-a="close">Cancel</button></div></div>`); },
   // Start over keeps where feedback goes. Erasing on a family's own device goes back to their hub.
@@ -260,6 +268,9 @@ export const ACT = {
 export const FORM = {
   trcode: async f => { const b = f.querySelector('.btn'), e = f.querySelector('.err'), t = demo.trial(); b.disabled = true; e.textContent = '';
     try { if (demo.testing()) { await redeem($('#t-code').value, t.hub, true); demo.test(false, true); return reload('#tried'); } demo.open(await redeem($('#t-code').value, t.hub)); navigator.storage?.persist?.().catch(() => {}); reload('#opened'); } catch (x) { e.textContent = x.message; b.disabled = false; } },
+  trpin: async f => { const lock = await import('../shared/lock.js'), pin = $('#tr-pin').value.trim(), no = t => { f.querySelector('.err').textContent = t; $('#tr-pin').focus(); }; if (!/^\d{4}$/.test(pin)) return no('Type 4 digits.'); if (lock.weak(pin)) return no('That one is too easy to guess. Choose another.');
+    if (!back || back.busy) return; back.busy = true; const d = await lock.make('pin', pin); if (!back) return; H.close(); // the recovery code is shown the first time this PIN opens the Parents tab
+    if (back.how === 'all') back.b.docs.push(['lock', {k: 'lock', d, u: Date.now()}]); else { store.set('lock', 'lock', d); lock.openUp(); } finishBack(back.how); },
   trnames: () => { err = wrong(own); if (!err) { const g = names(own); own = null; saveSettings({grownups: g}); H.render(); scrollTo(0, 0); } else fail(['tr-g-0', err]); },
   trnext: () => { if (at === 3) for (const i of d.kids.keys()) { const n = addOwn(i); if (n >= 0) { if (d.kids[i].acts[n][1]) return toDays(i, n); save(); return fail([`tr-day-${i}-${n}-1`, `Now pick the days for ${F.activity(d.kids[i].acts[n])[0]}.`]); } }
     if (at === 4) { const on = /^tr-newjob-(\d)$/.exec(document.activeElement?.id)?.[1]; if (on && addJob(+on)) return jobAdded(on); d.kids.forEach((k, i) => addJob(i)); } // Enter adds a chore and stays here. Next adds it and goes on.
@@ -267,7 +278,7 @@ export const FORM = {
   trsay: () => { const c = contact(demo.trial()?.to), t = words(); if (c) { location.href = address(c, t); said(`If nothing opened, tap Copy it and paste it into a message to ${c}.`); } else navigator.share({text: t}).then(() => said('Shared. Thank you.'), () => {}); },
 };
 export const CHG = {
-  trback: async e => { if (!e.files[0]) return; const x = await open(e); bad = ''; err = x ? putBack(x.b) : NOT; if (err) { H.render(); $('#trback')?.focus(); } },
+  trback: async e => { if (!e.files[0]) return; const say = m => { bad = ''; err = m; if (err) { H.render(); $('#trback')?.focus(); } }; back = await open(e); if (!back) return say(NOT); back.say = say; settle('all'); },
   trg: e => { listed()[e.dataset.i] = e.value.trim(); err = bad = ''; save(); H.soon(); },
   tr: e => { const [what, i, n] = e.dataset.p.split('.'), k = d.kids[i], v = e.value; err = bad = '';
     if (what === 'help') { const was = d.kids.map(k => String(F.suggested(+k.age, d.help))); d.help = F.goals(e.checked ? [...d.help, v] : d.help.filter(h => h !== v)); d.open = d.limit = '';
