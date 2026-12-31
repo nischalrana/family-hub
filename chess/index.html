@@ -36,6 +36,9 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .wg{color:#fff;-webkit-text-stroke:.035em #3a2414;paint-order:stroke fill;text-shadow:0 .05em 0 rgba(0,0,0,.25)}
 .up{width:min(560px,100%);border:0;border-radius:22px;background:var(--sun);color:#2b1d14;box-shadow:0 5px 0 rgba(0,0,0,.28);padding:10px 18px;margin:0 0 18px;display:flex;align-items:center;gap:14px;text-align:left;font-weight:700;font-size:clamp(20px,4.500vw,27px);line-height:1.15;min-height:64px}
 .up:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}.up>:first-child{flex:none}.up small{display:block;font-size:16px;font-weight:500}
+.goal{display:flex;align-items:center;gap:12px;width:min(560px,100%);border:3px dashed var(--sun);border-radius:20px;background:rgba(0,0,0,.18);color:#fff;padding:8px 16px;margin:0 0 18px;min-height:58px;text-align:left;font-size:18px;font-weight:700;line-height:1.2}
+.goal svg{flex:none;width:38px;height:38px;background:var(--sun);border-radius:12px;padding:4px}.goal small{display:block;font-size:15px;font-weight:500}
+.goal.open{background:#fff6e5;color:#2b1d14;border:3px solid var(--sun);box-shadow:0 0 0 4px rgba(255,201,60,.35)}
 .bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:16px;max-width:1100px;margin:0 auto}
 .total{font-size:22px;font-weight:600}.total i{color:var(--sun);font-style:normal;text-shadow:0 2px 0 #c77d00}
 .badges{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%;order:3}.badge{white-space:nowrap}.bar .tog{margin-left:auto}
@@ -63,6 +66,7 @@ a.chip{color:inherit;text-decoration:none;display:inline-flex;align-items:center
     <h1>Kingdom of 64</h1>
     <p><span id="hello"></span> Learn chess with King Kip and friends. Collect stars, capture Grumble&rsquo;s pieces, and become a checkmate champ.</p>
     <button type="button" class="up" id="up"></button>
+    <button type="button" class="goal" id="goal"></button>
     <div class="cast" id="cast"></div>
   </div></header>
   <div class="bar">
@@ -89,6 +93,7 @@ a.chip{color:inherit;text-decoration:none;display:inline-flex;align-items:center
 .lv.ch{border-color:var(--red)}
 .lv.ch::before{content:"Challenge";position:absolute;top:-9px;font-size:10px;background:var(--red);color:#fff;border-radius:99px;padding:0 6px}
 .lv.wide{width:142px}
+.world.tower{box-shadow:0 0 0 4px var(--sun),0 9px 0 #c99300}.lv.shut{border-style:dashed;color:var(--muted)}.lv.shut .lock{width:30px;height:34px}.lv.shut span{font-size:14px}
 </style>
   <section class="worlds" id="worlds"></section>
 </main>

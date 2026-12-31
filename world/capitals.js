@@ -1,0 +1,26 @@
+/* The capitals Country Quest asks for in its harder mode. Each entry: code, name to read, =how to say it (only when a voice needs help).
+   Checked 2026-12-31 against two public country lists and the news. When a capital moves, change it here.
+   Not asked: Israel and Palestine, whose capital is disputed, so the game does not take sides; and places where the capital and
+   the country share one name (Singapore, Monaco, Vatican City, San Marino, Luxembourg, Djibouti), because the name gives it away. */
+const LIST = `USA Washington, D.C.|CAN Ottawa|MEX Mexico City|BRA Brasília|AUS Canberra|IND New Delhi|CHN Beijing|RUS Moscow|JPN Tokyo|EGY Cairo|ITA Rome|ZAF Pretoria
+GBR London|FRA Paris|ESP Madrid|DEU Berlin|ARG Buenos Aires|NPL Kathmandu|NZL Wellington|KEN Nairobi|MDG Antananarivo|SAU Riyadh|TUR Ankara|NOR Oslo|PER Lima|IDN Jakarta|CHL Santiago|ISL Reykjavik
+GRC Athens|SWE Stockholm|FIN Helsinki|POL Warsaw|UKR Kyiv|IRL Dublin|PRT Lisbon|COL Bogotá|VEN Caracas|CUB Havana|NGA Abuja|ETH Addis Ababa|MAR Rabat|DZA Algiers|TZA Dodoma|IRN Tehran|PAK Islamabad|THA Bangkok|VNM Hanoi|PHL Manila|KOR Seoul|MNG Ulaanbaatar|KAZ Astana
+CHE Bern|AUT Vienna|NLD Amsterdam|BEL Brussels|DNK Copenhagen|ROU Bucharest|HUN Budapest|BOL Sucre|ECU Quito|PRY Asunción|URY Montevideo|GTM Guatemala City|PAN Panama City|CRI San José|JAM Kingston|LBY Tripoli|SDN Khartoum|COD Kinshasa|AGO Luanda|NAM Windhoek|ZMB Lusaka|ZWE Harare|IRQ Baghdad|AFG Kabul|BGD Dhaka|LKA Kotte|MYS Kuala Lumpur|PRK Pyongyang|MMR Naypyidaw|PNG Port Moresby
+CZE Prague|BGR Sofia|SRB Belgrade|HRV Zagreb|BLR Minsk|HND Tegucigalpa|NIC Managua|HTI Port-au-Prince|DOM Santo Domingo|GUY Georgetown|SUR Paramaribo|GHA Accra|MLI Bamako|NER Niamey|TCD N’Djamena|CMR Yaoundé|UGA Kampala|SOM Mogadishu|MOZ Maputo|BWA Gaborone|SEN Dakar|TUN Tunis|CIV Yamoussoukro|YEM Sanaa|OMN Muscat|SYR Damascus|JOR Amman|UZB Tashkent|TKM Ashgabat|KHM Phnom Penh|LAO Vientiane|BTN Thimphu
+SVK Bratislava|SVN Ljubljana|LTU Vilnius|LVA Riga|EST Tallinn|ALB Tirana|BIH Sarajevo|MKD Skopje|MDA Chișinău|SLV San Salvador|BLZ Belmopan|BHS Nassau|MRT Nouakchott|BFA Ouagadougou|GIN Conakry|SLE Freetown|LBR Monrovia|COG Brazzaville|GAB Libreville|CAF Bangui|SSD Juba|ERI Asmara|RWA Kigali|MWI Lilongwe|KGZ Bishkek|TJK Dushanbe|GEO Tbilisi|ARM Yerevan|AZE Baku|ARE Abu Dhabi|FJI Suva|LBN Beirut|KWT Kuwait City|QAT Doha
+MNE Podgorica|CYP Nicosia|MLT Valletta|TTO Port of Spain|TGO Lomé|BEN Porto-Novo|GNB Bissau|GMB Banjul|GNQ Ciudad de la Paz|BDI Gitega|LSO Maseru|SWZ Mbabane|BHR Manama|BRN Bandar Seri Begawan|TLS Dili|MDV Malé|SLB Honiara|VUT Port Vila|WSM Apia|TON Nuku’alofa|CPV Praia|COM Moroni|MUS Port Louis|BRB Bridgetown
+AND Andorra la Vella|LIE Vaduz|KNA Basseterre|ATG Saint John’s|DMA Roseau|LCA Castries|VCT Kingstown|GRD Saint George’s|SYC Victoria|STP São Tomé|PLW Ngerulmud|FSM Palikir|MHL Majuro|NRU Yaren|KIR South Tarawa|TUV Funafuti`;
+// Countries with more than one answer in books, or one that is easy to get wrong. The note shows once the question is over.
+export const NOTES = {
+  ZAF: 'It has three capitals: Pretoria, Cape Town and Bloemfontein.', BOL: 'The government works in La Paz.', NLD: 'The government works in The Hague.',
+  LKA: 'Its full name is Sri Jayawardenepura Kotte. It is next to Colombo, the biggest city.', MYS: 'Many government offices are in Putrajaya.', SWZ: 'The king and the parliament are in Lobamba.',
+  BEN: 'The government works in Cotonou.', GNQ: 'It was Malabo until January 2026.', BDI: 'It was Bujumbura until 2019.', NRU: 'Nauru has no official capital. Yaren is where the government works.', TZA: 'Dar es Salaam is the biggest city.', CIV: 'Abidjan is the biggest city.',
+};
+// Famous cities that many people take for the capital. None of them is a capital in any list, so none can be a second right answer.
+const FAMOUS = {
+  USA: 'New York|Los Angeles', CAN: 'Toronto|Vancouver', MEX: 'Cancún|Guadalajara', BRA: 'Rio de Janeiro|São Paulo', AUS: 'Sydney|Melbourne', IND: 'Mumbai|Kolkata', CHN: 'Shanghai|Hong Kong', RUS: 'Saint Petersburg', JPN: 'Osaka|Kyoto', EGY: 'Alexandria|Giza', ITA: 'Venice|Milan', ZAF: 'Johannesburg|Durban',
+  GBR: 'Manchester|Liverpool', FRA: 'Marseille|Nice', ESP: 'Barcelona|Seville', DEU: 'Munich|Hamburg', NPL: 'Pokhara', NZL: 'Auckland|Christchurch', KEN: 'Mombasa', SAU: 'Mecca|Jeddah', TUR: 'Istanbul', NOR: 'Bergen', PER: 'Cusco', IDN: 'Surabaya',
+  GRC: 'Thessaloniki', SWE: 'Gothenburg', POL: 'Kraków', UKR: 'Odesa|Lviv', IRL: 'Cork', PRT: 'Porto', COL: 'Medellín|Cartagena', NGA: 'Lagos', MAR: 'Casablanca|Marrakesh', PAK: 'Karachi|Lahore', THA: 'Phuket', VNM: 'Ho Chi Minh City', PHL: 'Cebu City', KOR: 'Busan', KAZ: 'Almaty',
+  CHE: 'Zurich|Geneva', AUT: 'Salzburg', BEL: 'Antwerp|Bruges', ECU: 'Guayaquil', JAM: 'Montego Bay', IRQ: 'Basra', BGD: 'Chittagong', MMR: 'Yangon|Mandalay', LBY: 'Benghazi', CMR: 'Douala', SYR: 'Aleppo', UZB: 'Samarkand', ARE: 'Dubai', BLZ: 'Belize City', HRV: 'Dubrovnik|Split', KHM: 'Siem Reap',
+};
+export const CAPITALS = Object.fromEntries(LIST.split(/[|\n]/).map(s => { const [, id, name, say] = /^(\w{3}) ([^=]+)=?(.*)$/.exec(s); return [id, {name, say: say || name, note: NOTES[id] || '', famous: FAMOUS[id]?.split('|') || []}]; }));
