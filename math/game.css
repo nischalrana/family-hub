@@ -45,7 +45,7 @@ body{--ink:#17402f;--main:#1f8a5b;--hot:#f26b3a;color:var(--ink);background:var(
 .card .big{width:min(210px,44vw,34vh);aspect-ratio:1}
 .quests{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;width:100%}
 .quests button{border:0;border-radius:22px;padding:12px;color:#fff;background:var(--main);font-weight:800;font-size:20px;box-shadow:0 6px 0 rgba(0,0,0,.28)}
-.quests button:nth-child(3){background:var(--hot)}.quests .dare{background:#ffc72c;color:#25304a;box-shadow:0 6px 0 #c98a00,0 0 0 4px #fff,0 0 0 8px #ffc72c}.quests.four{grid-template-columns:repeat(4,minmax(0,1fr));padding:8px}@media(max-width:640px){.quests.four{grid-template-columns:1fr 1fr}.quests.four .cr{height:clamp(48px,11vh,90px)}.quests.four button{font-size:18px;padding:8px}.quests.four small{font-size:14px}}.quests .cr{height:clamp(80px,17vh,120px)}.quests small{display:block;font:15px Andika,sans-serif}
+.quests button:nth-child(3){background:var(--hot)}.quests .dare{background:#ffc72c;color:#25304a;box-shadow:0 6px 0 #c98a00,0 0 0 4px #fff,0 0 0 8px #ffc72c}.quests.four{grid-template-columns:repeat(4,minmax(0,1fr));padding:8px}@media(max-width:640px){.quests.four{grid-template-columns:1fr 1fr}.quests.four .cr{height:clamp(48px,11vh,90px)}.quests.four button{font-size:18px;padding:8px}.quests.four small{font-size:14px}}@media(max-width:640px) and (max-height:480px){.card .quests.four button{padding:5px 8px}.card .quests.four .cr{height:46px}}.quests .cr{height:clamp(80px,17vh,120px)}.quests small{display:block;font:15px Andika,sans-serif}
 .got{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.got span{background:#eef4f0;border-radius:14px;padding:6px 14px;font-weight:700}
 /* battle */
 .battle{display:grid;grid-template-rows:minmax(150px,1fr) auto}
@@ -66,14 +66,14 @@ body{--ink:#17402f;--main:#1f8a5b;--hot:#f26b3a;color:var(--ink);background:var(
 .ask>.qs>.t{font-weight:600;font-size:max(17px,21px*var(--z))}.told{font-size:max(18px,24px*var(--z))}
 .ask .say{display:flex;gap:12px;align-items:center;justify-content:center;font-size:19px;text-align:center}
 .spk{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--main);display:grid;place-items:center;padding:0}
-.q{font-size:max(28px,clamp(36px,7vmin,60px)*var(--z));font-weight:700;line-height:1.15;text-align:center;font-variant-numeric:tabular-nums}.q.long{font-size:max(18px,clamp(20px,3.6vmin,28px)*var(--z));max-width:34em}
+.q{font-size:max(28px,clamp(36px,7vmin,60px)*var(--z));font-weight:700;line-height:1.15;text-align:center;font-variant-numeric:tabular-nums}.q.lots{font-size:max(22px,clamp(28px,5.4vmin,48px)*var(--z))}.q.long{font-size:max(18px,clamp(20px,3.6vmin,28px)*var(--z));max-width:34em}
 .pic{display:flex;justify-content:center;width:100%}.pic svg{height:auto;width:min(100%,calc(var(--w)*1.15px));max-height:calc(min(24dvh,210px)*var(--z))}
 .two{display:flex;gap:26px;justify-content:center;align-items:center;width:100%}.two svg{width:min(46%,calc(var(--w)*1px))}
 .hint{background:#fff4cf;border-radius:18px;padding:calc(10px*var(--z)) 14px;width:min(640px,100%);display:grid;gap:calc(6px*var(--z));justify-items:center;text-align:center;font-weight:700}
 .ans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(760px,100%)}.ans.c2{grid-template-columns:1fr 1fr}.ans.c3{grid-template-columns:repeat(3,1fr)}
 .ans button{border:0;border-radius:20px;min-height:max(52px,72px*var(--z));background:var(--main);color:#fff;font:700 clamp(22px,4.4vmin,36px)/1.1 Andika,sans-serif;box-shadow:0 6px 0 rgba(0,0,0,.28);padding:6px}
 .ans button.no{background:#aeb7bf;box-shadow:none;text-decoration:line-through}.ans button.yes{background:#1fa35b}
-.ans.words button{font-size:clamp(16px,3.2vmin,26px)}
+.ans.words button{font-size:clamp(16px,2.8vmin,23px)}
 .pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:min(620px,100%)}.pad button{border:0;border-radius:16px;min-height:max(46px,58px*var(--z));font:700 26px Andika,sans-serif;background:#e9eff3;color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.2)}.pad .ok{background:var(--hot);color:#fff}
 .slot{display:inline-block;min-width:1.7em;border-bottom:5px solid var(--hot);text-align:center;color:var(--hot)}
 .pad.dot{grid-template-columns:repeat(7,minmax(0,1fr))}.pad.dot .ok{grid-column:span 2}
