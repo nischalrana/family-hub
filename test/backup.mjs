@@ -14,4 +14,13 @@ for (const [k, d] of codes) ok(`${k} loses markup`, !/[<>"'`]/.test(Object.value
 const file = {app: 'family-hub', v: 1, docs: [{id: 'chore.a', k: 'chore', d: {text: "Nana's job", pts: X}, u: 5}, {id: X, k: 'todo', d: {text: 'a'}, u: 5}, {id: 'b', k: X, d: {}, u: 5}]};
 ok('only sound items are read', store.readBackup(file).length === 1); store.importAll(file); ok('restored clean', store.get('chore.a').text === "Nana's job" && !/[<>"'`]/.test(store.get('chore.a').pts)); ok('saved clean', !box.get('fam:doc:chore.a').includes('<'));
 store._put('todo.z', {k: 'todo', d: {text: 'x', due: X}, u: 9}); ok('synced items are checked too', !/[<>"'`]/.test(store.get('todo.z').due)); // cloud.js saves through _put
+
+// Parents' private notes: all of them in a normal backup, none in one made for someone else.
+for (const [id, k, d] of [['pmsg.1', 'pmsg', {text: 'P-WORD', from: 'Mom'}], ['todo.1', 'todo', {text: 'P-WORD'}], ['event.s', 'event', {text: 'P-WORD', secret: true}], ['event.n', 'event', {text: 'Dentist', note: 'P-WORD'}], ['event.p', 'event', {text: 'Soccer'}], ['msg.1', 'msg', {text: 'Hello', from: 'Mom'}], ['care.a', 'care', {helps: 'A song'}]]) store.set(id, k, d);
+const full = store.exportAll(), part = store.withoutPrivate(full), ids = j => j.docs.map(r => r.id);
+ok('a normal backup keeps private notes', ['pmsg.1', 'todo.1', 'event.s', 'event.n'].every(x => ids(full).includes(x)) && full.docs.find(r => r.id === 'event.n').d.note === 'P-WORD');
+ok('the other kind has none of their words', !JSON.stringify(part).includes('P-WORD') && !part.docs.some(store.isPrivate)); ok('and does not say that something was left out', !('pin' in part));
+ok('and keeps the rest', ['event.n', 'event.p', 'msg.1', 'care.a', 'chore.a'].every(x => ids(part).includes(x))); ok('making it changes nothing here', store.get('event.n').note === 'P-WORD');
+ok('no PIN, and the file says so', full.pin === false); store.set('lock', 'lock', {kind: 'pin', salt: 'aa', hash: 'HASH'}); ok('a PIN is only a yes, never the code', store.exportAll().pin === true && !/HASH/.test(JSON.stringify(store.exportAll())));
+const later = store.withoutPrivate(full); later.docs.find(r => r.id === 'event.n').u += 9e6; later.docs.find(r => r.id === 'event.n').d.text = 'Dentist at 4'; store.importAll(later); ok('a newer event without its note keeps the note here', store.get('event.n').text === 'Dentist at 4' && store.get('event.n').note === 'P-WORD');
 console.log(bad ? bad + ' problems' : 'backup checks passed'); process.exit(bad ? 1 : 0);

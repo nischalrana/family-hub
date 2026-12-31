@@ -18,19 +18,26 @@ export async function pack() { const d = demo.now(); if (!d?.trial) return ''; l
   if (globalThis.CompressionStream) try { t = 'b' + to64(await through(b, new CompressionStream('deflate-raw'))); } catch {}
   return t.length > MOST ? '' : t + '.' + mark(t); }
 export async function unpack(t) { try { const [body, m] = t.split('.'); if (body.length > MOST || mark(body) !== m) return null; let b = from64(body.slice(1)); if (body[0] === 'b') b = await through(b, new DecompressionStream('deflate-raw'));
-  const {j, setup, trial, steps} = JSON.parse(new TextDecoder().decode(b)), f = F.fromBackup(j); return {docs: f.docs, setup: F.clean(setup), trial, steps}; } catch { return null; } }
+  const {j, setup, trial, steps} = JSON.parse(new TextDecoder().decode(b)), f = F.fromBackup(j); return {j, docs: f.docs, setup: F.clean(setup), trial, steps}; } catch { return null; } }
 
 /* Keeps the packed trial ready while a trial runs in Safari. True when it fits. */
 export async function ready() { if (!apple || opened || self !== top || !demo.trial()) return false; const t = await pack().catch(() => ''); t ? local.set(KEY, t) : local.del(KEY); globalThis.iconManifest?.(); return !!t; }
 export const fits = () => !!local.get(KEY);
 
+/* A family that kept its Parents tab behind a PIN picks a new one before private notes for parents are saved here, as with a backup.
+   Until then nothing is saved and the address stays, so leaving halfway only asks again. */
+let held = null; export const waiting = () => !!held;
+export function finish(lock) { const {x, t} = held; if (lock) x.docs.push(['lock', {k: 'lock', d: lock, u: Date.now()}]); else x.docs = F.fromBackup(store.withoutPrivate(x.j)).docs; let to = '#moved'; try { moveIn(x, t); } catch { to = '#trial'; } history.replaceState(null, '', location.pathname + to); location.reload(); }
+function moveIn(x, t) { const ask = +x.trial?.ask || 0; demo.start(x.setup, x.docs, {to: String(x.trial?.to || '')});
+  const f = JSON.parse(localStorage.getItem('hubdemo')); if (ask) f.trial.ask = Math.min(ask, f.trial.ask); localStorage.setItem('hubdemo', JSON.stringify(f)); // moving in does not restart the 14 days
+  if (x.steps && typeof x.steps === 'object') { const done = Object.fromEntries(Object.entries(x.steps.done || {}).filter(([k, v]) => /^[a-z]+$/.test(k) && k !== 'lock' && Number.isFinite(v))); localStorage.setItem('demo:' + STEPS, JSON.stringify({done, now: '', shut: !!x.steps.shut})); }
+  localStorage.setItem(USED, mark(t)); }
+
 /* The first opening from the icon. Returns the page to show: '' when there is nothing to do. */
-export async function arrive() { if (!opened || self !== top) return ''; const t = /^#icon=([\w.-]+)$/.exec(location.hash)?.[1]; if (location.hash.startsWith('#icon')) history.replaceState(null, '', location.pathname);
+export async function arrive() { if (!opened || self !== top) return ''; const t = /^#icon=([\w.-]+)$/.exec(location.hash)?.[1], address = location.hash; if (address.startsWith('#icon')) history.replaceState(null, '', location.pathname);
   if (demo.on || demo.home()) return ''; // opened before: what is saved here is newer than what the icon holds
-  if (t && localStorage.getItem(USED) !== mark(t)) { const x = await unpack(t); if (x) try { const ask = +x.trial?.ask || 0; demo.start(x.setup, x.docs, {to: String(x.trial?.to || '')});
-    const f = JSON.parse(localStorage.getItem('hubdemo')); if (ask) f.trial.ask = Math.min(ask, f.trial.ask); localStorage.setItem('hubdemo', JSON.stringify(f)); // moving in does not restart the 14 days
-    if (x.steps && typeof x.steps === 'object') { const done = Object.fromEntries(Object.entries(x.steps.done || {}).filter(([k, v]) => /^[a-z]+$/.test(k) && k !== 'lock' && Number.isFinite(v))); localStorage.setItem('demo:' + STEPS, JSON.stringify({done, now: '', shut: !!x.steps.shut})); }
-    localStorage.setItem(USED, mark(t)); return '#moved'; } catch {} }
+  if (t && localStorage.getItem(USED) !== mark(t)) { const x = await unpack(t); if (x) try { if (x.j.pin !== false && store.readBackup(x.j).some(store.isPrivate)) { held = {x, t}; history.replaceState(null, '', location.pathname + address); return ''; }
+    moveIn(x, t); return '#moved'; } catch {} }
   return '#trial'; }
 
 /* ---------- what to tap ---------- */
