@@ -4,7 +4,7 @@
 .trscene{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.trscene .chthumb{height:96px;margin:0}
 #demobar .trover{display:inline}
 .trpoints{display:grid;gap:12px;max-width:62ch}.trpoints li{padding-left:34px;position:relative}.trpoints li::before{content:"";position:absolute;left:4px;top:5px;width:9px;height:15px;border:solid #1f7a45;border-width:0 4px 4px 0;rotate:42deg}
-.trnote{background:#fdf3d3;border-radius:12px;padding:10px 14px}
+.trnote{background:#fdf3d3;border-radius:12px;padding:10px 14px}.trstack{display:grid;gap:10px;justify-items:start}.trstack p{margin:0}
 .trtop{display:flex;align-items:center;gap:14px;color:var(--soft)}.trbar{display:flex;gap:5px;flex:1;max-width:300px}.trbar i{flex:1;height:8px;border-radius:5px;background:#dde6ee}.trbar i.on{background:var(--main)}
 .trform label{font-weight:700}.trform :is(input,select){font-weight:400}
 .trbox{flex:none;width:28px;height:28px;border:2px solid #8296a8;border-radius:8px;background:#fff}:checked+.trbox{border-color:var(--main);background:var(--main) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l5 5 9-11'/%3E%3C/svg%3E") center/20px no-repeat}.trkept{display:flex;gap:12px;align-items:flex-start;background:#e9f5ec;color:#1d5a36;border-radius:12px;padding:12px 16px}.trkept svg{flex:none;margin-top:2px}.trkept p{margin:0;color:inherit}.trkept .quiet{color:inherit;text-decoration:underline}

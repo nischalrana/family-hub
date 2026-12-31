@@ -22,7 +22,7 @@ if (!mine) { if (disk.get(FLAG)) disk.del(FLAG); sweep(); }   // a finished or d
 // Every open page of the hub and the games changes over together when a demo starts or ends.
 const follow = () => { if (moved()) { location.reload(); return true; } };
 if (globalThis.document) {
-  addEventListener('storage', e => { if (e.key === FLAG || e.key === null) follow(); }); addEventListener('pageshow', e => { if (e.persisted) follow(); });
+  addEventListener('storage', e => { if (e.key === FLAG || e.key === null) follow(); }); addEventListener('pageshow', e => { if (e.persisted && !follow()) reread(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) follow(); }); setInterval(follow, 3e4);
   // Key Steps must have opened the same family as this file, or a demo could mix with a child's real piano progress.
   const piano = globalThis.KeySteps;
@@ -65,6 +65,14 @@ const key = k => mine ? DEMO + k : k, ls = {get: k => disk.get(key(k)), set: (k,
 const PRE = key(PRE0);
 try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) try { keep(k.slice(PRE.length), JSON.parse(localStorage.getItem(k))); } catch {} } } catch {}
 const tell = why => subs.forEach(f => f(why));
+/* The Back button can bring an old page back just as it was left. Safari never tells that page what other pages saved in the
+   meantime, so it would save its old numbers over newer ones. It reads everything again before anything else can happen. */
+function reread() {
+  const now = new Map(); try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) now.set(k.slice(PRE.length), localStorage.getItem(k)); } } catch { return; }
+  for (const id of [...mem.keys()]) if (!now.has(id)) mem.delete(id); // removed by another page
+  for (const [id, t] of now) try { const r = JSON.parse(t); if (!(mem.get(id)?.u > r.u)) keep(id, r); } catch {}
+  device = ls.get('fam:device') || device; tell('tab');
+}
 export function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 /* The name this browser saves its own part of the progress under. It changes at sign-out, because the family's online copy
    keeps the old one: what is played signed out must be added to that at the next sign-in, never replace it.
@@ -76,6 +84,17 @@ export function newDevice() {
 }
 export const local = ls;
 
+/* The red alert box on a child's helper sheet, such as an allergy: {alert, alertdo}. It may never leave this device, so it is
+   not one of the documents above. Syncing, backups and setup links only carry those. Don't move it into them.
+   It goes when the child does, also when another device removed them, and at sign-out. */
+const HERE = 'fam:alert:';
+export const here = {
+  get(kid) { try { return JSON.parse(ls.get(HERE + kid)) || {}; } catch { return {}; } },
+  set(kid, p) { const d = {...here.get(kid), ...p}; d.alert || d.alertdo ? ls.set(HERE + kid, JSON.stringify(d)) : here.del(kid); tell('here'); },
+  del(kid) { ls.del(HERE + kid); },
+  wipe() { const l = []; try { for (let i = 0; i < localStorage.length; i++) l.push(localStorage.key(i)); } catch {} l.filter(k => k.startsWith(key(HERE))).forEach(disk.del); },
+};
+
 export const store = {
   get(id) { const r = mem.get(id); return r && !r.x ? r.d : undefined; },
   all(kind) { const o = []; for (const [id, r] of mem) if (r.k === kind && !r.x) o.push({id, u: r.u, ...r.d}); return o; },
@@ -84,18 +103,23 @@ export const store = {
   kept(id) { const r = mem.get(id); return !!r && ls.get(PRE0 + id) === JSON.stringify(r); }, // false when this browser has run out of room
   on(f) { subs.add(f); return () => subs.delete(f); },
   // used by cloud.js
-  _put(id, r) { keep(id, r); if (mem.has(id)) ls.set(PRE0 + id, JSON.stringify(mem.get(id))); },
-  _drop(id) { mem.delete(id); ls.del(PRE0 + id); },
+  _put(id, r) { if (r.x && id.startsWith('kid.')) here.del(id.slice(4)); keep(id, r); if (mem.has(id)) ls.set(PRE0 + id, JSON.stringify(mem.get(id))); },
+  _drop(id) { if (id.startsWith('kid.')) here.del(id.slice(4)); mem.delete(id); ls.del(PRE0 + id); },
   _raw: mem, _tell: tell,
-  wipe() { for (const id of [...mem.keys()]) this._drop(id); tell('wipe'); },
+  wipe() { here.wipe(); for (const id of [...mem.keys()]) this._drop(id); tell('wipe'); },
   // The parents' lock stays out of backups, both ways. gone: children who were removed, so the placeholder players stay away too.
-  exportAll() { return {app: 'family-hub', v: 1, saved: new Date().toISOString(), gone: [...mem].filter(([, r]) => r.x && r.k === 'kid').map(([id]) => id), docs: [...mem].filter(([, r]) => !r.x && r.k !== 'lock').map(([id, r]) => ({id, k: r.k, d: r.d, u: r.u}))}; },
+  /* What only the Parents tab shows: parents' messages, their to-dos, events marked "Parents only" and an event's notes for parents.
+     A backup can leave it out, for a file that goes to someone else. "pin" says only that a PIN or pattern kept children out where the file was made. */
+  isPrivate: r => ['pmsg', 'todo'].includes(r.k) || (r.k === 'event' && !!(r.d?.secret || r.d?.note)),
+  withoutPrivate(j) { const {pin, ...rest} = j; return {...rest, docs: j.docs.filter(r => !this.isPrivate(r) || (r.k === 'event' && !r.d.secret)).map(r => { if (!this.isPrivate(r)) return r; const {note, ...d} = r.d; return {...r, d}; })}; },
+  exportAll() { return {app: 'family-hub', v: 1, saved: new Date().toISOString(), pin: !!mem.get('lock') && !mem.get('lock').x, gone: [...mem].filter(([, r]) => r.x && r.k === 'kid').map(([id]) => id), docs: [...mem].filter(([, r]) => !r.x && r.k !== 'lock').map(([id, r]) => ({id, k: r.k, d: r.d, u: r.u}))}; },
   readBackup(j) { // the usable documents in a backup file
     if (j?.app !== 'family-hub' || !Array.isArray(j.docs)) throw Error('This is not a FridgeFort backup.');
     return j.docs.filter(r => r && typeof r.id === 'string' && typeof r.k === 'string' && r.k !== 'lock' && plain(r.id + r.k) && r.d && typeof r.d === 'object' && Number.isFinite(r.u)).map(r => ({...r, d: checked(r.k, r.d)}));
   },
   importAll(j) { // adds what is missing or newer; never removes anything
-    let n = 0; for (const r of this.readBackup(j)) if (!(mem.get(r.id)?.u >= r.u)) { this._put(r.id, {k: r.k, d: r.d, u: r.u, n: 1}); n++; }
+    let n = 0; for (const r of this.readBackup(j)) if (!(mem.get(r.id)?.u >= r.u)) { const old = mem.get(r.id); // an event from a backup without private notes keeps the note it has here
+      this._put(r.id, {k: r.k, d: r.k === 'event' && r.d.note === undefined && old?.d?.note ? {...r.d, note: old.d.note} : r.d, u: r.u, n: 1}); n++; }
     tell('local'); return n;
   },
 };
