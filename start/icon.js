@@ -3,7 +3,7 @@
    trial travels in the icon's own starting address, after the #, which browsers do not send to the website.
    Safari reads the page's first manifest once and keeps it. So the packed trial waits in this browser under "demo:icon", and a small
    script in index.html puts it into the manifest before anything else runs. Showing the steps packs it again and reloads first. */
-import {demo, local, store} from '../shared/store.js';
+import {demo, here, kids, local, store} from '../shared/store.js';
 import * as F from '../family/family.js';
 
 const UA = navigator.userAgent, KEY = 'icon', USED = 'fam:icon', MOST = 24000, STEPS = 'fam:steps';
@@ -12,7 +12,7 @@ const to64 = b => { let s = ''; for (const x of b) s += String.fromCharCode(x); 
 const through = async (b, s) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(s)).arrayBuffer());
 const mark = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; return h.toString(36); };
 
-/* The trial as one piece of text, or '' when it is too long for an address. The PIN stays out, as in backups. */
+/* The trial as one piece of text, or '' when it is too long for an address. The PIN and the red alert box (`here`) stay out, as in backups. */
 export async function pack() { const d = demo.now(); if (!d?.trial) return ''; let steps = null; try { steps = JSON.parse(local.get(STEPS)); } catch {}
   const b = new TextEncoder().encode(JSON.stringify({j: store.exportAll(), setup: d.setup, trial: d.trial, steps})); let t = 'a' + to64(b);
   if (globalThis.CompressionStream) try { t = 'b' + to64(await through(b, new CompressionStream('deflate-raw'))); } catch {}
@@ -38,8 +38,9 @@ const SHARE = '<svg class="icshare" viewBox="0 0 24 24" role="img" aria-label="a
 const where = /CriOS|EdgiOS/.test(UA) ? `Tap <b>Share</b> ${SHARE} beside the web address.` : /FxiOS/.test(UA) ? `Open the menu and tap <b>Share</b> ${SHARE}.` : `Tap <b>Share</b> ${SHARE}. If you don't see it, tap the <b>three dots</b> beside the web address first.`;
 // A page opened inside another app, such as Mail or Facebook, has no Share button that can do this.
 const inside = apple && !/Safari\//.test(UA);
-export function how(easy) { const ok = easy && !inside; return `<div class="stackf ichow"><h2 tabindex="-1" autofocus>Save FridgeFort as an app</h2>
+export function how(easy) { const ok = easy && !inside, red = kids().some(k => { const a = here.get(k.id); return a.alert || a.alertdo; }); return `<div class="stackf ichow"><h2 tabindex="-1" autofocus>Save FridgeFort as an app</h2>
   ${inside ? '<p>This page is open inside another app, which cannot add icons. Save a backup, then open <b>app.fridgefort.com</b> in Safari and choose <b>I have a backup</b>.</p>' : `<ol class="steps"><li>${where}</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>If you see <b>Open as Web App</b>, leave it on. Tap <b>Add</b>.</li><li>Open FridgeFort from its new icon.${ok ? ' Your setup goes with it.' : ' Then choose <b>I have a backup</b>.'}</li></ol>
   <p><b>From then on, use only the icon.</b> This page keeps its own copy, and the two do not match each other.</p>`}
+  ${red ? '<p class="icred"><b>The red alert box on your helper sheet does not come along.</b> Type it again in the app before you print a sheet there.</p>' : ''}
   ${ok ? '<details><summary>If the icon asks you to set up again</summary><p>Come back here and save a backup. Then open the icon and choose <b>I have a backup</b>.</p><div><button class="btn alt" data-a="backup">Save a backup</button></div></details>' : `${inside ? '' : '<p>Before you start, save a backup. It carries your setup to the icon.</p>'}<div><button class="btn alt" data-a="backup">Save a backup</button></div>`}
   <p id="bmsg" role="status"></p><div><button class="btn" data-a="close">Close</button></div></div>`; }
