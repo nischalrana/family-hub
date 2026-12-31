@@ -21,3 +21,6 @@
 .trsay textarea{font:inherit;font-weight:400;color:inherit;border:1px solid #93a5b6;border-radius:10px;padding:8px 12px;width:100%;resize:vertical}
 .chgamelist{border:0;padding:0;margin:12px 0 0}.chgamelist legend{font-weight:700;padding:0}
 @media(max-width:620px){.trrow{grid-template-columns:minmax(0,1fr) auto}.trrow:not(.trpair,.trgrown) label:first-child{grid-column:1/-1}.trpair{grid-template-columns:1fr}.trscene span:nth-child(n+4 of .chthumb){display:none}.trscene{grid-template-columns:repeat(3,1fr)}.trkid{padding-inline:12px}.trgo .btn:last-child{flex:1}}
+
+/* How to add the Home Screen icon (icon.js) */
+.ichow{max-width:480px}.ichow h2:focus{outline:none}.ichow .steps{gap:12px}.icshare{width:1.5em;height:1.5em;vertical-align:-.35em;color:#0a6fd6}.ichow summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline}
