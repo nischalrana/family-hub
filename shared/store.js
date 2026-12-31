@@ -22,7 +22,7 @@ if (!mine) { if (disk.get(FLAG)) disk.del(FLAG); sweep(); }   // a finished or d
 // Every open page of the hub and the games changes over together when a demo starts or ends.
 const follow = () => { if (moved()) { location.reload(); return true; } };
 if (globalThis.document) {
-  addEventListener('storage', e => { if (e.key === FLAG || e.key === null) follow(); }); addEventListener('pageshow', e => { if (e.persisted) follow(); });
+  addEventListener('storage', e => { if (e.key === FLAG || e.key === null) follow(); }); addEventListener('pageshow', e => { if (e.persisted && !follow()) reread(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) follow(); }); setInterval(follow, 3e4);
   // Key Steps must have opened the same family as this file, or a demo could mix with a child's real piano progress.
   const piano = globalThis.KeySteps;
@@ -65,6 +65,14 @@ const key = k => mine ? DEMO + k : k, ls = {get: k => disk.get(key(k)), set: (k,
 const PRE = key(PRE0);
 try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) try { keep(k.slice(PRE.length), JSON.parse(localStorage.getItem(k))); } catch {} } } catch {}
 const tell = why => subs.forEach(f => f(why));
+/* The Back button can bring an old page back just as it was left. Safari never tells that page what other pages saved in the
+   meantime, so it would save its old numbers over newer ones. It reads everything again before anything else can happen. */
+function reread() {
+  const now = new Map(); try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) now.set(k.slice(PRE.length), localStorage.getItem(k)); } } catch { return; }
+  for (const id of [...mem.keys()]) if (!now.has(id)) mem.delete(id); // removed by another page
+  for (const [id, t] of now) try { const r = JSON.parse(t); if (!(mem.get(id)?.u > r.u)) keep(id, r); } catch {}
+  device = ls.get('fam:device') || device; tell('tab');
+}
 export function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 /* The name this browser saves its own part of the progress under. It changes at sign-out, because the family's online copy
    keeps the old one: what is played signed out must be added to that at the next sign-in, never replace it.
