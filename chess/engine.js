@@ -139,6 +139,78 @@ function mateIn(s,n){
   return null;
 }
 
+// ---- a stronger Grumble, for the two games in his tower ----
+// The same rules on a faster board: 16 squares to a row, so stepping off an edge is one test. It looks one move further each time
+// until it reaches `depth` or runs out of `ms`, then plays the best move found. Returns one of legal(s), or null.
+const T_VAL=[0,100,320,330,500,900,20000],T_N=[-33,-31,-18,-14,14,18,31,33],T_B=[-17,-15,15,17],T_R=[-16,-1,1,16],T_K=[...T_B,...T_R];
+const T_ID={P:1,N:2,B:3,R:4,Q:5,K:6},T_STEPS=[[],[],T_N,T_B,T_R,T_K,T_K];
+// Square values from White's side, row 8 first. Kings hide in the corner while there are queens about, and come out at the end.
+const T_ROOK=[0,0,0,0,0,0,0,0,10,15,15,15,15,15,15,10,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,4,8,8,4,0,0];
+const T_BISH=[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,8,0,0,0,0,8,-10,-20,-10,-14,-10,-10,-14,-10,-20];
+const T_SAFE=[-50,-50,-50,-50,-50,-50,-50,-50,-50,-50,-50,-50,-50,-50,-50,-50,-40,-40,-40,-50,-50,-40,-40,-40,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,10,10,-5,-10,-10,-5,10,10,15,28,10,-5,0,-5,30,15];
+const T_WALK=[-50,-35,-25,-20,-20,-25,-35,-50,-30,-10,0,5,5,0,-10,-30,-25,0,20,28,28,20,0,-25,-25,0,28,38,38,28,0,-25,-25,0,28,38,38,28,0,-25,-25,0,20,28,28,20,0,-25,-30,-15,0,0,0,0,-15,-30,-50,-35,-25,-20,-20,-25,-35,-50];
+const T_QUEEN=[...Array(64).keys()].map(i=>(CENTER[i&7]+CENTER[i>>3])*2-4),T_SQ=[null,PST_P,PST_N,T_BISH,T_ROOK,T_QUEEN,null],T_PASS=[0,120,75,45,25,12,8,0];
+function think(s,opt){
+  const {depth=4,ms=1500,wild=0,rnd=Math.random}=opt||{},end=Date.now()+ms,b=new Int8Array(128),kings=[0,0];
+  for(let i=0;i<64;i++){const p=s.b[i];if(p&&T_ID[p[1]]){const q=i+(i&56);b[q]=p[0]==='w'?T_ID[p[1]]:-T_ID[p[1]];if(p[1]==='K')kings[p[0]==='w'?0:1]=q;}}
+  let side=s.turn==='w'?1:-1,ep=s.ep>=0?s.ep+(s.ep&56):-1,rights=(s.cast.wK?1:0)|(s.cast.wQ?2:0)|(s.cast.bK?4:0)|(s.cast.bQ?8:0),nodes=0,out=false;
+  const kill=[],hist=new Int32Array(128*128);
+  const hit=(q,by)=>{ // is square q attacked by side `by`
+    for(const d of by>0?[15,17]:[-15,-17])if(!(q+d&136)&&b[q+d]===by)return true;
+    for(const d of T_N)if(!(q+d&136)&&b[q+d]===2*by)return true;
+    for(let k=0;k<8;k++){const d=T_K[k],line=k<4?3:4;let t=q+d;if(t&136)continue;if(b[t]===6*by)return true;for(;!(t&136);t+=d){const p=b[t]*by;if(p){if(p===line||p===5)return true;break;}}}
+    return false;};
+  const checked=x=>hit(kings[x>0?0:1],-x);
+  // A move is one number: from, to, and 1 for castling, 2 for en passant, 3 for a pawn's double step, 4 for a new queen.
+  const moves=caps=>{const l=[];for(let f=0;f<120;f++){if(f&136){f+=7;continue;}const p=b[f]*side;if(p<=0)continue;
+    if(p===1){const d=-16*side,last=side>0?0:7,t=f+d,up=t>>4===last?4:0;if(t&136)continue;
+      if(!b[t]&&(!caps||up)){l.push(f|t<<7|up<<14);if(!up&&f>>4===(side>0?6:1)&&!b[t+d])l.push(f|t+d<<7|3<<14);}
+      for(const e of[t-1,t+1])if(!(e&136)){if(b[e]*side<0)l.push(f|e<<7|up<<14);else if(e===ep)l.push(f|e<<7|2<<14);}}
+    else{for(const d of T_STEPS[p])for(let t=f+d;!(t&136);t+=d){const c=b[t]*side;if(c>0)break;if(c<0||!caps)l.push(f|t<<7);if(c||p===2||p===6)break;}
+      if(p===6&&!caps&&f===(side>0?116:4)){const r=side>0?rights:rights>>2;if(r&3&&!hit(f,-side)){if(r&1&&b[f+3]===4*side&&!b[f+1]&&!b[f+2]&&!hit(f+1,-side))l.push(f|f+2<<7|1<<14);if(r&2&&b[f-4]===4*side&&!b[f-1]&&!b[f-2]&&!b[f-3]&&!hit(f-1,-side))l.push(f|f-2<<7|1<<14);}}}}
+    return l;};
+  const undo=[];
+  const go=m=>{const f=m&127,t=m>>7&127,k=m>>14,p=b[f];undo.push(m,b[t],p,ep,rights);b[f]=0;b[t]=k===4?5*side:p;
+    if(k===1){const a=t>f?f+3:f-4;b[f+t>>1]=b[a];b[a]=0;}if(k===2)b[t+16*side]=0;ep=k===3?f+t>>1:-1;
+    if(p*side===6){kings[side>0?0:1]=t;rights&=side>0?12:3;}if(rights)for(const q of[f,t])rights&=q===119?14:q===112?13:q===7?11:q===0?7:15;
+    side=-side;if(checked(-side)){back();return false;}return true;};
+  const back=()=>{rights=undo.pop();ep=undo.pop();const p=undo.pop(),c=undo.pop(),m=undo.pop(),f=m&127,t=m>>7&127,k=m>>14;side=-side;b[f]=p;b[t]=c;
+    if(k===1){const a=t>f?f+3:f-4;b[a]=b[f+t>>1];b[f+t>>1]=0;}if(k===2)b[t+16*side]=-side;if(p*side===6)kings[side>0?0:1]=f;};
+  const worth=()=>{let v=0,big=0,wb=0,bb=0;const wp=[0,0,0,0,0,0,0,0],bp=[0,0,0,0,0,0,0,0];
+    for(let q=0;q<120;q++){if(q&136){q+=7;continue;}const p=b[q];if(!p)continue;const a=p<0?-p:p,r=q>>4,c=q&7,i=p>0?r*8+c:(7-r)*8+c;if(a>1&&a<6)big+=T_VAL[a];
+      if(a===1)p>0?wp[c]|=1<<r:bp[c]|=1<<r;if(a===3)p>0?wb++:bb++;if(a<6)v+=p>0?T_VAL[a]+T_SQ[a][i]:-T_VAL[a]-T_SQ[a][i];}
+    const late=big<=2600,K=late?T_WALK:T_SAFE;v+=K[(kings[0]>>4)*8+(kings[0]&7)]-K[(7-(kings[1]>>4))*8+(kings[1]&7)];if(wb>1)v+=30;if(bb>1)v-=30;
+    for(let c=0;c<8;c++){ // passed pawns, and pawns standing behind each other
+      if(wp[c]){const r=31-Math.clz32(wp[c]&-wp[c]),ahead=(1<<r)-1;if(!((bp[c]|(bp[c-1]||0)|(bp[c+1]||0))&ahead))v+=T_PASS[r];if(wp[c]&wp[c]-1)v-=14;}
+      if(bp[c]){const r=31-Math.clz32(bp[c]),ahead=255&~((2<<r)-1);if(!((wp[c]|(wp[c-1]||0)|(wp[c+1]||0))&ahead))v-=T_PASS[7-r];if(bp[c]&bp[c]-1)v+=14;}}
+    if(late&&(v>400||v<-400)){const w=v>0?1:-1,l=kings[w>0?1:0],o=kings[w>0?0:1];v+=w*(8*(6-CENTER[l>>4]-CENTER[l&7])-4*Math.max(Math.abs((l>>4)-(o>>4)),Math.abs((l&7)-(o&7))));} // chase a lone king to the edge
+    return v*side;};
+  const sort=(l,ply,first)=>{const k=kill[ply]||0;const g=l.map(m=>{const c=Math.abs(b[m>>7&127]);return m===first?1e9:c||m>>14===4||m>>14===2?1e8+(m>>14===4?9000:0)+T_VAL[c]*10-T_VAL[Math.abs(b[m&127])]:m===k?9e7:hist[m&16383];});
+    for(let i=1;i<l.length;i++){const m=l[i],x=g[i];let j=i-1;for(;j>=0&&g[j]<x;j--){l[j+1]=l[j];g[j+1]=g[j];}l[j+1]=m;g[j+1]=x;}return l;};
+  const late=()=>out||(++nodes&511)===0&&Date.now()>end&&(out=true);
+  const calm=(a,z,ply)=>{if(late())return 0;const v=worth();if(v>=z)return v;if(v>a)a=v;if(ply>40)return a;
+    for(const m of sort(moves(true),ply,0)){if(v+T_VAL[Math.abs(b[m>>7&127])]+(m>>14===4?800:0)+200<a)continue;if(!go(m))continue;const x=-calm(-z,-a,ply+1);back();if(out)return 0;if(x>=z)return x;if(x>a)a=x;}return a;};
+  const look=(d,a,z,ply)=>{if(late())return 0;const chk=checked(side);if(chk&&ply<24)d++;if(d<=0)return calm(a,z,ply);
+    let best=-1e6,any=false;for(const m of sort(moves(false),ply,0)){const quiet=!b[m>>7&127]&&!(m>>14);if(!go(m))continue;
+      let x;if(!any)x=-look(d-1,-z,-a,ply+1);else{x=-look(d-1,-a-1,-a,ply+1);if(x>a&&x<z)x=-look(d-1,-z,-a,ply+1);}any=true;back();if(out)return 0;
+      if(x>best)best=x;if(x>a)a=x;if(a>=z){if(quiet){kill[ply]=m;hist[m&16383]+=d*d;}break;}}
+    return any?best:chk?-100000+ply:0;};
+  if(opt&&opt.count){const n=d=>{let c=0;for(const m of moves(false))if(go(m)){c+=d>1?n(d-1):1;back();}return c;};return n(opt.count);} // for the test: how many positions this board finds
+  // The first moves are close in value, so a little luck (`wild`) keeps every game from starting the same way.
+  const root=moves(false).filter(m=>{if(!go(m))return false;back();return true;}).map(m=>({m,luck:Math.round((rnd()-.5)*wild),x:0}));if(!root.length)return null;
+  // Going back to a position from earlier in this game counts as a tie, so Grumble does not shuffle back and forth when he is ahead.
+  const small=q=>(q>>4)*8+(q&7),mine=legal(s),real=r=>mine.find(m=>m.from===small(r.m&127)&&m.to===small(r.m>>7&127)),been=new Set(opt&&opt.seen);if(been.size)for(const r of root)r.again=been.has(make(s,real(r)).b.join());
+  let pickd=root[0],done=0;
+  for(let d=1;d<=depth&&!out;d++){let a=-1e6,top=null;for(const r of root){if(r.again){r.x=0;if(!top||a<0){a=0;top=r;}continue;}go(r.m);let x;const lo=a-r.luck;if(!top)x=-look(d-1,-1e6,1e6,1);else{x=-look(d-1,-lo-1,-lo,1);if(x>lo)x=-look(d-1,-1e6,-lo,1);}back();if(out)break;r.x=x+r.luck;if(r.x>a||!top){a=r.x;top=r;}}
+    if(top&&(!out||top!==root[0]||d===1))pickd=top;if(!out){done=d;root.sort((p,q)=>(q===top)-(p===top));if(a>90000)break;}}
+  think.last={depth:done,nodes,score:pickd.x};
+  return real(pickd);
+}
+// How strong each game in the tower is. The time is a limit for slow phones; most devices finish sooner.
+const TOWER={expert:{depth:4,ms:1500,wild:24},master:{depth:8,ms:2000,wild:10}};
+// The game asks for a move from a second thread, so the screen stays smooth while Grumble thinks.
+if(typeof importScripts==='function')onmessage=e=>postMessage({n:e.data.n,m:think(e.data.s,{...TOWER[e.data.level],seen:e.data.seen})});
+
 // ---- pawn battle (no kings): win by reaching the last rank ----
 function pawnWinner(s){
   for(let c=0;c<8;c++){if(s.b[c]==='wP'||s.b[c]==='wQ')return 'w';if(s.b[56+c]==='bP'||s.b[56+c]==='bQ')return 'b';}
@@ -179,4 +251,4 @@ function solveSolo(s,stars,maxDepth){
   }
   return null;
 }
-if(typeof module!=='undefined')module.exports={sq,nm,isDark,fromPlace,startPos,legal,make,status,inCheck,attacked,mateIn,solveSolo,bestMove,easyMove,pawnWinner,pawnMove,evaluate,get NODES(){return NODES;}};
+if(typeof module!=='undefined')module.exports={sq,nm,isDark,fromPlace,startPos,legal,make,status,inCheck,attacked,mateIn,solveSolo,bestMove,easyMove,think,TOWER,pawnWinner,pawnMove,evaluate,get NODES(){return NODES;}};

@@ -37,10 +37,11 @@ export const spoken = s => String(s).replace(/(\d+) (?=\d+\/\d)/g, '$1 and ').re
   .replace(/×/g, 'times').replace(/÷/g, 'divided by').replace(/(\d) R (\d)/g, '$1 remainder $2').replace(/(\d)°/g, '$1 degrees').replace(/__/g, 'what');
 
 /* ---------- pictures ---------- */
-const A = '#e4572e', B = '#2478c8', Y = '#f4b52e', K = '#25304a';
-const svg = (w, h, s, label) => `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}" style="--w:${w}">${s}</svg>`;
-const T = (x, y, t, size = 18, more = '') => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="700" fill="${K}" ${more}>${t}</text>`;
-const box = (x, y, w, h, f = '#fff', more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${K}" stroke-width="2" ${more}/>`;
+const A = '#e4572e', B = '#2478c8', K = '#25304a';
+export {A as RED, B as BLUE, K as INK};
+export const svg = (w, h, s, label) => `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}" style="--w:${w}">${s}</svg>`;
+export const T = (x, y, t, size = 18, more = '') => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="700" fill="${K}" ${more}>${t}</text>`;
+export const box = (x, y, w, h, f = '#fff', more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${K}" stroke-width="2" ${more}/>`;
 export const pics = {
   groups(g, s) { // g boxes with s dots in each
     const cols = s > 4 ? 3 : 2, w = cols * 24 + 14, h = Math.ceil(s / cols) * 24 + 14, per = Math.min(g, 5); let o = '';
@@ -59,7 +60,8 @@ export const pics = {
     f.forEach((s, i) => { for (let j = 0; j < s.length; j++) o += T(60 + (n - s.length + j) * 20, 28 + i * 32, s[j], 26); });
     return svg(60 + n * 20 + 4, 76, o + T(22, 60, op, 26) + `<path d="M8 70H${50 + n * 20}" stroke="${K}" stroke-width="3"/>`, 'the two numbers lined up');
   },
-  between(lo, hi, v) { const X = n => 50 + (n - lo) * 320 / (hi - lo), mid = (lo + hi) / 2; return svg(420, 84, `<path d="M30 46H390" stroke="${K}" stroke-width="3"/>` + [lo, mid, hi].map((n, i) => `<path d="M${X(n)} ${i === 1 ? 38 : 34}V${i === 1 ? 54 : 58}" stroke="${K}" stroke-width="3"/>` + T(X(n), 78, comma(n), i === 1 ? 14 : 18)).join('') + `<circle cx="${X(v)}" cy="46" r="8" fill="${A}"/>`, 'where the number sits between two round numbers'); },
+  between(lo, hi, v, part) { if (part != null) return svg(420, 84, `<path d="M30 46H390" stroke="${K}" stroke-width="3"/><path d="M210 38V54" stroke="${K}" stroke-width="3"/>` + [lo, hi].map((n, i) => `<path d="M${50 + i * 320} 34V58" stroke="${K}" stroke-width="3"/>` + T(50 + i * 320, 78, n)).join('') + `<circle cx="${50 + part * 320}" cy="46" r="8" fill="${A}"/>`, 'where the number sits between two round numbers');
+    const X = n => 50 + (n - lo) * 320 / (hi - lo), mid = (lo + hi) / 2; return svg(420, 84, `<path d="M30 46H390" stroke="${K}" stroke-width="3"/>` + [lo, mid, hi].map((n, i) => `<path d="M${X(n)} ${i === 1 ? 38 : 34}V${i === 1 ? 54 : 58}" stroke="${K}" stroke-width="3"/>` + T(X(n), 78, comma(n), i === 1 ? 14 : 18)).join('') + `<circle cx="${X(v)}" cy="46" r="8" fill="${A}"/>`, 'where the number sits between two round numbers'); },
   chart(n) { const names = ['ones', 'tens', 'hundreds', 'thousands', 'ten thousands', 'hundred thousands'], d = String(n).split(''); return svg(d.length * 78 + 8, 84, d.map((c, i) => { const w = names[d.length - 1 - i].split(' '); return box(4 + i * 78, 4, 78, 76, i % 2 ? '#dcecfb' : '#ffe9b8') + T(43 + i * 78, 38, c, 28) + w.map((t, j) => T(43 + i * 78, w.length > 1 ? 56 + j * 15 : 63, t, 13)).join(''); }).join(''), 'each digit with the name of its place'); },
   bars(list) { return svg(368, list.length * 46 + 2, list.map(([n, d], i) => { let o = ''; for (let j = 0; j < d; j++) o += box(4 + j * 360 / d, 4 + i * 46, 360 / d, 38, j < n ? (i ? B : A) : '#fff'); return o; }).join(''), 'fraction bars cut into equal parts'); },
   fline(d, to, n) { const X = k => 24 + k * 372 / (d * to); let o = `<path d="M10 40H410" stroke="${K}" stroke-width="3"/>`; for (let k = 0; k <= d * to; k++) o += `<path d="M${X(k)} ${k % d ? 32 : 26}V${k % d ? 48 : 54}" stroke="${K}" stroke-width="${k % d ? 2 : 3.500}"/>` + (k % d ? '' : T(X(k), 76, k / d)); return svg(420, 82, o + `<circle cx="${X(n)}" cy="40" r="9" fill="${A}"/>`, 'a number line with a dot'); },
@@ -80,24 +82,27 @@ export const pics = {
   solid(l, w, h) { const u = Math.min(24, 170 / l, 100 / h), W = l * u, H = h * u, D = Math.min(70, w * u * .5), y = 8 + D; return svg(W + D + 70, H + D + 40, `<g stroke="${K}" stroke-width="2.500" stroke-linejoin="round"><path d="M8 ${y}h${W}v${H}h-${W}z" fill="#ffe9b8"/><path d="M8 ${y}l${D} -${D}h${W}l-${D} ${D}z" fill="#fff6dd"/><path d="M${8 + W} ${y}l${D} -${D}v${H}l-${D} ${D}z" fill="#dcecfb"/></g>` + T(8 + W / 2, y + H + 24, l) + T(W + D / 2 + 26, y + H - D / 2 + 16, w) + T(W + D + 32, 14 + H / 2, h), 'a box with its length, width and height marked'); },
 };
 const parts = n => [...String(n)].map((d, i, a) => +d * 10 ** (a.length - 1 - i)).filter(Boolean);
-const fr = (n, d) => `${n}/${d}`, gcd = (a, b) => b ? gcd(b, a % b) : a, dc = (n, p) => String(+(n / 10 ** p).toFixed(p));
-const low = (n, d) => { const g = gcd(n, d); return d === g ? String(n / g) : fr(n / g, d / g); };
-const also = (n, d) => gcd(n, d) > 1 ? `, or ${low(n, d)}` : ''; // the simpler name, when there is one
+export const fr = (n, d) => `${n}/${d}`, gcd = (a, b) => b ? gcd(b, a % b) : a, dc = (n, p) => String(+(n / 10 ** p).toFixed(p));
+export const low = (n, d) => { const g = gcd(n, d); return d === g ? String(n / g) : fr(n / g, d / g); };
+export const also = (n, d) => gcd(n, d) > 1 ? `, or ${low(n, d)}` : ''; // the simpler name, when there is one
 
 /* ---------- questions ---------- */
 const NAMES = ['Mia', 'Leo', 'Asha', 'Sam', 'Tara', 'Ben', 'Noor', 'Eli'], THINGS = ['stickers', 'marbles', 'shells', 'cards', 'beads', 'stamps'];
+const num = v => typeof v === 'number' ? comma(v) : v;
+export const pick = o => ({type: 'pick', ...o});
+/* ask(): one answer with wrong answers a child might really reach. Early in a level it is a choice, later it is typed.
+   slots: '' one number, 'frac' top and bottom, 'mixed' whole, top and bottom, 'rem' answer and remainder. */
+export const ask = (frac, o, wrong = [], slots = '', dot = false) => {
+  const answer = num(o.answer), choices = [answer], add = v => { v = num(v); const x = valueOf(v); if (choices.length < 4 && (typeof x === 'string' ? / R /.test(x) : x > 0 || valueOf(answer) === 0) && !/NaN|Infinity|undefined/.test(v) && !choices.some(c => sameAnswer(c, v))) choices.push(v); };
+  wrong.forEach(add); const v = valueOf(answer), p = (String(answer).split('.')[1] || '').length;
+  for (let i = 1; choices.length < 4; i++) { if (slots === 'frac') { const [n, d] = answer.split('/').map(Number); add(fr(n + i, d)); add(fr(n, d + i)); } else if (slots === 'mixed') { const [, w, n, d] = answer.match(/^(\d+) (\d+)\/(\d+)$/).map(Number); add(`${w + i} ${n}/${d}`); } else if (slots === 'rem') { const [q, r] = answer.split(' R ').map(Number); add(`${q + i} R ${r}`); } else { add(dc(Math.round(v * 10 ** p) + i, p)); add(dc(Math.round(v * 10 ** p) - i, p)); } }
+  choices.sort((a, b) => { const x = valueOf(a), y = valueOf(b); return typeof x === 'number' ? x - y : parseInt(x) - parseInt(y); });
+  return {type: frac >= .66 ? 'pad' : 'pick', slots, dot: dot || !!o.dollars, ...o, answer, choices};
+};
+const makeAsk = ask;
 export function upperQuestion(skill, lv, frac, R) {
-  const one = a => a[R(0, a.length - 1)], num = v => typeof v === 'number' ? comma(v) : v;
-  /* ask(): one answer with wrong answers a child might really reach. Early in a level it is a choice, later it is typed.
-     slots: '' one number, 'frac' top and bottom, 'mixed' whole, top and bottom, 'rem' answer and remainder. */
-  const ask = (o, wrong = [], slots = '') => {
-    const answer = num(o.answer), choices = [answer], add = v => { v = num(v); const x = valueOf(v); if (choices.length < 4 && (typeof x === 'string' ? / R /.test(x) : x > 0 || valueOf(answer) === 0) && !/NaN|Infinity|undefined/.test(v) && !choices.some(c => sameAnswer(c, v))) choices.push(v); };
-    wrong.forEach(add); const v = valueOf(answer), p = (String(answer).split('.')[1] || '').length;
-    for (let i = 1; choices.length < 4; i++) { if (slots === 'frac') { const [n, d] = answer.split('/').map(Number); add(fr(n + i, d)); add(fr(n, d + i)); } else if (slots === 'mixed') { const [, w, n, d] = answer.match(/^(\d+) (\d+)\/(\d+)$/).map(Number); add(`${w + i} ${n}/${d}`); } else if (slots === 'rem') { const [q, r] = answer.split(' R ').map(Number); add(`${q + i} R ${r}`); } else { add(dc(Math.round(v * 10 ** p) + i, p)); add(dc(Math.round(v * 10 ** p) - i, p)); } }
-    choices.sort((a, b) => { const x = valueOf(a), y = valueOf(b); return typeof x === 'number' ? x - y : parseInt(x) - parseInt(y); });
-    return {type: frac >= .66 ? 'pad' : 'pick', slots, dot: skill === 'dec' || !!o.dollars, ...o, answer, choices};
-  };
-  const pick = o => ({type: 'pick', ...o});
+  const one = a => a[R(0, a.length - 1)];
+  const ask = (o, wrong, slots) => makeAsk(frac, o, wrong, slots, skill === 'dec');
   const G = {
     mul() {
       let a, b;
