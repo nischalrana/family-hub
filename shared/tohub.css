@@ -9,3 +9,7 @@
 .tohub+.tovoice{margin-left:8px}:is(.top,#top) .tohub+.tovoice{margin-left:0}.in .tohub+.tovoice{margin-left:-10px}
 .tohub.corner+.tovoice{position:absolute;top:max(10px,env(safe-area-inset-top));left:calc(max(10px,env(safe-area-inset-left)) + 112px);z-index:5;margin:0}
 @media(max-width:560px){:is(.top,#top) .tovoice span{position:static;width:auto;height:auto;clip-path:none}:is(.top,#top) .tovoice{gap:5px;padding-inline:9px 11px;font-size:16px}}
+/* On a game's map after Back was pressed during a level (shared/back.js) */
+.keepon{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;min-height:56px;padding:8px 30px;border:3px solid #fff;border-radius:28px;background:#1f3a56;color:#fff;font:700 21px/1.1 "Baloo 2","Trebuchet MS",sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);white-space:nowrap;cursor:pointer}
+.keepon:focus-visible{outline:4px solid #ffb703;outline-offset:2px}.keepon.in{position:static;transform:none;display:block;margin:16px auto 0;box-shadow:none}
+body:has(.nav) .keepon{bottom:calc(76px + env(safe-area-inset-bottom))}

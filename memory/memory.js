@@ -5,6 +5,7 @@ import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, tod
 import {startCloud} from '../shared/cloud.js';
 import {askParent} from '../shared/unlock.js';
 import {track} from '../shared/screen.js';
+import {levels, trail} from '../shared/back.js';
 import {speech} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
 import {creature, stageOf} from '../math/art.js';
@@ -34,7 +35,7 @@ track('memory', () => kid ? [kid] : []);
 /* ---------- who, and the mountain ---------- */
 const show = id => { for (const x of ['who', 'home', 'play']) $('#' + x).hidden = x !== id; shut(); };
 const friend = k => { const f = prefs(k.id), b = f['b_' + f.theme], c = progress('math', k.id).cr; return b && c[b] ? creature(b, stageOf(c[b].g), {hat: f['h_' + b], label: false}) : creature(k.start === 'early' ? 'rabi' : 'tashi', 0, {label: false}); };
-function who() { bank(); quiet(); G = null; kid = null; show('who'); $('#players').innerHTML = kids().map(k => `<button data-a="kid" data-k="${esc(k.id)}">${friend(k)}${esc(k.name)}<small>${num(P(k.id).c.points || 0)} points climbed</small></button>`).join(''); }
+function who() { bank(); quiet(); G = null; kid = null; show('who'); trail(); $('#players').innerHTML = kids().map(k => `<button data-a="kid" data-k="${esc(k.id)}">${friend(k)}${esc(k.name)}<small>${num(P(k.id).c.points || 0)} points climbed</small></button>`).join(''); }
 const row = n => [1, 2, 3].map(k => `<span class="${k <= n ? 'f' : ''}">★</span>`).join('');
 const chips = () => { $('#chips').innerHTML = `<button class="chip" data-a="read" aria-pressed="${!!prefs(kid).read}">Read aloud</button><button class="chip" data-a="who">Change player</button>`; };
 // The path up the mountain. The buddy stands as far along as the child has climbed.
@@ -45,7 +46,7 @@ function mountain(pts) { const at = campOf(pts), next = CAMPS[at + 1], part = ne
   ${PATH.map(([x, y], i) => `<path d="M${x} ${y}v-20h15l-4 5 4 5h-15" fill="${i <= at ? '#ffc72c' : '#fff'}" stroke="#2b3470" stroke-width="2.500" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="4.500" fill="${i <= at ? '#ffc72c' : '#fff'}" stroke="#2b3470" stroke-width="2.500"/>`).join('')}<g transform="translate(${x - 24} ${y - 47}) scale(.24)">${pal().replace('<svg', '<svg width="200" height="200" x="0" y="0"')}</g></svg><p><b>${CAMPS[at][1]}</b> ${num(pts)} points. ${next ? `${num(next[0] - pts)} more to ${next[1]}.` : 'You climbed all the way up!'}</p>`; }
 // The buddy at the top of the page and on the path.
 function climb() { const b = buddy(); $('#buddy').innerHTML = pal(b); $('#with').textContent = `${b.name} ${b.is}`; $('#climb').innerHTML = mountain(P().c.points || 0); }
-function home() { bank(); quiet(); G = null; show('home'); const p = P(), st = starsOf(p), open = openTo(p, start()), up = nextBoard(p, start(), last), f = facts(p);
+function home() { bank(); quiet(); G = null; show('home'); trail(); const p = P(), st = starsOf(p), open = openTo(p, start()), up = nextBoard(p, start(), last), f = facts(p);
   $('#hello').textContent = `Hi, ${K()?.name || 'friend'}!`; $('#total').textContent = `★ ${Object.values(st).reduce((a, b) => a + b, 0)} of ${STARS} stars`; chips();
   $('#next').innerHTML = `<button class="up" data-a="open" data-t="${up.set}" data-n="${up.lv}"><i>${draw(up.set, '0')}</i><span><b>Play: ${SETS[up.set].name}</b>Level ${up.lv}: ${about(LEVELS[up.lv - 1])}</span></button>`;
   climb();
@@ -64,12 +65,16 @@ function buddies() { reader.stop(); const now = buddy().id; card(`<h2>Who climbs
 /* ---------- playing ---------- */
 const tile = i => $(`#board [data-i="${i}"]`);
 function open(set, lv) { const same = G && !finished(G); bank(); if (!same) { const g = games(kid, 'memory'); if (!more && !g.open) return stop(g.hide ? 'Games are closed today.' : 'Chores first, then games.', `${g.left ? `${g.left} to go. ` : ''}The mountain will wait for you.`, 'Grown-up: open for now'); if (timeUp()) return stop('Time for a break', 'Great climbing today! The mountain will be here next time.', 'Grown-up: 10 more minutes'); }
-  quiet(); G = deal(set, lv); last = set; show('play'); $('#title').textContent = `${SETS[set].name} · Level ${lv}`;
-  $('#board').className = SETS[set].fill ? 'fill' : ''; $('#board').innerHTML = G.tiles.map((k, i) => `<button class="tile" data-a="tile" data-i="${i}"><span class="in"><span class="back"></span><span class="front">${draw(set, k)}</span></span></button>`).join(''); fit(); scrollTo(0, 0); paint();
-  const L = G.L, find = L.of > 2 ? 'Find 3 tiles that are the same.' : L.twins ? `Look closely! ${{animals: 'A fox and a fox with glasses', cars: 'A car and a car with a flag', shapes: 'A star and a hollow star', patterns: 'Light dots and dark dots'}[set]} are different.` : 'Find two tiles that are the same.';
+  quiet(); G = deal(set, lv); last = set; lay(); firstLook(); }
+function lay() { const {set, L: {lv}} = G; show('play'); trail(); $('#title').textContent = `${SETS[set].name} · Level ${lv}`;
+  $('#board').className = SETS[set].fill ? 'fill' : ''; $('#board').innerHTML = G.tiles.map((k, i) => `<button class="tile" data-a="tile" data-i="${i}"><span class="in"><span class="back"></span><span class="front">${draw(set, k)}</span></span></button>`).join(''); fit(); scrollTo(0, 0); paint(); }
+function firstLook() { const {set, L} = G, find = L.of > 2 ? 'Find 3 tiles that are the same.' : L.twins ? `Look closely! ${{animals: 'A fox and a fox with glasses', cars: 'A car and a car with a flag', shapes: 'A star and a hollow star', patterns: 'Light dots and dark dots'}[set]} are different.` : 'Find two tiles that are the same.';
   // Every board starts face up. The look is free: only the Peek button counts as a peek.
   msg('Look! Where is everything?', 'eyes'); say('Look! Where is everything?'); lookAt(L.look * 1000, () => { sfx([523, 392]); msg(find); say(find); });
   fit(); paint(); } // again, now that the words above the board are in place
+// The Back button goes to the map and keeps the board (shared/back.js). A look that was cut short starts again.
+levels({playing: () => !!G, who: () => kid, leave() { const g = G && !finished(G) && G; home(); if (!g) return;
+  return () => { G = {...g, show: false, up: g.miss ? [] : g.up, miss: false}; lay(); if (g.show && !g.turns && !g.up.length && !g.found.length) return firstLook(); msg('Welcome back! Where were they?'); fit(); paint(); }; }});
 const EYES = '<svg viewBox="0 0 84 44" aria-hidden="true"><g fill="#fff" stroke="#2b3470" stroke-width="4"><ellipse cx="22" cy="22" rx="18" ry="19"/><ellipse cx="62" cy="22" rx="18" ry="19"/></g><g class="pup" fill="#2b3470"><circle cx="22" cy="24" r="9"/><circle cx="62" cy="24" r="9"/></g></svg>';
 function msg(t, kind = '') { $('#msg').innerHTML = `${kind === 'eyes' ? EYES : ''}<span>${esc(t)}</span>`; $('#msg').className = kind; }
 function paint() { const all = G.show, g = goal(G.L); document.querySelectorAll('#board .tile').forEach((e, i) => { const got = G.found.includes(i), on = all || got || G.up.includes(i), n = cap(nameOf(G.set, G.tiles[i])), spot = `Row ${Math.floor(i / G.cols) + 1}, column ${i % G.cols + 1}`;
