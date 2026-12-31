@@ -62,19 +62,28 @@ function home(){
   $('cast').innerHTML='KQRBNP'.split('').map(t=>`<div><b class="glyph wg">${G_(t)}</b><span>${CHARS[t].name}</span></div>`).join('');
   const got=Object.values(P.stars).reduce((a,b)=>a+b,0);
   // The next level to play is always in sight, so nobody has to look for it further down.
-  const up=LEVELS.find(l=>!P.stars[l.id])||LEVELS.find(l=>P.stars[l.id]<3)||LEVELS.at(-1);
+  const open=LEVELS.filter(l=>isOpen(l,P.stars)),up=open.find(l=>!P.stars[l.id])||open.find(l=>P.stars[l.id]<3)||open.at(-1);
   $('up').dataset.lv=up.id;$('up').innerHTML=`<b class="glyph wg" style="font-size:1.7em;line-height:1">${G_(up.ch)}</b><span>Play: ${lname(up)}<small>${WORLDS.find(w=>w.id===up.w).name}</small></span>`;
-  $('total').innerHTML=`<i>\u2605</i> ${got} of ${LEVELS.length*3} stars`;
+  $('total').innerHTML=`<i>\u2605</i> ${got} of ${open.length*3} stars`;
+  tower();
   $('badges').innerHTML=BADGES.map(b=>`<span class="badge${b.test(P.stars)?' on':''}">${b.name}</span>`).join('');
   $('tVoice').setAttribute('aria-pressed',P.voice);$('tMoves').setAttribute('aria-pressed',P.moves);
   $('worlds').innerHTML=WORLDS.map(w=>{
     const ls=LEVELS.filter(l=>l.w===w.id);
-    return `<article class="world"><h2 style="background:${w.color}">${w.id}. ${w.name}<small>${w.blurb}</small></h2><div class="lvls">${ls.map((l,i)=>{
+    const shut=w.opens&&!isOpen(ls[0],P.stars);
+    return `<article class="world${w.opens?' tower':''}"${w.opens?' id="tower"':''}><h2 style="background:${w.color}">${w.id}. ${w.name}<small>${shut?`Win \u201c${LEVELS.find(l=>l.id===w.opens).title}\u201d to open`:w.blurb}</small></h2><div class="lvls">${ls.map((l,i)=>{
       const n=P.stars[l.id]||0,st=[1,2,3].map(k=>`<span class="${k<=n?'f':''}">\u2605</span>`).join('');
       const lab=l.title||('Level '+(i+1));
+      if(shut)return `<button class="lv wide shut" data-lv="${l.id}" aria-label="${lab}, locked">${LOCK}<span>${lab}</span></button>`;
       return `<button class="lv${l.challenge?' ch':''}${l.title?' wide':''}" data-lv="${l.id}" aria-label="${lab}, ${n} stars"><b class="glyph wg">${G_(l.ch)}</b><span>${lab}</span><em>${st}</em></button>`;}).join('')}</div></article>`;}).join('');
   window.scrollTo(0,0);
 }
+// The two hardest games are always in sight from the top of the map: first as a goal, then as an open door.
+const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/><rect x="4" y="10.500" width="16" height="11" rx="3" fill="currentColor"/></svg>',CASTLE='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 30V13L5 11V3h5v3h3.500V3h5v3H22V3h5v8l-2 2v17z" fill="#2b1d14"/><path d="M13 30v-7a3 3 0 0 1 6 0v7zM14.500 13h3v5h-3z" fill="#ffc93c"/></svg>';
+function tower(){const g=LEVELS.filter(l=>l.w===5),open=isOpen(g[0],P.stars),won=g.filter(l=>P.stars[l.id]>1).length,b=$('goal');b.classList.toggle('open',open);
+  b.innerHTML=`${CASTLE}<span>${open?'Grumble\u2019s Tower is open!':'Next big goal: Grumble\u2019s Tower'}<small>${!open?'Win \u201cFull game: hard\u201d to open two harder games':won===2?'You beat every Grumble there is':`${won} of 2 harder games won`}</small></span>`;}
+const needs=()=>{home();const t='The tower is still closed.';overlay(t,null,'Win \u201cFull game: hard\u201d to open two harder games against Grumble.',null,[[P.stars['4-4']?'Play the hard game':'Go to my next level',()=>openLevel(P.stars['4-4']?'4-5':$('up').dataset.lv),'go'],['Map',home]]);speak(t+' Win the hard game to open it.');};
+$('goal').onclick=()=>$('tower').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 $('worlds').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b)openLevel(b.dataset.lv);});
 $('up').onclick=()=>openLevel($('up').dataset.lv);
 $('tVoice').onclick=()=>{P.voice=!P.voice;save();$('tVoice').setAttribute('aria-pressed',P.voice);if(P.voice)speak('Read aloud is on.');else try{speechSynthesis.cancel();}catch(e){}};
@@ -96,6 +105,7 @@ function rest(){home();const t='Great playing today! King Kip and his friends ar
 async function askMore(){if(await askParent()){more+=10;home();}}
 function openLevel(id){
   const L=LEVELS.find(l=>l.id===id);if(!L)return home();
+  if(!isOpen(L,P.stars))return needs();
   bank();const g=games(kid,'chess');if(!more&&(!G||G.over)&&!g.open)return choresFirst(g);if((!G||G.over)&&timeUp())return rest();
   const s=L.type==='game'?startPos():fromPlace(L.place,'w');
   G={L,s,hist:[],sel:null,stars:new Set((L.stars||[]).map(sq)),moves:0,hints:0,wrong:0,over:false,busy:false,step:1,last:null,hint:null,pop:-1,par:0};
@@ -213,17 +223,34 @@ function endVs(){
   return false;
 }
 function computer(){
-  msg('Grumble is thinking\u2026','',false);
+  const me=G;msg('Grumble is thinking\u2026','',false);
   later(()=>{
     const s=G.s,lv=G.L.level;let r;
     if(G.L.type==='pawns')r=pawnMove(s,lv==='easy'?1:4,lv==='easy'?150:0);
+    else if(TOWER[lv]){G.busy=true;return deep(s,lv).then(m=>{if(G===me){G.busy=false;reply(m);draw();}});}
     else r=lv==='easy'?easyMove(s):lv==='medium'?bestMove(s,2,50):bestMove(s,3,0);
-    if(r){G.s=make(s,r);G.last=r;G.pop=r.to;r.cap?sfx.cap():sfx.move();}
+    reply(r);
+  },420);
+}
+function reply(r){
+    if(r){G.s=make(G.s,r);G.last=r;G.pop=r.to;r.cap?sfx.cap():sfx.move();}
     if(endVs())return;
     if(inCheck(G.s,'w'))msg('Check! Grumble is attacking King Kip. Protect him!','bad');
     else if(r&&r.cap)msg('Grumble captured your '+PNAME[r.cap[1]]+'. Your turn!','');
     else msg('Your turn!','',false);
-  },420);
+}
+/* The tower's two opponents look much further ahead, so they think on a second thread (engine.js again) and the screen never freezes.
+   Where that is not possible, or it does not answer, Grumble thinks here with less time. */
+let brain=null,asks=0,patience=0;
+function deep(s,level){
+  const seen=G.hist.map(h=>h.s.b.join()),here=()=>think(s,{...TOWER[level],ms:700,seen}),n=++asks;
+  clearTimeout(patience); // a game left while he was thinking
+  return new Promise(done=>{
+    const off=patience=setTimeout(()=>{quit();done(here());},TOWER[level].ms+4000),quit=()=>{try{brain&&brain.terminate();}catch(e){}brain=null;};
+    try{brain=brain||new Worker('engine.js');brain.onmessage=e=>{if(e.data.n!==n)return;clearTimeout(off);const m=e.data.m;done(m?legal(s).find(x=>x.from===m.from&&x.to===m.to):here());};
+      brain.onerror=()=>{clearTimeout(off);quit();done(here());};brain.postMessage({n,s,level,seen});}
+    catch(e){clearTimeout(off);quit();done(here());}
+  });
 }
 function hint(){
   if(!G||G.over||G.busy)return;const s=G.s,T=G.L.type;let m=null;
@@ -232,7 +259,7 @@ function hint(){
   else if(T==='escape')m=legal(s).sort((a,b)=>(b.cap?1:0)-(a.cap?1:0))[0];
   else if(T==='mate')m=mateIn(s,G.step===1?G.L.n:1);
   else if(T==='pawns')m=pawnMove(s,3,0);
-  else m=bestMove(s,2,0);
+  else m=TOWER[G.L.level]?think(s,{depth:5,ms:500}):bestMove(s,2,0);
   if(!m)return msg('Hmm, I can\u2019t find a hint here. Try Start over.','');
   G.hints++;G.hint=m;G.sel=m.from;
   msg('Try moving '+pieceName(m.piece)+' to the glowing square.','good');draw();
@@ -258,15 +285,15 @@ function win(n,text,title){
   const before=BADGES.filter(b=>b.test(P.stars)).map(b=>b.id);
   const coins=record(G.L.id,n);
   const nb=BADGES.find(b=>b.test(P.stars)&&!before.includes(b.id));
-  const i=LEVELS.indexOf(G.L),next=LEVELS[i+1],id=G.L.id;
+  const i=LEVELS.indexOf(G.L),after=LEVELS[i+1],next=after&&isOpen(after,P.stars)?after:null,id=G.L.id,opened=id==='4-5'&&n>1&&before.every(b=>b!=='g3');
   sfx.win();
   setTimeout(()=>{
     if(!G||G.L.id!==id)return;
     const tt=title||(n===3?'Super!':n===2?'Great job!':'You did it!');
     const extra=n<3&&G.par&&G.moves>G.par?` Can you do it in ${G.par} moves for three stars?`:(n<3&&G.hints&&G.L.type!=='game'?' Try again without a hint for three stars!':'');
-    overlay(tt,n,text+extra+(coins?` You earned ${coins} Math Quest coins!`:''),nb&&nb.name,[next?['Next level',()=>openLevel(next.id),'go']:['Back to the map',home,'go'],['Play again',()=>openLevel(id)],['Map',home]]);
+    overlay(tt,n,text+extra+(coins?` You earned ${coins} Math Quest coins!`:'')+(opened?' Grumble\u2019s Tower is open: two harder games!':''),nb&&nb.name,[next?[opened?'Go to the tower':'Next level',()=>openLevel(next.id),'go']:['Back to the map',home,'go'],['Play again',()=>openLevel(id)],['Map',home]]);
     if(n>1||G.L.type!=='game')confetti();
-    speak(text+(n===3?' Three stars!':'')+(nb?' You earned the '+nb.name+' badge!':''));
+    speak(text+(n===3?' Three stars!':'')+(nb?' You earned the '+nb.name+' badge!':'')+(opened?' Grumble\u2019s Tower is open!':''));
   },650);
 }
 function lose(text){

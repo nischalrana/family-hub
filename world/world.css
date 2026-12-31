@@ -20,6 +20,9 @@ body{color:var(--ink);background:var(--sea);user-select:none;-webkit-user-select
 .name.it{background:#1c9a55;color:#fff;font-size:clamp(20px,4vmin,30px);padding:2px 14px;border-radius:14px;z-index:2;white-space:normal;text-align:center;width:max-content;max-width:88%}
 .name.it.tell{background:var(--hot)}
 #zoom{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:10px;border:0;border-radius:16px;min-height:48px;padding:6px 16px;font-weight:800;background:#fff;color:var(--ink);box-shadow:0 4px 0 rgba(22,56,77,.3)}
+/* The switch for capitals, once they have opened. Gold means on. */
+#caps{position:absolute;left:max(10px,env(safe-area-inset-left));top:10px;border:3px solid #fff;border-radius:16px;min-height:46px;padding:4px 14px;font-weight:800;background:#fff;color:var(--ink);box-shadow:0 4px 0 rgba(22,56,77,.3);z-index:2}#caps[aria-pressed=true]{background:#ffc72c}
+.btn.gold{background:#ffc72c;color:var(--ink);box-shadow:0 6px 0 #c98a00}.newtag{background:#ffc72c;border-radius:99px;padding:2px 16px;font-weight:800}
 #ask{background:#fff;border-top:6px solid var(--hot);padding:10px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:grid;gap:10px;justify-items:center;z-index:3}
 .say{display:flex;gap:12px;align-items:center;justify-content:center;min-height:66px;width:min(860px,100%)}
 .say h1{font-size:clamp(26px,5vmin,40px);font-weight:800}

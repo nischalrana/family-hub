@@ -1,4 +1,5 @@
 import {SKILLS, openRatings, cap, nextRating, pickSkill, makeQuestion, finished, sameAnswer, spoken} from './skills.js';
+import {TOPICS, TOP, ratings, ready, nextTopic, challengeQuestion} from './challenge.js';
 import {CREATURES, HATS, STAGES, GROW, stageOf, creature, THEMES, scene} from './art.js';
 import {store, kids, settings, prefs, savePrefs, progress, slice, saveSlice, today} from '../shared/store.js';
 import {startCloud} from '../shared/cloud.js';
@@ -9,7 +10,7 @@ import {speech, TALK} from '../shared/speech.js';
 import {games} from '../chores/logic.js';
 import {cue} from '../shared/fit.js';
 
-const $ = s => document.querySelector(s), app = $('#app'), over = $('#over'), G = 'math';
+const $ = s => document.querySelector(s), app = $('#app'), over = $('#over'), G = 'math', HARD = 'challenge';
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const PETS = th => Object.keys(CREATURES).filter(k => CREATURES[k].th === th);
 export const RANKS = [[0, 'Explorer'], [300, 'Scout'], [900, 'Ranger'], [2000, 'Hero'], [4000, 'Master'], [7500, 'Champion']];
@@ -25,6 +26,7 @@ const BADGES = {
   try10: ['Never Gives Up', 'Fix 10 answers on a second try', p => p.c.fixed >= 10], up3: ['Skill Climber', 'Reach 3 new skill levels', p => p.c.ups >= 3], up12: ['Skill Champion', 'Reach 12 new skill levels', p => p.c.ups >= 12],
   brave: ['Growing Up', 'Help a creature grow', p => Object.values(p.cr).some(c => c.g >= GROW[1])], mighty: ['Mighty Friend', 'Grow a creature all the way', p => Object.values(p.cr).some(c => c.g >= GROW[2])],
   dino: ['Dino Keeper', 'Befriend all 6 dinosaurs', p => PETS('dino').every(k => p.cr[k])], space: ['Star Keeper', 'Befriend all 6 space friends', p => PETS('space').every(k => p.cr[k])], peak: ['Mountain Keeper', 'Befriend all 6 mountain friends', p => PETS('peak').every(k => p.cr[k])],
+  dare: ['Challenger', 'Win a challenge battle', p => p.c.dares >= 1], dare10: ['Challenge Champion', 'Win 10 challenge battles', p => p.c.dares >= 10],
   team: ['Super Team', 'Win a battle together', p => p.c.team >= 1],
 };
 let kid = null, view = 'who', B = null, pickHat = null, shown = 0, lastBeat = 0, extra = 0;
@@ -73,11 +75,12 @@ addEventListener('resize', () => { layMap(); fitQ(); }); document.fonts?.ready.t
 
 function starter() { const th = pf().theme, c = [STOPS[th][0][1], STOPS[th][1][1], STOPS[th][2][1]]; sheet(`<h2>Who will travel with you?</h2><div class="quests">${c.map(k => `<button data-a="start" data-k="${k}">${creature(k, 0, {label: false})}${CREATURES[k].n}<small>Loves ${SKILLS[loves(kid, k)].n.toLowerCase()}</small></button>`).join('')}</div>${window.NOHUB ? '' : `<div class="row">${home()}</div>`}`); say('Who will travel with you?'); }
 const ratingsOf = id => { const p = P(id), o = {}; for (const k in p.skills) if (p.skills[k].rate) o[k] = p.skills[k].rate; return openRatings(o, kids().find(k => k.id === id)?.start); };
+const hardOf = id => ratings(progress(HARD, id).skills, kids().find(k => k.id === id)?.start), namesOf = q => (TOPICS[q.skill] || SKILLS[q.skill]).levels;
 const lastAt = id => Object.fromEntries(Object.entries(P(id).skills).map(([k, v]) => [k, v.at]));
 function stopSheet(i) { const th = pf().theme, [n, c, story] = STOPS[th][i], p = P(), w = p.map[th + i] || 0, done = p.map[th + i + 'g'];
   if (w >= 2 && !done) { say(`${CREATURES[c].n} wants to meet you!`); return sheet(`<h2>${CREATURES[c].n} is here!</h2><div class="big">${creature(c, 1)}</div><p>Win this friendly battle to finish ${n}.</p><div class="row">${btn('fight', 'Let\u2019s go!', '', `data-i="${i}" data-s="${loves(kid, c)}" data-g="1" data-f="${c}"`)}${btn('close', 'Not yet', 'alt')}</div>`); }
-  const r = ratingsOf(kid), at = lastAt(kid), all = Object.keys(r), going = all.filter(k => !finished(k, r)), open = going.length > 1 ? going : all, fav = loves(kid, c), a = r[fav] ? fav : open[0], b = open.filter(k => k !== a).sort((x, y) => (at[x] || 0) - (at[y] || 0) || Math.random() - .5)[0], wild = PETS(th).filter(k => k !== buddyOf(kid));
-  sheet(`<h2>${n}</h2><p>${story}</p><h3>Pick your path</h3><div class="quests">${[a, b, 'mix'].map((s, j) => { const f = wild[(i + j + w) % wild.length]; return `<button data-a="fight" data-i="${i}" data-s="${s}" data-f="${f}">${creature(f, 0, {label: false})}${s === 'mix' ? 'Surprise mix' : SKILLS[s].n}<small>${s === 'mix' ? 'A bit of everything, 5 extra coins' : SKILLS[s].levels[Math.floor(r[s]) - 1]}</small></button>`; }).join('')}</div>${btn('close', 'Back to map', 'alt')}`); say(story + ' Pick your path.'); }
+  const r = ratingsOf(kid), at = lastAt(kid), all = Object.keys(r), going = all.filter(k => !finished(k, r)), open = going.length > 1 ? going : all, fav = loves(kid, c), a = r[fav] ? fav : open[0], b = open.filter(k => k !== a).sort((x, y) => (at[x] || 0) - (at[y] || 0) || Math.random() - .5)[0], wild = PETS(th).filter(k => k !== buddyOf(kid)), dare = ready(K().start, r);
+  sheet(`<h2>${n}</h2><p>${story}</p><h3>Pick your path</h3><div class="quests ${dare ? 'four' : ''}">${[a, b, 'mix'].map((s, j) => { const f = wild[(i + j + w) % wild.length]; return `<button data-a="fight" data-i="${i}" data-s="${s}" data-f="${f}">${creature(f, 0, {label: false})}${s === 'mix' ? 'Surprise mix' : SKILLS[s].n}<small>${s === 'mix' ? 'A bit of everything, 5 extra coins' : SKILLS[s].levels[Math.floor(r[s]) - 1]}</small></button>`; }).join('')}${dare ? `<button class="dare" data-a="fight" data-i="${i}" data-s="${HARD}" data-f="${wild[(i + 3 + w) % wild.length]}">${creature(wild[(i + 3 + w) % wild.length], 1, {label: false})}Challenge<small>4th and 5th grade, 10 extra coins</small></button>` : ''}</div>${btn('close', 'Back to map', 'alt')}`); say(story + ' Pick your path.'); }
 
 /* ---------- battle ---------- */
 function limitHit(ids) { const lim = settings().limit; if (!lim) return false; return ids.some(id => ((P(id).days[today()]?.s || 0) / 60) >= lim + extra); }
@@ -87,15 +90,15 @@ function choresFirst(g) { const t = g.hide ? 'Games are closed today.' : 'Chores
 function rest() { sheet(`<h2>Time for a break</h2><div class="big">${creature('rabi', 1)}</div><p>Great playing today! Your friends are resting too. They will be here next time.</p><div class="row">${btn('home', 'All done')}${btn('more', 'Grown-up: 10 more minutes', 'alt')}</div>`); say('Great playing today! Time for a break.'); }
 function fight(o) { const ids = o.ids || [kid]; const g = waiting(ids); if (g) return choresFirst(g); if (limitHit(ids)) return rest();
   const hp = o.ids ? 10 : (K().start === 'early' ? 5 : 7) + (o.guard ? 2 : 0);
-  B = {ids, turn: 0, foe: o.foe, foeStage: o.guard || o.ids ? 1 : 0, hp, max: hp, hearts: 5, focus: o.focus, stop: o.stop, guard: o.guard, th: pf(ids[0]).theme, streak: {}, redo: [], n: 0, coins: 0, xp: 0, ups: [], before: Object.fromEntries(ids.map(id => [id, P(id)])), asked: new Set()};
+  B = {ids, turn: 0, foe: o.foe, foeStage: o.guard || o.ids ? 1 : 0, hp, max: hp, hearts: 5, focus: o.focus, hard: o.focus === HARD, stop: o.stop, guard: o.guard, th: pf(ids[0]).theme, streak: {}, redo: [], n: 0, coins: 0, xp: 0, ups: [], before: Object.fromEntries(ids.map(id => [id, P(id)])), asked: new Set()};
   kid = ids[0]; view = 'battle'; shut(); render(); lastBeat = Date.now(); ask(); }
 const who = () => B.ids[B.turn];
 const bar = (n, m) => `<div class="bar">${Array.from({length: m}, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
 function battleV() { return `<section class="view battle"><div class="field">${scene(B.th)}<button class="tohub corner" data-a="quit">${window.NOHUB ? 'Leave' : `${HOUSE}<span>Games</span>`}</button>${TALK}<div class="side me" id="me"></div><div class="side foe" id="foe"></div></div><div class="ask" id="ask"></div></section>`; }
 function sides() { const id = who(), b = buddyOf(id) || PETS(pf(id).theme)[0]; $('#me').innerHTML = `<div class="tag">${esc(kids().find(k => k.id === id).name)}${B.ids.length > 1 ? '\u2019s turn' : ''}${bar(B.hearts, 5)}</div>${pet(id, b, {label: false})}`; $('#foe').innerHTML = `<div class="tag">${CREATURES[B.foe].n}${bar(B.hp, B.max)}</div>${creature(B.foe, B.foeStage, {flip: true, label: false})}`; }
-function ask() { const id = who(), r = ratingsOf(id); let s, q, tries = 0;
-  const i = B.redo.findIndex(x => x.id === id && x.n <= B.n); s = i >= 0 ? B.redo.splice(i, 1)[0].s : pickSkill(B.focus, r, lastAt(id));
-  do q = makeQuestion(s, Math.min(r[s] || 1, cap(s, r))); while (B.asked.has(q.text + (q.answer)) && ++tries < 12);
+function ask() { const id = who(), r = B.hard ? hardOf(id) : ratingsOf(id); let s, q, tries = 0;
+  const i = B.redo.findIndex(x => x.id === id && x.n <= B.n); s = i >= 0 ? B.redo.splice(i, 1)[0].s : B.hard ? nextTopic(Object.fromEntries(Object.entries(progress(HARD, id).skills).map(([k, v]) => [k, v.at]))) : pickSkill(B.focus, r, lastAt(id));
+  do q = B.hard ? challengeQuestion(s, r[s]) : makeQuestion(s, Math.min(r[s] || 1, cap(s, r))); while (B.asked.has(q.text + (q.answer)) && ++tries < 12);
   B.asked.add(q.text + q.answer); B.q = q; B.miss = 0; clear(); B.lock = false; B.n++; sides(); drawQ(); shown = performance.now(); speakQ(); }
 const speakQ = f => say(B.q.say || [B.q.text, B.q.ask].filter(Boolean).join('. '), f);
 const SPK = '<svg viewBox="0 0 24 24" width="28" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="#fff"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>';
@@ -111,7 +114,7 @@ const boxes = () => { const s = B.typed.map((_, i) => slot(i)); return {frac: ()
 function slots() { document.querySelectorAll('#ask .slot').forEach((e, i) => { e.textContent = shownIn(i); if (B.typed.length > 1) { e.classList.toggle('at', i === B.at); e.setAttribute('aria-label', `${BOXES[B.q.slots][i]}: ${B.typed[i] || 'empty'}`); } }); const k = $('.pad .ok'); if (k) k.textContent = B.typed.some((t, i) => !t && i !== B.at) && B.typed[B.at] ? 'Next' : 'OK'; }
 // Text with its fractions stacked the way they are written on paper. A __ in a fraction is the part to find.
 const mt = (s, gap = '?') => esc(s).replace(/ ([×÷]) /g, '\u00a0$1\u00a0').replace(/(\d+|__)\/(\d+)/g, (m, n, d) => stack(n === '__' ? gap : n, d, n === '__' ? '' : spoken(m)));
-function drawQ(state = '') { const q = B.q, showHint = (q.showHint || B.miss) && (q.hint || q.hintSay), sum = /^[\d+−×÷/_=\s,or.()]+$/.test(q.text), pad = q.type === 'pad', box = pad && state !== 'tell' ? boxes() : '';
+function drawQ(state = '') { const q = B.q, showHint = (q.showHint || B.miss) && (q.hint || q.hintSay), sum = /^[\d+−×÷/_=\s,or.()[\]]+$/.test(q.text), pad = q.type === 'pad', box = pad && state !== 'tell' ? boxes() : '';
   const text = q.text.includes('__') ? mt(q.text, box || undefined).replace('__', box || '__') : mt(q.text) + (box ? ` <span class="box">${sum && !/worth/.test(q.ask || '') ? '= ' : ''}${q.dollars ? '$' : ''}${box}</span>` : '');
   const words = q.choices.some(c => c.length > 6), hint = showHint ? `<div class="hint">${B.miss || !q.hint ? `<div>${mt(q.hintSay)}</div>` : ''}${q.hint && q.hint !== q.pic ? `<div class="pic">${q.hint}</div>` : ''}</div>` : '';
   const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, ...(q.dot ? ['.'] : [])];
@@ -127,11 +130,12 @@ async function answer(v) { if (!B || B.lock || v === '') return; const b = B, id
   const secs = Math.min(60, (Date.now() - lastBeat) / 1000); lastBeat = Date.now();
   let up = '';
   edit(id, s => { const all = P(id), day = s.days[today()] ||= {}; inc(day, 's', Math.round(secs));
-    if (first) { const r = ratingsOf(id), cur = all.skills[q.skill], old = r[q.skill] || 1; let nr = nextRating(old, {right: ok, ms, seen: cur?.t || 0, streak: B.streak[id] || 0, target: settings().target, max: cap(q.skill, r)});
-      const m = s.skills[q.skill] ||= {r: 0, t: 0, best: 0}; if (!ok && m.slip) nr = Math.max(1, nr - .4); m.slip = ok ? 0 : 1;
-      m.t++; if (ok) m.r++; m.rate = nr; m.at = Date.now(); const top = Math.max(cur?.best || 0, Math.floor(old)); if (ok && Math.floor(nr) > top) up = SKILLS[q.skill].levels[Math.floor(nr) - 1]; m.best = Math.max(top, Math.floor(nr));
+    // A challenge keeps its ratings in its own slice, so the child's usual levels stay where they are.
+    if (first) { const hard = b.hard, own = hard ? slice(HARD, id) : s, r = hard ? hardOf(id) : ratingsOf(id), cur = (hard ? progress(HARD, id) : all).skills[q.skill], old = r[q.skill] || 1; let nr = nextRating(old, {right: ok, ms, seen: cur?.t || 0, streak: B.streak[id] || 0, target: settings().target, max: hard ? TOP + .99 : cap(q.skill, r)});
+      const m = own.skills[q.skill] ||= {r: 0, t: 0, best: 0}; if (!ok && m.slip) nr = Math.max(1, nr - .4); m.slip = ok ? 0 : 1;
+      m.t++; if (ok) m.r++; m.rate = nr; m.at = Date.now(); const top = Math.max(cur?.best || 0, Math.floor(old)); if (ok && Math.floor(nr) > top) up = namesOf(q)[Math.floor(nr) - 1]; m.best = Math.max(top, Math.floor(nr)); if (hard) saveSlice(HARD, id, own);
       inc(day, 't'); inc(s.c, 'total'); if (ok) { inc(day, 'r'); inc(s.c, 'right'); } B.streak[id] = ok ? (B.streak[id] || 0) + 1 : 0; s.best.streak = Math.max(s.best.streak || 0, B.streak[id]); }
-    if (ok) { inc(s.c, 'xp', first ? 10 : 5); inc(s.c, 'coins', first ? 2 : 1); B.xp += first ? 10 : 5; B.coins += first ? 2 : 1; if (!first) inc(s.c, 'fixed');
+    if (ok) { const xp = !first ? 5 : b.hard ? 15 : 10, coins = !first ? 1 : b.hard ? 3 : 2; inc(s.c, 'xp', xp); inc(s.c, 'coins', coins); B.xp += xp; B.coins += coins; if (b.hard && first) { const f = buddyOf(id), c = f && (s.cr[f] ||= {g: 0}); if (c) c.g = (c.g || 0) + 1; } if (!first) inc(s.c, 'fixed');
       for (const k in all.cr) if ([CREATURES[k]?.sk, CREATURES[k]?.up].includes(q.skill)) { const c = s.cr[k] ||= {g: 0}; c.g = (c.g || 0) + (first ? 1 : 0) + (up ? 6 : 0); }
       if (up) { inc(s.c, 'ups'); B.ups.push([id, up]); } } });
   if (ok) { sfx('yes'); document.querySelectorAll('.ans button').forEach(e => { if (e.dataset.v === v) e.classList.add('yes'); }); act('#me', 'go'); const st = B.streak[id], big = first && st > 0 && st % 3 === 0; const z = document.createElement('div'); z.className = 'zap'; z.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 1l3 7.500 8 .5-6.200 5 2.100 8L12 17.500 5.100 22l2.100-8L1 9l8-.5z" fill="#ffd43b" stroke="#fff" stroke-width="1.200"/></svg>'; $('.field').append(z); await wait(430); z.remove(); if (B !== b) return; act('#foe', 'hit'); pop(up ? 'New skill!' : big ? 'Super move!' : first ? ['Yes!', 'Great!', 'Nice!', 'You got it!'][B.n % 4] : 'You fixed it!'); B.hp = Math.max(0, B.hp - (big ? 2 : 1)); $('#foe .bar').outerHTML = bar(B.hp, B.max); await wait(850); if (B === b) nextTurn(); }
@@ -140,10 +144,10 @@ async function answer(v) { if (!B || B.lock || v === '') return; const b = B, id
 function nextTurn() { if (B.hp <= 0) return win(); if (B.hearts <= 0) return nap(); B.turn = (B.turn + 1) % B.ids.length; B.no = null; ask(); }
 function checkBadges(id) { const p = P(id), n = Object.keys(BADGES).filter(k => !p.badges[k] && BADGES[k][2](p)); if (n.length) edit(id, s => n.forEach(k => s.badges[k] = Date.now())); return n; }
 function results() { const o = []; for (const id of B.ids) { const nm = B.ids.length > 1 ? esc(kids().find(k => k.id === id).name) + ': ' : '', p = P(id), old = B.before[id]; for (const k in p.cr) if (old.cr[k] && stageOf(p.cr[k].g) > stageOf(old.cr[k].g)) o.push({t: `${nm}${CREATURES[k].n} grew! Now ${STAGES[stageOf(p.cr[k].g)]} ${CREATURES[k].n}`, k, id, grow: 1}); if (rankOf(p.c.xp || 0) > rankOf(old.c.xp || 0)) o.push({t: `${nm}New rank: ${RANKS[rankOf(p.c.xp)][1]}`}); for (const b of checkBadges(id)) o.push({t: `${nm}Badge: ${BADGES[b][0]}`}); } for (const [, u] of B.ups) o.push({t: `New skill level: ${u}`}); return o; }
-function win() { const th = B.th; let met = '', done = false;
-  B.ids.forEach(id => edit(id, s => { inc(s.c, 'xp', 20); inc(s.c, 'coins', 5 + (B.focus === 'mix' && B.ids.length === 1 ? 5 : 0)); inc(s.c, 'quests'); if (B.ids.length > 1) inc(s.c, 'team'); const b = buddyOf(id); if (b) { const c = s.cr[b] ||= {g: 0}; c.g = (c.g || 0) + 3; }
+function win() { const th = B.th, bonus = B.hard ? 10 : B.focus === 'mix' && B.ids.length === 1 ? 5 : 0; let met = '', done = false;
+  B.ids.forEach(id => edit(id, s => { inc(s.c, 'xp', 20); inc(s.c, 'coins', 5 + bonus); inc(s.c, 'quests'); if (B.hard) inc(s.c, 'dares'); if (B.ids.length > 1) inc(s.c, 'team'); const b = buddyOf(id); if (b) { const c = s.cr[b] ||= {g: 0}; c.g = (c.g || 0) + 3; }
     if (B.stop != null) { inc(s.map, th + B.stop + (B.guard ? 'g' : '')); if (B.guard) { done = true; if (!P(id).cr[B.foe]) { s.cr[B.foe] = {g: 0, at: Date.now()}; met = B.foe; } else inc(s.c, 'coins', 15); } } }));
-  B.coins += 5 + (B.focus === 'mix' && B.ids.length === 1 ? 5 : 0); B.xp += 20; const r = results(), g = r.find(x => x.grow); sfx(g ? 'grow' : 'win');
+  B.coins += 5 + bonus; B.xp += 20; const r = results(), g = r.find(x => x.grow); sfx(g ? 'grow' : 'win');
   const last = B.stop === 5, title = met ? `${CREATURES[met].n} is your friend!` : B.ids.length > 1 ? 'Great teamwork!' : 'You won!', pic = g ? pet(g.id, g.k) : met ? creature(met, 0) : pet(who(), buddyOf(who()) || PETS(th)[0]);
   sheet(`<h2>${title}</h2><div class="big">${pic}</div><div class="got"><span><i class="ci"></i> ${B.coins} coins</span><span>${B.xp} points</span>${r.map(x => `<span>${x.t}</span>`).join('')}</div>${done ? `<p>${last ? `You finished ${THEMES[th].n}! Try another world, or keep growing your friends.` : 'Chapter finished! This is a good place to stop, or the next stop is open.'}</p>` : ''}<div class="row">${B.ids.length > 1 ? btn('team', 'Play again') + btn('home', 'All done', 'alt') : done ? btn('home', 'Stop here') + btn('map', 'Keep going', 'alt') : btn('map', 'Back to map')}</div>`);
   say(title + (g ? ` ${g.t}!` : '')); B = null; }
