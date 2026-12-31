@@ -11,7 +11,8 @@ const WORLDS=[
   {id:1,name:'Meet the pieces',blurb:'Collect the stars with each piece',color:'#ffb703'},
   {id:2,name:'Capture!',blurb:'Take Grumble\u2019s pieces',color:'#fb8500'},
   {id:3,name:'Check & checkmate',blurb:'Protect your king, trap theirs',color:'#e63946'},
-  {id:4,name:'Play Grumble',blurb:'Real games against the computer',color:'#2a9d8f'}
+  {id:4,name:'Play Grumble',blurb:'Real games against the computer',color:'#2a9d8f'},
+  {id:5,name:'Grumble\u2019s Tower',blurb:'Two harder games for a champion',color:'#ffc93c',opens:'4-5'}
 ];
 // types: stars | capture | safe | escape | mate | pawns | game
 const LEVELS=[
@@ -46,8 +47,14 @@ const LEVELS=[
   {id:'4-2',w:4,ch:'P',type:'pawns',level:'hard',title:'Pawn race: tricky',place:'8/pppppppp/8/8/8/8/PPPPPPPP/8',say:'Grumble is smarter now. Get a pawn to the other side to win.'},
   {id:'4-3',w:4,ch:'K',type:'game',level:'easy',title:'Full game: easy',say:'A real game of chess! Grumble is still learning. Checkmate his king to win.'},
   {id:'4-4',w:4,ch:'K',type:'game',level:'medium',title:'Full game: medium',say:'Grumble has been practicing. Watch out for his captures!'},
-  {id:'4-5',w:4,ch:'K',type:'game',level:'hard',title:'Full game: hard',challenge:true,say:'Grumble at his best. Think before every move!'}
+  {id:'4-5',w:4,ch:'K',type:'game',level:'hard',title:'Full game: hard',challenge:true,say:'Grumble is playing his best. Think before every move!'},
+
+  // These two open after a win in 'Full game: hard'. How strong they are is set in TOWER, in engine.js.
+  {id:'5-1',w:5,ch:'Q',type:'game',level:'expert',title:'Full game: expert',challenge:true,say:'Welcome to the tower! Grumble plans further ahead now. Keep every piece guarded.'},
+  {id:'5-2',w:5,ch:'K',type:'game',level:'master',title:'Full game: master',challenge:true,say:'The top of the tower! This is the strongest Grumble of all. Take your time.'}
 ];
+// A world with `opens` stays closed until that level is won. A tie, one star, is not a win.
+const isOpen=(L,p)=>{const w=WORLDS.find(w=>w.id===L.w);return !w.opens||p[w.opens]>1;};
 // One star in a full game means a tie, so "Beat Grumble" needs two.
 const BADGES=[
   {id:'w1',name:'Piece pro',test:p=>LEVELS.filter(l=>l.w===1).every(l=>p[l.id])},
@@ -56,6 +63,8 @@ const BADGES=[
   {id:'ch',name:'Puzzle master',test:p=>p['3-6']&&p['3-7']},
   {id:'pr',name:'Pawn racer',test:p=>p['4-1']||p['4-2']},
   {id:'g1',name:'Beat Grumble',test:p=>['4-3','4-4','4-5'].some(l=>p[l]>1)},
-  {id:'g3',name:'Grandmaster kid',test:p=>p['4-5']>1}
+  {id:'g3',name:'Grandmaster kid',test:p=>p['4-5']>1},
+  {id:'t1',name:'Tower climber',test:p=>p['5-1']>1},
+  {id:'t2',name:'Tower champion',test:p=>p['5-2']>1}
 ];
-if(typeof module!=='undefined')module.exports={CHARS,WORLDS,LEVELS,BADGES};
+if(typeof module!=='undefined')module.exports={CHARS,WORLDS,LEVELS,BADGES,isOpen};

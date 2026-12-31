@@ -6,6 +6,7 @@
 import {store, kids, settings, progress, today, demo} from '../shared/store.js';
 import {GAMES, fullName} from '../shared/games.js';
 import {timeOf, total, say} from '../shared/screen.js';
+import {standings} from '../math/challenge.js';
 import {SKILLS, openRatings, standing, listed} from '../math/skills.js';
 import * as reading from '../reading/logic.js';
 import {LEVELS, STORIES} from '../reading/stories.js';
@@ -53,8 +54,9 @@ const right = c => c.total >= ENOUGH ? `, ${pct(c.right, c.total)} right on firs
 const FAR = {
   math: (k, p) => p.c.total && `${p.c.total} ${p.c.total === 1 ? 'question' : 'questions'}${right(p.c)}, ${p.c.quests || 0} battles won`,
   piano: (k, p) => p.best.stars && `${p.best.stars} stars`,
-  chess: k => H.stars('chess', k.id) && `${H.stars('chess', k.id)} of 87 stars`,
-  world: (k, p) => p.c.total && `${H.countries(k.id)} of 195 countries found${right(p.c)}`,
+  // The two games in Grumble's Tower count once they are open: after a win in the hard game.
+  chess: (k, p) => H.stars('chess', k.id) && `${H.stars('chess', k.id)} of ${p.best['lv.4-5'] > 1 ? 93 : 87} stars`,
+  world: (k, p) => p.c.total && `${H.countries(k.id)} of 195 countries found${H.capitals(k.id) ? `, ${H.capitals(k.id)} of 187 capitals` : ''}${right(p.c)}`,
   checkers: k => H.stars('checkers', k.id) && `${H.stars('checkers', k.id)} of ${H.frogs} stars`,
   mancala: k => H.stars('mancala', k.id) && `${H.stars('mancala', k.id)} of 72 stars`,
   reading: (k, p) => Object.keys(p.map).length && `${Object.keys(p.map).length} of ${STORIES.length} stories, now on level ${reading.levelOf(k.id)} (${LEVELS[reading.levelOf(k.id) - 1].name})`,
@@ -71,7 +73,7 @@ function report(k) {
   return page('prreport', `Progress report for ${k.name}`, k.name, `Progress report, ${date(today(), {month: 'long', day: 'numeric', year: 'numeric'})}`, `
   ${part('Chores', chores)}
   ${part('Games and lessons', games.length ? table('prgames', ['Game', 'So far', 'Last 7 days'], games) : '<p>No games played yet.</p>')}
-  ${off.includes('math') || !p.c.total ? '' : part('Math skills', table('prskills', ['Skill', 'Level', 'Working on', 'Right on first try'], listed(at).map(skill)) + '<p><small>Filled boxes are finished levels. The outlined box is the level now.</small></p>')}
+  ${off.includes('math') || !p.c.total ? '' : part('Math skills', table('prskills', ['Skill', 'Level', 'Working on', 'Right on first try'], [...listed(at).map(skill), ...standings(progress('challenge', k.id).skills).map(x => ({cells: [`Challenge: ${x.n.toLowerCase()}`, `<span class="prlv" role="img" aria-label="Level ${x.lv} of 4">${x.boxes.map(b => `<i class="${b}"></i>`).join('')}</span>`, x.level || 'Finished', x.t < ENOUGH ? `${x.t} answered` : `${pct(x.r, x.t)} of ${x.t}`]}))]) + '<p><small>Filled boxes are finished levels. The outlined box is the level now.</small></p>')}
   <div class="prtwo">${part('What is going well', lines(20))}${part('What to help with next', lines(20))}</div>`);
 }
 function screenTime(k) {
