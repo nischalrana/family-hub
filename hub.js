@@ -27,6 +27,8 @@ import * as guest from './guest/guest.js';
 import {pageName} from './family/family.js';
 import {GAMES, fullName} from './shared/games.js';
 import * as jobs from './chores/logic.js';
+// The first opening from an icon on an iPhone or iPad: the trial it carries moves in, or a new family goes to the setup.
+if (icon.opened) { const to = await icon.arrive(); if (to) history.replaceState(null, '', location.pathname + to); if (to === '#moved') { location.reload(); await new Promise(() => {}); } }
 
 const $ = s => document.querySelector(s), dlg = $('#dlg');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -355,8 +357,6 @@ addEventListener('popstate', () => { if (going) { clearTimeout(going); going = 0
   if (to === 2) ACT.grown({t: tab}); else ACT.view({t: to ? 'parents' : 'kids'}); });
 addEventListener('hashchange', () => { route(); render(); showGames(); });
 screen.track('hub', () => page === 'home' && dash() === 'kids' && !lock.isOpen() ? [screen.SHARED] : []);
-// The first opening from an icon on an iPhone or iPad: the trial it carries moves in, or a new family goes to the setup.
-if (icon.opened) { const to = await icon.arrive(); if (to) history.replaceState(null, '', location.pathname + to); if (to === '#moved') { location.reload(); await new Promise(() => {}); } }
 const showIcon = location.hash === '#homescreen'; if (showIcon) history.replaceState(null, '', location.pathname);
 route(); readPiano(); render(); showGames(); store.on(soon); if (showIcon && canAdd() && demo.trial()) open(icon.how(icon.fits()));
 let packing; if (icon.apple && !icon.opened) { icon.ready(); store.on(() => { clearTimeout(packing); packing = setTimeout(icon.ready, 1500); }); }
