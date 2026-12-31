@@ -214,7 +214,7 @@ export const syncedOn = () => { const t = +local.get('fam:synced'); return t ? `
 export const match = () => `<div class="set"><h2>Sync devices</h2><p>Phones, tablets and computers on the same home Wi-Fi copy your hub straight to each other. It does not pass through a website, account or online database.</p>${matched() ? `<p><b>${matched()}.</b></p>` : ''}
   <div class="quick"><a class="btn" href="nearby/#show">Show code</a><a class="btn alt" href="nearby/#scan">Scan</a></div>
   <ol class="trsteps"><li>On this device, choose <b>Show code</b>.</li><li>On the other device, open <b>Sync devices</b> and choose <b>Scan</b>. On a new device, open FridgeFort and choose <b>Copy from another device</b>.</li><li>Each device scans the other one's code. Then both are up to date.</li></ol>
-  <p class="none">The devices match only while you do this, so sync again when you want them to match. Children's names, chores, messages, photos and progress are copied. The parents' PIN is not, so each device has its own.</p>
+  <p class="none">The devices match only while you do this, so sync again when you want them to match. Children's names, chores, messages, photos and progress are copied. The parents' PIN is not, so each device has its own. The red alert box, such as an allergy, is not copied either. Type it on each device that prints helper sheets.</p>
   <p class="none">No shared Wi-Fi? Use a backup file under <b>Links and backup</b>.</p></div>`;
 
 /* ---------- feedback ---------- */
