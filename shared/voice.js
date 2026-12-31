@@ -40,10 +40,10 @@ export const nameOf = (v, list = voices) => { const n = v.name.replace(/^(Micros
 export const robotic = () => voices.find(v => /zarvox|trinoids|robot/i.test(v.name));
 
 /* ---------- each child's choice ---------- */
-const START = {vchar: 'story', vname: null, vrate: 1}, CAST = ['story', 'fairy', 'wizard', 'mouse', 'giant', 'robot'], OLD = {old: 'wizard'};
+const START = {vchar: 'story', vname: null, vrate: 1, vstory: null}, TAPES = ['heart', 'emma', 'puck'], CAST = ['story', 'fairy', 'wizard', 'mouse', 'giant', 'robot'], OLD = {old: 'wizard'};
 const read = k => { try { return JSON.parse(local.get(k)) || null; } catch { return null; } };
-// A child picks either one of the device's voices (vname) or a character (vchar).
-const tidy = c => ({vchar: !c.vname && CAST.includes(c.vchar) ? c.vchar : 'story', vname: typeof c.vname === 'string' && c.vname || null, vrate: Math.min(1.3, Math.max(.7, +c.vrate || 1))});
+// A child picks either one of the device's voices (vname) or a character (vchar). vstory is the recorded voice for Story Trail only.
+const tidy = c => ({vchar: !c.vname && CAST.includes(c.vchar) ? c.vchar : 'story', vname: typeof c.vname === 'string' && c.vname || null, vrate: Math.min(1.3, Math.max(.7, +c.vrate || 1)), vstory: TAPES.includes(c.vstory) ? c.vstory : null});
 // Before there was one choice, each game kept its own. The first one that a child had changed carries over.
 function before(kid) { for (const g of ['chess', 'checkers', 'reading', 'memory', 'mancala']) { const o = read(`fam:${g}:${kid}`); if (!o) continue; const c = tidy(g === 'mancala' ? {vchar: OLD[o.who] || o.who, vname: o.name, vrate: o.rate} : o); if (c.vchar !== 'story' || c.vname || c.vrate !== 1) return c; } return START; }
 export const choice = kid => { if (!kid) return {...START}; const c = read('fam:voice:' + kid); return c ? tidy(c) : {...before(kid)}; };
