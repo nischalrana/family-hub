@@ -13,6 +13,8 @@ export function words(text) {
     out.push({pre, w, post, hi: !!hi, br}); br = false; }
   return out;
 }
+// A short mark of a story's title and text. Recordings carry the mark of the text they were made from, so an edited story is never read from an old one.
+export const textMark = s => { let h = 0; for (const c of s.title + '|' + s.text) h = Math.imul(h, 31) + c.codePointAt(0) >>> 0; return h.toString(36); };
 /* Where the voice stops after starting at word i: before the next highlighted word, or after the end of a sentence.
    Short pieces sound natural, and some browsers cut off long ones. */
 export function pieceEnd(ws, i) { let j = i; do { if (/[.!?]/.test(ws[j++].post)) break; } while (j < ws.length && !ws[j].hi); return j; }
