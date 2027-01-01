@@ -10,7 +10,7 @@ import {setOf} from '../chores/logic.js';
 import {themeOf} from '../chores/themes.js';
 import {KINDS, GROUPS, newCode, sheet} from './puzzles.js';
 import {foot} from './foot.js';
-import {mark, nameFile} from './file.js';
+import {mark, printNow} from './file.js';
 
 let H; export const setUp = h => { H = h; };
 export const GRADES = ['PreK', 'Kindergarten', ...Object.values(START_NAMES).slice(1)];
@@ -81,7 +81,7 @@ const say = t => { const e = document.querySelector('#live'); if (e) e.textConte
 const FONTS = ['600 20px "Baloo 2"', '800 20px "Baloo 2"', '400 20px Andika', '700 20px Andika'];
 export const ACT = {
   // One click: a new sheet, straight to the printer. The sheet stays on the screen behind the print window.
-  surprise: async d => { open(d.k); any = true; const l = chosen(); await Promise.all([wants(l) && load(), ...FONTS.map(f => document.fonts.load(f).catch(() => {}))]); H.sheet('activity'); requestAnimationFrame(() => setTimeout(() => { if (document.querySelector('#paper .act')) { nameFile(); print(); } }, 60)); },
+  surprise: async d => { open(d.k); any = true; const l = chosen(); await Promise.all([wants(l) && load(), ...FONTS.map(f => document.fonts.load(f).catch(() => {}))]); H.sheet('activity'); requestAnimationFrame(() => setTimeout(() => { if (document.querySelector('#paper .act')) printNow(); }, 60)); },
   actnew: d => { if (d.k) codes[`${d.k}.${d.i}`] = newCode(); else fresh(); H.render(); say('New sheet made.'); },
   actclear: () => { keep({kinds: []}); any = false; fresh(); H.render(); },
 };
