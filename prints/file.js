@@ -16,7 +16,21 @@ export function fileName(pages, d = new Date()) {
 const paper = () => document.querySelector('#paper');
 export function nameFile() { if (paper()?.firstElementChild) document.title = fileName([...paper().querySelectorAll('[data-what]')].map(e => e.dataset)); }
 // Safari passes a new title on a moment late, so printing waits for it. Without the wait each file gets the name of the sheet before.
-export const printNow = then => { nameFile(); setTimeout(() => { print(); then?.(); setTimeout(nameFile, 1000); }, 60); }; // and a new time, ready for the next print
+export const printNow = then => { nameFile(); setTimeout(() => { const sure = watch(then); print(); sure(); setTimeout(nameFile, 1000); }, 60); }; // and a new time, ready for the next print
+/* On some iPhones and iPads print() does nothing in an app opened from its Home Screen icon (reported on iOS 27, working again in 27.3). The page gets no error, but
+   also no beforeprint. So there a sheet counts as printed only when beforeprint comes, and without it a message says what to do instead. Everywhere else it counts at once. */
+const icon = () => (navigator.standalone || self !== top || matchMedia('(display-mode: standalone)').matches) && (/iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+function watch(then) {
+  if (!icon()) return () => then?.();
+  let box; const open = () => { clearTimeout(late); box?.close(); then?.(); }, late = setTimeout(() => { box = help(); }, 2500);
+  addEventListener('beforeprint', open, {once: true}); stop?.(); stop = () => { clearTimeout(late); removeEventListener('beforeprint', open); }; return () => {};
+}
+let stop;
+function help() {
+  const d = document.createElement('dialog'); d.setAttribute('aria-labelledby', 'noprint');
+  d.innerHTML = `<div class="stackf"><h2 id="noprint">The print window did not open</h2><p>Some versions of iOS and iPadOS can't print from a Home Screen icon. Nothing was printed. You can:</p><ul><li><b>Update this device.</b> Open Settings, then General, then Software Update. Version 27.3 is reported to print again.</li><li><b>Print from Safari.</b> Open FridgeFort in Safari and print there. Safari can hold an older copy, so check the sheet first.</li></ul><div class="quick"><button class="btn">OK</button></div></div>`;
+  d.querySelector('button').onclick = () => d.close(); d.onclose = () => d.remove(); document.body.append(d); d.showModal(); return d;
+}
 /* While a page is ready to print, the title is already its name, which covers the browser's own print menu. Chrome also gets the exact time from beforeprint.
    In Safari's menu the time is from when the sheet was shown or from the print before, so it still differs for each print. */
 export function setUp(title) { new MutationObserver(() => { if (paper().firstElementChild) nameFile(); else document.title = title(); }).observe(paper(), {childList: true}); addEventListener('beforeprint', nameFile); }
