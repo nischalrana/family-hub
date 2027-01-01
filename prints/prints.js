@@ -1,7 +1,7 @@
 /* Printables: the one place on the Parents tab to find, preview and print every sheet.
    Chore sheets are drawn by chores/sheets.js, helper sheets and cards by chores/care.js, and the family week by plan/plan.js.
    The activity sheet maker is in activity.js, with its puzzles in puzzles.js. The rest are here. Kids' sheets fit an 8 x 10 inch frame (.sheet) and parents' pages fill Letter paper (.wsheet).
-   To add a sheet: add it to SHEETS and GROUPS, draw a small picture for it in THUMB, and give it a function in PAPER or VIEW.
+   To add a sheet: add it to SHEETS and GROUPS, draw a small picture for it in THUMB, give it a function in PAPER or VIEW, and mark() its page so a saved PDF gets its own name (file.js).
    A child's page is always about that child alone, so brothers and sisters are never compared. */
 import {store, kids, settings, progress, today, demo} from '../shared/store.js';
 import {GAMES, fullName} from '../shared/games.js';
@@ -19,6 +19,7 @@ import * as E from '../plan/events.js';
 import {todoGroups, month, mins} from './lists.js';
 import * as activity from './activity.js';
 import {foot} from './foot.js';
+import {mark} from './file.js';
 
 let H; export const setUp = h => { H = h; activity.setUp({...h, sheet: id => { now = id; h.show(); }}); };
 const FRAME = '8 x 10 frame', PAGE = 'Full page';
@@ -45,7 +46,7 @@ export function route(tab) { if (OLD[tab]) { pick(OLD[tab]); return 'prints'; } 
 /* ---------- pieces of paper ---------- */
 const date = (d, o = {month: 'short', day: 'numeric'}) => L.label(d, o), long = d => date(d, {month: 'long', day: 'numeric'});
 const lines = n => '<i class="prline"></i>'.repeat(n), part = (h, x, cls = '') => `<section class="${cls}"><h3>${h}</h3>${x}</section>`;
-const page = (cls, label, title, sub, inside, side = 'For parents') => `<article class="wsheet ${cls}" aria-label="${H.esc(label)}"><header><div><h2>${H.esc(title)}</h2><p>${sub}</p></div><p class="wfor">${side}<br><small>Printed ${date(today())}</small></p></header>${inside}${foot()}</article>`;
+const page = (cls, label, title, sub, inside, side = 'For parents', who = '', on = '') => `<article class="wsheet ${cls}" ${mark(SHEETS[now][0], who, on)} aria-label="${H.esc(label)}"><header><div><h2>${H.esc(title)}</h2><p>${sub}</p></div><p class="wfor">${side}<br><small>Printed ${date(today())}</small></p></header>${inside}${foot()}</article>`;
 const pct = (r, t) => `${Math.round(100 * (r || 0) / t)}%`, DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const table = (cls, head, rows) => `<table class="prtab ${cls}"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.cells.map((c, i) => i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`).join('')}</tr>`).join('')}</tbody></table>`;
 
@@ -74,7 +75,7 @@ function report(k) {
   ${part('Chores', chores)}
   ${part('Games and lessons', games.length ? table('prgames', ['Game', 'So far', 'Last 7 days'], games) : '<p>No games played yet.</p>')}
   ${off.includes('math') || !p.c.total ? '' : part('Math skills', table('prskills', ['Skill', 'Level', 'Working on', 'Right on first try'], [...listed(at).map(skill), ...standings(progress('challenge', k.id).skills).map(x => ({cells: [`Challenge: ${x.n.toLowerCase()}`, `<span class="prlv" role="img" aria-label="Level ${x.lv} of 4">${x.boxes.map(b => `<i class="${b}"></i>`).join('')}</span>`, x.level || 'Finished', x.t < ENOUGH ? `${x.t} answered` : `${pct(x.r, x.t)} of ${x.t}`]}))]) + '<p><small>Filled boxes are finished levels. The outlined box is the level now.</small></p>')}
-  <div class="prtwo">${part('What is going well', lines(20))}${part('What to help with next', lines(20))}</div>`);
+  <div class="prtwo">${part('What is going well', lines(20))}${part('What to help with next', lines(20))}</div>`, undefined, k.name);
 }
 function screenTime(k) {
   const mon = L.plus(L.monday(), week === 'last' ? -7 : 0), days = L.weekDays(mon), t = timeOf(k.id), s = settings(), sums = days.map(d => total(t, [d])), top = Math.max(600, ...sums);
@@ -85,7 +86,7 @@ function screenTime(k) {
   ${part('Minutes by game', table('prmins', ['Game', ...days.map(d => `${DAYS[L.dow(d)]}<small>${+d.slice(8)}</small>`), 'Week'], [...played.map(g => row(g.name, g.id)), {...row('All games'), cls: 'prsum'}, ...['TV', 'Tablet or phone', 'Other'].map(n => ({cells: [n, ...Array(8).fill('')], cls: 'prhand'}))]))}
   <p><small>The hub counts only its own games, after a name is picked. Use the empty rows to write in other screens.</small></p>
   ${limits.length ? part('Daily limits', `<p>${limits.map(g => `${g.name}: ${s[g.limit]} minutes`).join(' · ')}</p>`) : ''}
-  ${part('Our plan for next week', lines(20), 'prgrow')}`);
+  ${part('Our plan for next week', lines(20), 'prgrow')}`, undefined, k.name, `week of ${date(mon)}`);
 }
 const folk = () => [...new Set([...settings().grownups, ...kids().map(k => k.name)])];
 function todo() {
@@ -94,7 +95,7 @@ function todo() {
   const row = t => `<li><i class="wbox"></i><span>${esc(t.text)}</span><small>${[!name && t.who, t.type, t.due && date(t.due, {weekday: 'short', month: 'short', day: 'numeric'})].filter(Boolean).map(esc).join(' · ')}</small></li>`;
   return page('prtodo', 'To-do list', name ? `${name}'s to-dos` : 'To-dos', long(today()), `
   ${shown.map(([n, l]) => part(n, `<ul>${l.map(row).join('')}</ul>`)).join('') || '<p>Nothing is waiting.</p>'}${all > most ? `<p>and ${all - most} more in the hub</p>` : ''}
-  ${part('Add your own', '<p class="prown"><i class="wbox"></i></p>'.repeat(30), 'prgrow')}`, '');
+  ${part('Add your own', '<p class="prown"><i class="wbox"></i></p>'.repeat(30), 'prgrow')}`, '', name);
 }
 function calendar() {
   const {esc} = H, m = month(today(), by), kid = kids().find(k => k.id === whose), most = m.weeks.length > 5 ? 4 : 5, name = id => kids().find(k => k.id === id)?.name;
@@ -102,15 +103,15 @@ function calendar() {
   const inMonth = m.weeks.flat().filter(d => d.slice(0, 7) === m.id), going = E.all().filter(e => inMonth.some(d => E.quiet(e, d) && E.isOn(e, d) && (kid ? E.forKid(kid.id, d).some(x => x.id === e.id) : secret || !e.secret)));
   const item = e => { const w = kid ? '' : [...e.kids.map(name), ...e.folks].filter(Boolean).join(', '); return `<li class="k-${e.kind}">${e.time ? `${esc(E.clock(e.time))} ` : ''}<b>${esc(e.text)}</b>${w ? ` ${esc(w)}` : ''}</li>`; };
   const cell = d => { if (d.slice(0, 7) !== m.id) return '<td class="prout"></td>'; const l = on(d), cut = l.length > most ? most - 1 : most; return `<td><b class="prday">${+d.slice(8)}</b><ul>${l.slice(0, cut).map(item).join('')}</ul>${l.length > cut ? `<small>and ${l.length - cut} more</small>` : ''}</td>`; };
-  return page(`prmonth w${m.weeks.length}${going.length ? ' going' : ''}`, 'Month calendar', date(m.id + '-01', {month: 'long', year: 'numeric'}), kid ? `${esc(kid.name)}'s plans` : 'Our family', `${going.length ? `<p class="prgoing"><b>Going on:</b> ${going.map(e => `${esc(e.text)} (${date(e.date)} to ${date(e.to)})`).join(', ')}</p>` : ''}<table><thead><tr>${m.weeks[0].map(d => `<th scope="col">${DAYS[L.dow(d)]}</th>`).join('')}</tr></thead><tbody>${m.weeks.map(w => `<tr>${w.map(cell).join('')}</tr>`).join('')}</tbody></table>`, secret && !kid ? 'For parents' : '');
+  return page(`prmonth w${m.weeks.length}${going.length ? ' going' : ''}`, 'Month calendar', date(m.id + '-01', {month: 'long', year: 'numeric'}), kid ? `${esc(kid.name)}'s plans` : 'Our family', `${going.length ? `<p class="prgoing"><b>Going on:</b> ${going.map(e => `${esc(e.text)} (${date(e.date)} to ${date(e.to)})`).join(', ')}</p>` : ''}<table><thead><tr>${m.weeks[0].map(d => `<th scope="col">${DAYS[L.dow(d)]}</th>`).join('')}</tr></thead><tbody>${m.weeks.map(w => `<tr>${w.map(cell).join('')}</tr>`).join('')}</tbody></table>`, secret && !kid ? 'For parents' : '', kid?.name, date(m.id + '-01', {month: 'long', year: 'numeric'}));
 }
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.900-4.800 4.600 1.200 6.700L12 17.600l-5.900 3.200 1.200-6.700-4.800-4.600 6.600-.900z" fill="#fff" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/></svg>';
 function log(k) { const pics = sheets.styleOf(k) === 'pics';
-  return sheets.shell(k, `prlog ${pics ? 'pics' : 'words'}`, `${sheets.top(k, 'My reading log', L.setOf(k.id).label)}
+  return sheets.shell(k, SHEETS.log[0], '', `prlog ${pics ? 'pics' : 'words'}`, `${sheets.top(k, 'My reading log', L.setOf(k.id).label)}
   <table><thead><tr><th scope="col">Day</th><th scope="col">${pics ? 'What we read' : 'Book or story'}</th>${pics ? '' : '<th scope="col">Pages</th>'}<th scope="col">Color a star</th></tr></thead><tbody>${`<tr><td></td><td></td>${pics ? '' : '<td></td>'}<td>${STAR}</td></tr>`.repeat(pics ? 8 : 12)}</tbody></table>
   <section class="pfun"><h3>${pics ? 'Draw the best part' : 'My favorite, and why'}</h3></section>`, `<p class="pline"><b>When this page is full, we will:</b> <u></u></p>`); }
 function chart(k) { const pics = sheets.styleOf(k) === 'pics', days = L.weekDays(L.monday());
-  return sheets.shell(k, `week prchart ${pics ? 'pics' : 'words'}`, `${sheets.top(k, 'My chores', L.setOf(k.id).label)}
+  return sheets.shell(k, SHEETS.chart[0], '', `week prchart ${pics ? 'pics' : 'words'}`, `${sheets.top(k, 'My chores', L.setOf(k.id).label)}
   <p class="pline"><b>Week of</b> <u></u> <b>My goal is</b> <u></u> <b>boxes</b></p>
   <div class="plist"><table><thead><tr><td></td>${days.map(d => `<th scope="col">${DAYS[L.dow(d)]}</th>`).join('')}</tr></thead><tbody>${`<tr><th scope="row"><u></u></th>${'<td><span class="pbox"></span></td>'.repeat(7)}</tr>`.repeat(pics ? 7 : 10)}</tbody></table></div>
   <p class="pline"><b>I am working toward:</b> <u></u></p>

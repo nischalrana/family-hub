@@ -6,6 +6,7 @@ import * as L from './logic.js';
 import {themeOf} from './themes.js';
 import {changes} from './today.js';
 import {foot} from '../prints/foot.js';
+import {mark} from '../prints/file.js';
 
 let H; export const setUp = h => { H = h; };
 const $ = s => document.querySelector(s);
@@ -15,7 +16,7 @@ const FUN = [10, 15, 20, 30, 45, 60]; // minutes of FridgeFort a parent can put 
 const FACES = ['⭐', '🌳', '🍎', '📖', '🧩', '🎨', '🚲', '⚽', '🧸', '🎵', '🛁', '🛏️', '🚗', '🏠', '🎒', '🍽️', '🧥', '🦷'];
 const care = id => store.get('care.' + id) || {}, save = (id, p) => store.set('care.' + id, 'care', {...care(id), ...p});
 const box = '<span class="pbox"></span>', lines = n => '<u class="pwrite"></u>'.repeat(n);
-const sheet = (k, cls, label, inside) => `<article class="sheet ${cls}" style="--t:${themeOf(L.setOf(k.id).theme).main}" aria-label="${H.esc(label)}">${inside}${foot()}</article>`;
+const sheet = (k, cls, what, on, label, inside) => `<article class="sheet ${cls}" ${mark(what, k.name, on)} style="--t:${themeOf(L.setOf(k.id).theme).main}" aria-label="${H.esc(label)}">${inside}${foot()}</article>`;
 const cut = 'There is more here than fits on one sheet. Shorten the notes a little.';
 const header = (k, sub) => `<header class="ptop slim"><div><h2>${H.esc(k.name)}</h2><p><b>${H.esc(sub)}</b></p></div></header>`;
 
@@ -28,7 +29,7 @@ const funLine = c => FUN.includes(+c.fun) ? `<p class="fftime">${FORT}<b>I am al
 
 const still = l => l.length ? `<p class="pgoing"><b>Still going on:</b> ${H.esc(l.join(', '))}</p>` : '';
 function helper(k) { const {esc} = H, day = L.plus(today(), when), w = L.week(k.id, L.monday(day)), c = care(k.id), calls = (care('family').calls || '').split('\n').map(x => x.trim()).filter(Boolean), cs = w.list(day).filter(x => x.days !== 'once'), {different, usual, going} = changes(k.id, day), events = [...different, ...usual];
-  return sheet(k, 'helper', `Helper sheet for ${k.name}`, `${header(k, `For my helper, ${L.label(day, {weekday: 'long', month: 'long', day: 'numeric'})}`)}
+  return sheet(k, 'helper', 'Helper sheet', `for ${L.label(day, {month: 'short', day: 'numeric'})}`, `Helper sheet for ${k.name}`, `${header(k, `For my helper, ${L.label(day, {weekday: 'long', month: 'long', day: 'numeric'})}`)}
   ${alertBox(here.get(k.id))}${events.length ? `<section class="pdiff"><h3>Today's plans</h3>${events.map(e => `<p><span class="picon">${e.icon}</span><b>${esc([e.time, e.text].filter(Boolean).join(': '))}</b>${esc([e.where, e.by && `with ${e.by}`].filter(Boolean).join(', '))}</p>`).join('')}</section>` : ''}${still(going)}
   <div class="plist"><h3>My routine</h3>${L.groupsOf(cs).map(([n, l]) => `<section><h4>${n}</h4>${l.map(x => { const s = L.stepsOf(x, k.id); return `<p class="hrow">${box}<span><b>${esc(x.text)}</b>${s.length ? `: ${esc(s.map(y => y.t).join(', '))}` : x.how ? `: ${esc(x.how)}` : ''}</span></p>`; }).join('')}</section>`).join('') || lines(3)}</div>${funLine(c)}
   ${NOTES.map(([f, n]) => `<section class="hnote"><h3>${n}</h3>${c[f] ? `<p>${esc(c[f])}</p>` : lines(2)}</section>`).join('')}
@@ -39,11 +40,11 @@ function helper(k) { const {esc} = H, day = L.plus(today(), when), w = L.week(k.
 const START = {first: {t: '', i: '⭐'}, then: {t: '', i: '🌳'}};
 const part = (k, f) => ({...START[f], ...care(k.id)[f]});
 function firstThen(k) { const cell = (f, n) => { const p = part(k, f), c = p.c && L.choresOf(k.id).find(c => c.id === p.c), t = c ? c.text : p.t; return `<section><h2>${n}</h2><div class="cface">${c ? H.face('c-' + c.id, c.icon) : H.esc(t ? p.i : '')}</div><p>${t ? H.esc(t) : '<u class="pwrite"></u>'}</p>${box}</section>`; };
-  return sheet(k, 'firstthen', `First, then card for ${k.name}`, `${cell('first', 'First')}<div class="carrow" aria-hidden="true">↓</div>${cell('then', 'Then')}`); }
+  return sheet(k, 'firstthen', 'First, then card', '', `First, then card for ${k.name}`, `${cell('first', 'First')}<div class="carrow" aria-hidden="true">↓</div>${cell('then', 'Then')}`); }
 
 const withSteps = k => L.choresOf(k.id).filter(c => c.steps?.length);
 function stepCard(k) { const l = withSteps(k), c = l.find(c => c.id === chore) || l[0]; if (!c) return '';
-  return sheet(k, 'stepcard', `Step card: ${c.text}`, `<header class="ptop slim"><div><h2>${H.esc(c.text)}</h2><p><b>${H.esc(k.name)}</b></p></div><div class="cface">${H.face('c-' + c.id, c.icon)}</div></header><ol class="csteps n${c.steps.length}">${c.steps.map((s, i) => `<li><span class="cnum">${i + 1}</span><span class="cface">${H.face('s-' + s.id, s.i)}</span><b>${H.esc(s.t)}</b>${box}</li>`).join('')}</ol>${c.how ? `<p class="cdone"><b>All done looks like:</b> ${H.esc(c.how)}</p>` : ''}`); }
+  return sheet(k, 'stepcard', 'Step card', c.text, `Step card: ${c.text}`, `<header class="ptop slim"><div><h2>${H.esc(c.text)}</h2><p><b>${H.esc(k.name)}</b></p></div><div class="cface">${H.face('c-' + c.id, c.icon)}</div></header><ol class="csteps n${c.steps.length}">${c.steps.map((s, i) => `<li><span class="cnum">${i + 1}</span><span class="cface">${H.face('s-' + s.id, s.i)}</span><b>${H.esc(s.t)}</b>${box}</li>`).join('')}</ol>${c.how ? `<p class="cdone"><b>All done looks like:</b> ${H.esc(c.how)}</p>` : ''}`); }
 
 const picks = (name, title, list, on) => `<fieldset><legend>${title}</legend><div class="picks">${list.map(([v, n]) => `<label class="pick"><input type="radio" id="ca-${name}-${H.esc(v)}" name="ca-${name}" value="${H.esc(v)}" data-c="care" data-n="${name}" ${String(on) === String(v) ? 'checked' : ''}><span class="tag plain">${H.esc(n)}</span></label>`).join('')}</div></fieldset>`;
 export function screen() { const {esc} = H, ks = kids(), k = ks.find(k => k.id === who) || ks[0]; if (!k) return '<p>Add a player first.</p>'; const c = care(k.id), red = here.get(k.id), now = today(), steps = withSteps(k);

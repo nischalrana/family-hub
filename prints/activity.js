@@ -10,6 +10,7 @@ import {setOf} from '../chores/logic.js';
 import {themeOf} from '../chores/themes.js';
 import {KINDS, GROUPS, newCode, sheet} from './puzzles.js';
 import {foot} from './foot.js';
+import {mark, nameFile} from './file.js';
 
 let H; export const setUp = h => { H = h; };
 export const GRADES = ['PreK', 'Kindergarten', ...Object.values(START_NAMES).slice(1)];
@@ -45,7 +46,7 @@ export const open = kid => { who = kid || 'all'; any = false; ease = 0; fresh();
 /* ---------- paper ---------- */
 const art = k => { const own = H.pic('chore-' + k.id), t = themeOf(setOf(k.id).theme); return own ? `<img src="${own}" alt="">` : t.move; };
 const head = (k, title, side = '') => `<header class="acttop"><h2>${k.name ? H.esc(k.name) : '<u class="pname"></u>'}</h2><p>${title}</p>${side || (k.id ? `<div class="acthead">${art(k)}</div>` : '')}</header>`;
-const wrap = (k, cls, inside) => `<article class="sheet act ${cls}" style="--t:${k.id ? themeOf(setOf(k.id).theme).main : '#1c6fa8'}" aria-label="Activity sheet for ${H.esc(k.name || 'any child')}">${inside}</article>`;
+const wrap = (k, cls, inside) => `<article class="sheet act ${cls}" ${mark('Activity sheet', k.name)} style="--t:${k.id ? themeOf(setOf(k.id).theme).main : '#1c6fa8'}" aria-label="Activity sheet for ${H.esc(k.name || 'any child')}">${inside}</article>`;
 const one = (k, s, p, i) => wrap(k, '', `${head(k, 'Activity sheet')}<div class="actgrid">${p.map(a => `<section data-kind="${a.kind}" style="grid-area:${a.at[1] + 1}/${a.at[0] + 1}/span ${a.at[3]}/span ${a.at[2]}"><h3>${a.title}</h3><p>${a.how}</p><div class="actart">${a.html}</div></section>`).join('')}</div>${foot(`Sheet ${s.code}${s.pages.length > 1 ? `, page ${i + 1} of ${s.pages.length}` : ''}`)}`);
 const answers = (k, l) => wrap(k, 'actans', `${head(k, 'Answers, for grown-ups', ' ')}${l.map(s => `<section><h3>Sheet ${s.code}</h3><div>${s.pages.flat().filter(a => a.ans).map(a => `<div><b>${a.title}</b>${a.ans.svg ? `<div class="actsol">${a.ans.svg}</div>` : `<p>${a.ans.text}</p>`}</div>`).join('') || '<p>Nothing here needs an answer page.</p>'}</div></section>`).join('')}${foot()}`);
 let made = {}; // the last sheets drawn, so a redraw of the screen does not make them again
@@ -80,7 +81,7 @@ const say = t => { const e = document.querySelector('#live'); if (e) e.textConte
 const FONTS = ['600 20px "Baloo 2"', '800 20px "Baloo 2"', '400 20px Andika', '700 20px Andika'];
 export const ACT = {
   // One click: a new sheet, straight to the printer. The sheet stays on the screen behind the print window.
-  surprise: async d => { open(d.k); any = true; const l = chosen(); await Promise.all([wants(l) && load(), ...FONTS.map(f => document.fonts.load(f).catch(() => {}))]); H.sheet('activity'); requestAnimationFrame(() => setTimeout(() => { if (document.querySelector('#paper .act')) print(); }, 60)); },
+  surprise: async d => { open(d.k); any = true; const l = chosen(); await Promise.all([wants(l) && load(), ...FONTS.map(f => document.fonts.load(f).catch(() => {}))]); H.sheet('activity'); requestAnimationFrame(() => setTimeout(() => { if (document.querySelector('#paper .act')) { nameFile(); print(); } }, 60)); },
   actnew: d => { if (d.k) codes[`${d.k}.${d.i}`] = newCode(); else fresh(); H.render(); say('New sheet made.'); },
   actclear: () => { keep({kinds: []}); any = false; fresh(); H.render(); },
 };

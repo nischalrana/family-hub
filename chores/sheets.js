@@ -5,6 +5,7 @@ import * as L from './logic.js';
 import {themeOf} from './themes.js';
 import {changes} from './today.js';
 import {foot} from '../prints/foot.js';
+import {mark} from '../prints/file.js';
 
 let H; // helpers handed over by hub.js
 export const setUp = h => { H = h; };
@@ -41,7 +42,8 @@ export function top(k, title, sub) { const {esc} = H, s = L.setOf(k.id), own = H
 function path(k, w, blank) { if (!w.need) return ''; const step = Math.ceil(w.need / 60), n = Math.ceil(w.need / step), got = blank ? 0 : Math.floor(w.pts / step), t = themeOf(L.setOf(k.id).theme), size = n <= 24 ? 'l' : n <= 42 ? 'm' : 's';
   return `<section class="ppath"><h3>${w.won && !blank ? 'I reached my goal this week!' : `Color a circle for ${step === 1 ? 'each point' : `every ${step} points`}`}</h3><div class="pway"><div class="pcircles ${size}">${[...Array(n)].map((_, i) => `<i class="${i < got ? 'on' : ''}">${Math.min((i + 1) * step, w.need)}</i>`).join('')}</div><div class="pgoal">${picture(t.goal, true)}</div></div>
   <p class="pline"><b>I am working toward:</b> ${w.pick && !blank ? `<span>${H.esc(w.pick)}</span>` : '<u></u>'}</p></section>`; }
-export const shell = (k, cls, inside, last = '') => `<article class="sheet ${cls}" style="--t:${themeOf(L.setOf(k.id).theme).main}" aria-label="Sheet for ${H.esc(k.name || 'any child')}">${inside}${foot(last)}</article>`;
+// what and on name the file when the page is saved as a PDF.
+export const shell = (k, what, on, cls, inside, last = '') => `<article class="sheet ${cls}" ${mark(what, k.name, on)} style="--t:${themeOf(L.setOf(k.id).theme).main}" aria-label="Sheet for ${H.esc(k.name || 'any child')}">${inside}${foot(last)}</article>`;
 const line = e => `<p><span class="picon">${e.icon}</span><span><b>${H.esc(e.text)}</b>${e.time ? `, ${H.esc(e.time)}` : ''}</span></p>`;
 const still = l => l.length ? `<p class="pgoing"><b>Still going on:</b> ${H.esc(l.join(', '))}</p>` : '';
 function diffs(k, day) { const {different: d, usual: u, going} = changes(k.id, day); return `${d.length ? `<section class="pdiff"><h3>Different today</h3>${d.map(line).join('')}</section>` : ''}${u.length ? `<section class="pdiff usual"><h3>Also today:</h3>${u.map(line).join('')}</section>` : ''}${still(going)}`; }
@@ -54,7 +56,7 @@ function daily(k, day) { const {esc} = H, w = L.week(k.id, L.monday(day)), pics 
   const cs = w.list(day).filter(c => { const v = w.tick(c, day); return !(c.days === 'once' && v?.on && v.d !== day); });
   const steps = c => { const s = L.stepsOf(c, k.id); return s.length ? `<div class="psteps">${s.map(x => `<span class="pstep">${check()}<span class="picon">${H.face('s-' + x.id, x.i)}</span>${esc(x.t)}</span>`).join('')}</div>` : ''; };
   const item = c => `<li>${check(w.tick(c, day)?.on)}<span class="picon">${H.face('c-' + c.id, c.icon)}</span><span class="ptext"><b>${esc(c.text)}</b>${!pics && c.how ? `<small>${esc(c.how)}</small>` : ''}</span>${dots(c.pts)}${steps(c)}</li>`;
-  return shell(k, pics ? 'pics' : 'words', `${top(k, long(day), L.setOf(k.id).label)}
+  return shell(k, 'Daily chore sheet', `for ${L.label(day, {month: 'short', day: 'numeric'})}`, pics ? 'pics' : 'words', `${top(k, long(day), L.setOf(k.id).label)}
   ${diffs(k, day)}
   <div class="plist">${L.groupsOf(cs).map(([n, l]) => `<section><h3><span>${PART[partOf(l)]}</span> ${n}</h3><ul>${l.map(item).join('')}</ul></section>`).join('') || '<p>No chores today. Enjoy your day.</p>'}</div>
   ${path(k, L.setOf(k.id).paper ? {...w, pts: 0, won: false, need: cs.reduce((n, c) => n + c.pts, 0)} : w)}
@@ -63,7 +65,7 @@ function daily(k, day) { const {esc} = H, w = L.week(k.id, L.monday(day)), pics 
 function weekly(k, mon, blank) { const {esc} = H, w = L.week(k.id, mon), days = L.weekDays(mon), cs = L.choresOf(k.id), pics = styleOf(k) === 'pics', order = blank ? L.weekDays(L.monday()) : days;
   const due = (c, d) => blank ? c.days.includes(L.dow(d)) : w.planned(c, d), on = (c, d) => !blank && w.tick(c, d)?.on;
   const row = c => `<tr><th scope="row"><div><span class="picon">${H.face('c-' + c.id, c.icon)}</span><span class="ptext"><b>${esc(c.text)}</b></span>${dots(c.pts)}</div></th>${c.days === 'once' ? `<td colspan="7" class="ponce">${check(on(c, days[0]))}<span>any day</span></td>` : order.map(d => `<td>${due(c, d) ? check(on(c, d)) : ''}</td>`).join('')}</tr>`;
-  return shell(k, `week ${pics ? 'pics' : 'words'}`, `${top(k, blank ? 'My week' : `Week of ${short(mon)}`, L.setOf(k.id).label)}
+  return shell(k, 'Weekly chore sheet', blank ? 'reusable' : `week of ${L.label(mon, {month: 'short', day: 'numeric'})}`, `week ${pics ? 'pics' : 'words'}`, `${top(k, blank ? 'My week' : `Week of ${short(mon)}`, L.setOf(k.id).label)}
   ${blank ? '' : weekDiffs(k, mon)}
   <div class="plist">${cs.length ? `<table><thead><tr><td></td>${order.map(d => `<th scope="col">${DAYS[L.dow(d)]}${blank ? '' : `<small>${+d.slice(8)}</small>`}</th>`).join('')}</tr></thead>${L.groupsOf(cs).map(([n, l]) => `<tbody><tr><th colspan="8" class="ppart"><span>${PART[partOf(l)]}</span> ${n}</th></tr>${l.map(row).join('')}</tbody>`).join('')}</table>` : '<p>No chores yet.</p>'}</div>
   ${path(k, blank ? {...w, need: goal(k)} : L.setOf(k.id).paper ? {...w, pts: 0, won: false} : w, blank)}
