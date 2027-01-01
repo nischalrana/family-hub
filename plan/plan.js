@@ -4,6 +4,7 @@ import {timeOf, total, say} from '../shared/screen.js';
 import * as L from '../chores/logic.js';
 import * as E from './events.js';
 import {foot} from '../prints/foot.js';
+import {mark} from '../prints/file.js';
 
 let H; // helpers handed over by hub.js
 export const setUp = h => { H = h; };
@@ -34,7 +35,7 @@ function sheet(mon) {
   const stat = k => { const now = L.week(k.id, mon), w = mon <= L.monday() ? now : L.week(k.id, L.monday()), owed = L.owed(k.id), span = L.weekDays(w.week), said = live ? 'this week' : `the week of ${date(w.week)}`, time = say(total(timeOf(k.id), span)), plan = L.choresOf(k.id).filter(c => c.days === 'once').map(c => c.text);
     return `<div class="wkid"><b>${esc(k.name)}</b><p>${w.need ? `${w.pts} of ${w.need} chore points ${live ? said : `in ${said}`}${w.won ? ', goal reached' : ''}` : 'No chore goal yet'}</p><p>Screen time ${live ? said : `in ${said}`}: ${time}</p>${now.pick ? `<p>Working toward: ${esc(now.pick)}</p>` : ''}${owed.length ? `<p><b>Reward to give:</b> ${esc(owed.map(x => x.pick || 'not chosen yet').join(', '))}</p>` : ''}${plan.length ? `<p>Any-day chores: ${esc(plan.join(', '))}</p>` : ''}</div>`; };
   const box = '<i class="wbox"></i>', side = (h, x) => `<section><h3>${h}</h3>${x}</section>`;
-  return `<article class="wsheet" aria-label="Parents' week"><header><div><h2>Our week</h2><p>${date(mon, {month: 'long', day: 'numeric'})} to ${date(sun, {month: 'long', day: 'numeric', year: 'numeric'})}</p></div><p class="wfor">For parents<br><small>Printed ${date(today())}</small></p></header>
+  return `<article class="wsheet" ${mark('Family week', '', `week of ${date(mon)}`)} aria-label="Parents' week"><header><div><h2>Our week</h2><p>${date(mon, {month: 'long', day: 'numeric'})} to ${date(sun, {month: 'long', day: 'numeric', year: 'numeric'})}</p></div><p class="wfor">For parents<br><small>Printed ${date(today())}</small></p></header>
   ${big.length ? `<p class="wbig"><b>Important this week:</b> ${big.map(([d, e]) => `${esc(e.text)} (${DAYS[L.dow(d)]})`).join(', ')}</p>` : ''}
   ${going.length ? `<p class="wgoing"><b>Still going on:</b> ${going.map(e => `${esc(e.text)} (${date(e.date)} to ${date(e.to)})${e.secret ? ' <em class="wsec">parents only</em>' : ''}`).join(', ')}</p>` : ''}
   <div class="wcols"><div class="wdays">${days.map(d => { const l = E.on(d).filter(e => show(e) && !E.quiet(e, d)); return `<section><h3>${DAYS[L.dow(d)]}<b>${+d.slice(8)}</b></h3>${l.length ? `<ul>${l.map(e => line(e, d)).join('')}</ul>` : '<p class="wfree">Nothing planned</p>'}</section>`; }).join('')}</div>

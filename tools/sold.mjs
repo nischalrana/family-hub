@@ -21,4 +21,5 @@ const shop = `export const shop = ${JSON.stringify({check, keys: keys.split(',')
 if (practice) swap(hub + 'shared/config.js', [/^export const shop = .*$/m.exec(readFileSync(hub + 'shared/config.js', 'utf8'))[0], shop]);
 else { writeFileSync(hub + 'shared/config.js', `/* Made by tools/sold.mjs. This copy has no sign-in and no online database. */\nexport const openSignups = false, firebaseConfig = null;\n${shop}\n`);
 rmSync(hub + 'shared/firebase-bundle.js'); swap(hub + 'sw.js', ["'firebase-bundle.js', ", ''], ["FILES = ['./', ", `FILES = ['./', 'nearby/', ${readdirSync(here + '/nearby').map(f => `'nearby/${f}', `).join('')}`]); swap(ks + 'sw.js', ["'firebase-bundle.js',", '']); }
-console.log('Packed ' + to);
+// Saved hubs fetch their files again only when this number goes up, also when nothing but the shop settings changed.
+console.log(`Packed ${to} as ${/familyhub-v\d+/.exec(readFileSync(hub + 'sw.js', 'utf8'))[0]}. That number must be higher than the one on the site it replaces.`);

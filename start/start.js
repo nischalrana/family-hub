@@ -10,6 +10,7 @@ import {GAMES} from '../shared/games.js';
 import {THEMES, scene} from '../chores/themes.js';
 import {setOf} from '../chores/logic.js';
 import * as steps from './steps.js';
+import {mark} from '../prints/file.js';
 
 let H, at = 0, d = null, to = '', err = '', bad = '', more = {}, note = ''; // bad: the field err is about; at: 0 welcome, 1 to 5 the screens, 'ready' the last page; d: the answers; to: where feedback goes
 export const setUp = h => { H = h; };
@@ -244,7 +245,7 @@ export function share() { const trial = demo.trial(), c = trial ? contact(trial.
   <div id="trqr" role="img" aria-label="QR code for the trial link"></div><label>Link<input id="trurl" readonly value="${H.esc(u)}"></label><p class="saved" id="trshared" role="status"></p>
   <div class="quick"><button class="btn" data-a="trlink">Copy link</button>${navigator.share ? '<button class="btn alt" data-a="trshare">Share</button>' : ''}<button class="btn alt" data-a="print">Print the code</button></div></div>`; }
 async function draw() { if (!$('#trqr')) return; const {default: qr} = await import('../shared/qrcode.js'), q = qr(0, 'M'); q.addData($('#trurl')?.value || linkTo('')); q.make(); const svg = q.createSvgTag({cellSize: 4, margin: 8, scalable: true}); if (!$('#trqr')) return; $('#trqr').innerHTML = svg;
-  $('#paper').innerHTML = `<div class="ppage trpaper"><h1>Try FridgeFort</h1><p>Chore charts, a family week and learning games. Free for 14 days, with no account.</p>${svg}<p>Point a phone or tablet camera at the code.</p></div>`; }
+  $('#paper').innerHTML = `<div class="ppage trpaper" ${mark('Free trial code')}><h1>Try FridgeFort</h1><p>Chore charts, a family week and learning games. Free for 14 days, with no account.</p>${svg}<p>Point a phone or tablet camera at the code.</p></div>`; }
 
 export const ACT = {
   trnew: () => { recall(); go(0); }, trgo: x => { recall(); go(+x.n, x.back); }, trclear: () => { d = fresh(); more = {}; mine = {}; job = {}; go(1); },
