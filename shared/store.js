@@ -1,6 +1,7 @@
 /* Saves everything on this device first, so the apps work offline and before a database is set up.
    cloud.js then keeps these documents matched across the family's devices.
    Each document: {k: kind, d: data, u: time of last change, x: deleted?, n: still needs sending?} */
+import * as paid from './paid.js';
 const PRE0 = 'fam:doc:', mem = new Map(), subs = new Set();
 let full = false; // the last save failed because this browser has no room left
 const disk = {get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { full = false; try { localStorage.setItem(k, v); return true; } catch (e) { full = /quota/i.test(e?.name) || e?.code === 22 || e?.code === 1014; return false; } }, del(k) { try { localStorage.removeItem(k); } catch {} }};
@@ -11,27 +12,42 @@ const disk = {get(k) { try { return localStorage.getItem(k); } catch { return nu
    Key Steps (its own repository) reads the same FLAG and uses the same "demo:" keys.
    FLAG       {id, at, until, setup}: the demo that is running
    A trial is a demo a new family fills with its own choices. FLAG then also has trial: {ask, to}. ask is when the hub asks
-   whether to go on, and to is where feedback goes. "until" is far away, because a trial is never erased without asking.
+   whether to go on, and to is where feedback goes. A trial has no last day, because it is never erased without asking.
+   When FridgeFort is sold, trial also says when the hub pauses and whether it was paid for (shared/paid.js). A paid hub stays
+   right where its trial saved it.
    Guest play (guest/guest.js) is a demo with guest: true. It also lasts until a parent ends it.
    FLAG.sets  saved setups: the choices made in the form, without what was done during a demo */
-const FLAG = 'hubdemo', SETS = 'hubdemo.sets', DEMO = 'demo:', DAY = 864e5, TRIAL = 14 * DAY;
+const FOREVER = 8e15, PAID = 'hubpaid', FLAG = 'hubdemo', SETS = 'hubdemo.sets', DEMO = 'demo:', DAY = 864e5, TRIAL = 14 * DAY;
 const parse = (k, or) => { try { return JSON.parse(disk.get(k)) ?? or; } catch { return or; } };
-const running = () => { const d = parse(FLAG, null); return d?.id && d.setup && d.until > Date.now() ? d : null; };
+const running = () => { const d = parse(FLAG, null); return d?.id && d.setup && (d.trial || d.until > Date.now()) ? d : null; };
 function sweep() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(DEMO)) out.push(k); } } catch {} out.forEach(disk.del); }
 const mine = running(), was = mine?.id || '', moved = () => (running()?.id || '') !== was;
 if (!mine) { if (disk.get(FLAG)) disk.del(FLAG); sweep(); }   // a finished or day-old demo leaves nothing behind
+// Changes the trial record of the family that is running, and nothing else.
+const patch = p => { const d = running(); return !!(mine && d?.trial && d.id === was) && disk.set(FLAG, JSON.stringify({...d, until: FOREVER, trial: {...d.trial, ...p}})); };
+// Trials from before FridgeFort was sold get a number too. They were told they could keep going, so they never pause. The same goes for one that began while families could only try the payment step.
+if (mine?.trial) { const t = mine.trial, old = (paid.selling() || paid.trying()) && !t.hub, free = paid.selling() && !old && !t.end && !t.early && !t.key; if (old || free || mine.until !== FOREVER || (t.test && !paid.trying())) patch({...(old ? {hub: paid.newHub(), early: true} : free ? {early: true} : {}), ...(paid.trying() ? {} : {test: undefined})}); }
+// The hub's page and Sync devices (nearby/) say themselves what is running, and open also while the hub is paused or not set up yet.
+const ownPage = !!globalThis.document && (!!document.getElementById('hero') || 'sync' in document.documentElement.dataset);
+const remember = () => { const t = running()?.trial, at = paid.later(t); if (at) patch({seen: at}); };
+remember(); const wasPaused = paid.paused(mine && running()?.trial);
 // Every open page of the hub and the games changes over together when a demo starts or ends.
 const follow = () => { if (moved()) { location.reload(); return true; } };
 if (globalThis.document) {
-  addEventListener('storage', e => { if (e.key === FLAG || e.key === null) follow(); }); addEventListener('pageshow', e => { if (e.persisted && !follow()) reread(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) follow(); }); setInterval(follow, 3e4);
+  addEventListener('storage', e => { if (e.key === FLAG || e.key === null) follow(); }); addEventListener('pageshow', e => { if (e.persisted && !follow()) wasPaused !== demo.paused() ? location.reload() : reread(); });
+  // A hub that paused overnight closes when someone next picks the device up, never in the middle of a game.
+  document.addEventListener('visibilitychange', () => { if (document.hidden || follow()) return; remember(); if (wasPaused !== demo.paused()) location.reload(); }); setInterval(() => { follow() || remember(); }, 3e4);
   // Key Steps must have opened the same family as this file, or a demo could mix with a child's real piano progress.
   const piano = globalThis.KeySteps;
   if (piano && (piano.demo || '') !== was) { if (piano.demo === undefined) location.replace(new URL('../#piano', import.meta.url)); else location.reload(); throw Error('Key Steps is not showing the same family.'); }
-  if (mine && !document.getElementById('hero')) { const b = document.createElement('div'); b.textContent = mine.guest ? 'Guest' : mine.trial ? 'Trial' : 'Demo'; b.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;background:#6a3fb0;color:#fff;font:700 13px/1.5 sans-serif;padding:0 12px;border-radius:0 0 9px 9px'; document.body.append(b); }
+  if (mine && !mine.trial?.key && !ownPage) { const b = document.createElement('div'); b.textContent = mine.guest ? 'Guest' : mine.trial ? 'Trial' : 'Demo'; b.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;background:#6a3fb0;color:#fff;font:700 13px/1.5 sans-serif;padding:0 12px;border-radius:0 0 9px 9px'; document.body.append(b); }
 }
 // Guests open only the games a grown-up picked, also from a bookmark.
 if (mine?.guest && globalThis.document && !document.getElementById('hero')) { const at = location.pathname.split('/').at(-2), game = at === 'key-steps-piano' ? 'piano' : at; if (!mine.setup.games?.includes(game)) { location.replace(new URL('../', import.meta.url)); throw Error('This game is not turned on for guests.'); } }
+// A paused hub opens no game or other page, also from a bookmark. The hub's own page says so.
+if (wasPaused && globalThis.document && !ownPage) { location.replace(new URL('../', import.meta.url)); throw Error('FridgeFort is paused.'); }
+// A receipt is looked at once on each page. One that was not made for this hub is taken off.
+if (mine?.trial?.key && globalThis.crypto?.subtle && paid.selling()) paid.genuine(mine.trial.key, mine.trial.hub).then(ok => { if (!ok && patch({key: undefined, ...(mine.trial.early || mine.trial.end ? {} : {end: Date.now()})}) && globalThis.document) location.reload(); });
 /* Saved data can come from a backup file, so it is checked every time it comes in, whatever way it came. Only the words a
    family types (TEXT) may hold < > " ' or `, and every page escapes those before showing them. Everything else is a number,
    a date, a code or a menu choice, which never needs them, so they are taken out.
@@ -49,17 +65,30 @@ const keep = (id, r) => { if (r && typeof r.k === 'string' && plain(id + r.k)) m
 const write = (id, r) => disk.set(DEMO + PRE0 + id, JSON.stringify(r));
 export const demo = {
   on: !!mine, guest: !!mine?.guest, now: () => (mine && running()) || null,
-  trial: () => demo.now()?.trial || null, word: mine?.trial ? 'trial' : 'demo',
+  trial: () => demo.now()?.trial || null, word: mine?.trial ? mine.trial.key ? 'hub' : 'trial' : 'demo',
+  paid: () => !!demo.trial()?.key, paused: () => paid.paused(demo.trial()), ending: () => paid.ending(demo.trial()),
+  shut: wasPaused, // stays as it was when the page opened, so midnight never closes a page someone is using
+  kept: () => !!paid.carry(parse(PAID, null))?.key,
+  join: t => patch(paid.carry(t) || {}), // a backup or another device of this family brought its record
+  testing: () => paid.testing(demo.trial()),
+  test(on, done) { patch({test: on ? Date.now() : undefined, ...(done ? {tried: Date.now()} : {})}); },
+  open(key) { if (!patch({key})) throw Error('This browser has no room to save the unlock. Remove a photo, then try again.'); },
+  // Starting over keeps what was paid for. The next family set up in this browser gets it.
+  spare() { const t = paid.carry(demo.trial()); t?.key ? disk.set(PAID, JSON.stringify(t)) : disk.del(PAID); },
   // True when this browser already holds a family's own hub, so a trial can say it will cover it. Screen time alone is only a visit.
   home() { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k === 'fam:uid' || (k.startsWith(PRE0) && !k.startsWith(PRE0 + 'time.'))) return true; } } catch {} return false; },
-  start(setup, docs, how) { const guest = how === 'guest', trial = !guest && how; sweep(); const at = Date.now(); if (!docs.every(([id, r]) => write(id, r)) || !disk.set(FLAG, JSON.stringify({id: newId(), at, until: at + (trial || guest ? 3650 : 1) * DAY, setup, ...(guest ? {guest: true} : {}), ...(trial ? {trial: {ask: at + TRIAL, to: trial.to || ''}} : {})}))) { disk.del(FLAG); sweep(); throw Error('This browser has no room left to save a demo.'); } },
+  /* how: 'guest', nothing for a demo, or a trial's {to, from}. from is the record it goes on with, from a backup or another device. */
+  nobody: () => paid.selling() && !mine && !demo.home(),
+  start(setup, docs, how) { const guest = how === 'guest', trial = !guest && how, at = Date.now(), from = trial && paid.joined(parse(PAID, null), trial.from), begun = paid.selling() ? {hub: paid.newHub(), end: paid.midnight(at + TRIAL)} : paid.trying() ? {hub: paid.newHub()} : {}; sweep(); if (!docs.every(([id, r]) => write(id, r)) || !disk.set(FLAG, JSON.stringify({id: newId(), at, until: trial ? FOREVER : at + (guest ? 3650 : 1) * DAY, setup, ...(guest ? {guest: true} : {}), ...(trial ? {trial: {ask: at + TRIAL, to: trial.to || '', ...(from || begun)}} : {})}))) { disk.del(FLAG); sweep(); throw Error('This browser has no room left to save a demo.'); } if (trial) disk.del(PAID); },
   update(setup) { const d = running(); if (mine && d) disk.set(FLAG, JSON.stringify({...d, setup})); },
-  goOn() { const d = running(); if (mine && d?.trial) disk.set(FLAG, JSON.stringify({...d, trial: {...d.trial, ask: Date.now() + TRIAL}})); },
+  goOn() { patch({ask: Date.now() + TRIAL}); },
   end() { disk.del(FLAG); sweep(); },
   sets: () => { const l = parse(SETS, []); return Array.isArray(l) ? l : []; },
   keep(setup) { const l = demo.sets(), i = l.findIndex(s => s.id === setup.id), s = {...setup, saved: Date.now()}; if (i < 0) l.unshift(s); else l[i] = s; return disk.set(SETS, JSON.stringify(l)); },
   forget(id) { const l = demo.sets().filter(s => s.id !== id); l.length ? disk.set(SETS, JSON.stringify(l)) : disk.del(SETS); },
 };
+// Where FridgeFort is sold, a game opens only for a family that has been set up. Anyone else starts at the welcome page.
+if (demo.nobody() && globalThis.document && !ownPage) { location.replace(new URL('../', import.meta.url)); throw Error('No family is set up here yet.'); }
 // A page left over from before a demo started or ended may not save into it. In a demo, every key gets the "demo:" start.
 let sealed = false; export const seal = () => { sealed = true; }; // after erasing everything, this page may not save again
 const key = k => mine ? DEMO + k : k, PRE = key(PRE0);
@@ -120,11 +149,12 @@ export const store = {
   _raw: mem, _tell: tell,
   wipe() { here.wipe(); for (const id of [...mem.keys()]) this._drop(id); tell('wipe'); },
   // The parents' lock stays out of backups, both ways. gone: children who were removed, so the placeholder players stay away too.
+  // trial: how long it runs or that it was paid for, so a backup opened elsewhere goes on from there.
   /* What only the Parents tab shows: parents' messages, their to-dos, events marked "Parents only" and an event's notes for parents.
      A backup can leave it out, for a file that goes to someone else. "pin" says only that a PIN or pattern kept children out where the file was made. */
   isPrivate: r => ['pmsg', 'todo'].includes(r.k) || (r.k === 'event' && !!(r.d?.secret || r.d?.note)),
   withoutPrivate(j) { const {pin, ...rest} = j; return {...rest, docs: j.docs.filter(r => !this.isPrivate(r) || (r.k === 'event' && !r.d.secret)).map(r => { if (!this.isPrivate(r)) return r; const {note, ...d} = r.d; return {...r, d}; })}; },
-  exportAll() { return {app: 'family-hub', v: 1, saved: new Date().toISOString(), pin: !!mem.get('lock') && !mem.get('lock').x, gone: [...mem].filter(([, r]) => r.x && r.k === 'kid').map(([id]) => id), docs: [...mem].filter(([, r]) => !r.x && r.k !== 'lock').map(([id, r]) => ({id, k: r.k, d: r.d, u: r.u}))}; },
+  exportAll() { const t = paid.carry(demo.trial()); return {app: 'family-hub', v: 1, saved: new Date().toISOString(), ...(t ? {trial: t} : {}), pin: !!mem.get('lock') && !mem.get('lock').x, gone: [...mem].filter(([, r]) => r.x && r.k === 'kid').map(([id]) => id), docs: [...mem].filter(([, r]) => !r.x && r.k !== 'lock').map(([id, r]) => ({id, k: r.k, d: r.d, u: r.u}))}; },
   readBackup(j) { // the usable documents in a backup file
     if (j?.app !== 'family-hub' || !Array.isArray(j.docs)) throw Error('This is not a FridgeFort backup.');
     return j.docs.filter(r => r && typeof r.id === 'string' && typeof r.k === 'string' && r.k !== 'lock' && plain(r.id + r.k) && r.d && typeof r.d === 'object' && Number.isFinite(r.u)).map(r => ({...r, d: checked(r.k, r.d)}));

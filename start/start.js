@@ -1,9 +1,11 @@
 /* A new family's first minutes: the welcome page, the five setup screens, the page that shares a trial, and looking after one.
    Answers become a family in family/family.js. For now they start a 14-day trial, kept in this browser by shared/store.js.
    Real accounts can use the same screens later: only begin() decides where the finished family is saved. */
-import {demo, settings, saveSettings, store, kids, names, named, MOST_GROWN} from '../shared/store.js';
+import {demo, settings, saveSettings, store, kids, local, names, named, MOST_GROWN} from '../shared/store.js';
 import {cloud} from '../shared/cloud.js';
 import * as F from '../family/family.js';
+import {selling, trying, joined, redeem, practiceCode, newHub} from '../shared/paid.js';
+import {shop} from '../shared/config.js';
 import {GAMES} from '../shared/games.js';
 import {THEMES, scene} from '../chores/themes.js';
 import {setOf} from '../chores/logic.js';
@@ -28,7 +30,7 @@ const pack = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/,
 export const linkTo = c => `${location.origin}${location.pathname.replace(/index\.html$/, '')}#trial${contact(c) ? '=' + pack(contact(c)) : ''}`;
 
 export function route(hash) {
-  if (hash === '#ready' || hash === '#restored') { history.replaceState(null, '', location.pathname); copied = hash === '#restored'; at = 'ready'; return !!demo.trial(); } // shown once
+  if (['#ready', '#restored', '#opened', '#tried'].includes(hash)) { history.replaceState(null, '', location.pathname); copied = hash === '#restored'; at = hash === '#opened' ? 'opened' : hash === '#tried' ? 'tried' : 'ready'; return !!demo.trial(); } // shown once
   // "Open my hub" on the website: a device with a saved family, trial or demo opens it, and any other goes to the setup, not to the sample children.
   const o = /^#open(?:=([\w-]*))?$/.exec(hash); if (o) { const mine = demo.on || demo.home(); history.replaceState(null, '', location.pathname + (mine ? '' : '#trial')); if (mine) return false; if (o[1]) to = contact(unpack(o[1])); recall(); save(); at = 0; err = ''; return true; }
   const m = /^#trial(?:-([1-5]))?(?:=([\w-]*))?$/.exec(hash); // a screen, where feedback goes, or both: #trial-1=...
@@ -61,12 +63,17 @@ export function ask() { own ||= names([...store.all('pmsg'), ...store.all('msg')
   <p class="none">The hub uses these names for messages, to-dos and the family week. You can change them later under <b>Players and limits</b>.</p><div class="quick"><button class="btn">Save names</button></div></form>`; }
 const listed = () => $('[data-f=trnames]') ? own : d.g;
 
-const WELCOME = () => `<div class="trwelcome"><div class="trscene" aria-hidden="true">${['princess', 'dino', 'unicorn', 'space', 'train'].map(id => `<span class="chthumb">${scene(id)}<span class="${THEMES[id].tall ? 'tall' : ''}">${THEMES[id].move}</span></span>`).join('')}</div><h2 id="trhead" tabindex="-1">One place for your family's week</h2>
+const SCENE = () => `<div class="trscene" aria-hidden="true">${['princess', 'dino', 'unicorn', 'space', 'train'].map(id => `<span class="chthumb">${scene(id)}<span class="${THEMES[id].tall ? 'tall' : ''}">${THEMES[id].move}</span></span>`).join('')}</div>`;
+const cost = () => shop.price ? `one payment of ${H.esc(shop.price)}` : 'one code';
+// The length, the price and what happens after are said before anyone starts.
+const TERMS = () => demo.kept() ? '<li><b>Your unlock is kept.</b> The hub you set up now stays open for good.</li>' : selling() ? `<li><b>Free for 14 days.</b> Then the hub pauses, and nothing is erased. To open it again takes ${cost()}, with no subscription.</li>` : '<li><b>Free for 14 days.</b> Then you choose: keep going, start over or erase it.</li>';
+const WELCOME = () => `<div class="trwelcome">${SCENE()}<h2 id="trhead" tabindex="-1">One place for your family's week</h2>
   <p>Chore charts, a family week, sheets for the fridge and ${GAMES.length} learning games. Answer five short screens and the hub is set up for your children.</p>
-  <ul class="trpoints"><li><b>Works without internet</b> once it's saved on this device.</li><li><b>Free for 14 days.</b> Then you choose: keep going, start over or erase it.</li><li><b>No account.</b> Nicknames are fine, and we never ask for a diagnosis.</li><li><b>It stays in this browser.</b> The hub does not send what you type to anyone. Use the device your children will use, because other devices will not see it.</li></ul>
+  <ul class="trpoints"><li><b>Works without internet</b> once it's saved on this device.</li>${TERMS()}<li><b>No account.</b> Nicknames are fine, and we never ask for a diagnosis.</li><li><b>It stays in this browser.</b> The hub does not send what you type to anyone. Use the device your children will use${selling() ? '. Once it is unlocked, your other devices can sync with it over your home Wi-Fi' : ', because other devices will not see it'}.</li></ul>
   ${demo.home() ? '<p class="trnote"><b>This device already has a FridgeFort.</b> A trial covers it until you erase the trial. Your own family\'s data is not opened or changed.</p>' : ''}
   <div class="quick"><button class="btn" data-a="trgo" data-n="1">${d?.help.length ? 'Carry on' : 'Set up our hub'}</button>${d?.help.length ? '<button class="btn alt" data-a="trclear">Start over</button>' : ''}<label class="btn alt">I have a backup<input type="file" id="trback" data-c="trback" accept=".json,application/json" class="sr"></label></div>${err ? `<p class="err" role="alert">${H.esc(err)}</p>` : ''}
-  <p class="none">Already set up on another device? Save a backup there under <b>Parents</b>, then <b>Links and backup</b>, and open that file here. There is no need to answer the questions again.</p>
+  ${selling() ? `<p class="none">Already unlocked on another device? Copy it here over your home Wi-Fi.</p><div><a class="btn alt" href="nearby/#scan">Copy from another device</a></div>` : ''}
+  <p class="none">${selling() ? 'Not on the same Wi-Fi' : 'Already set up on another device'}? Save a backup there under <b>Parents</b>, then <b>Links and backup</b>, and open that file here. There is no need to answer the questions again.</p>
   <p class="none">An iPhone or iPad may clear a trial after about a week without a visit. Private windows forget it when they close. <button class="quiet" data-a="where">Where is our information kept?</button></p></div>`;
 
 /* Their own activities. What is typed waits in mine until "Add your own", Enter or Next adds it. */
@@ -133,7 +140,7 @@ function ready() { if (copied) return restored(); const ks = kids(), t = F.pageN
   <h2 id="trhead" tabindex="-1">Hooray! ${t === 'FridgeFort' ? 'Your FridgeFort' : H.esc(t)} is ready!</h2><p>Everything you picked for <b>${them}</b> is waiting inside. We'll show you around, one step at a time.</p>
   <div class="quick"><button class="btn big" data-a="trin">Open our hub</button></div>${offline.line()}</div>`; }
 
-export function view() { if (at === 'ready') return ready(); if (!at) return WELCOME(); suggest(); const [q, about, body] = STEP[at];
+export function view() { if (at === 'ready') return ready(); if (at === 'opened') return OPENED(); if (at === 'tried') return TRIED(); if (!at) return WELCOME(); suggest(); const [q, about, body] = STEP[at];
   return `<form class="trform" data-f="trnext"><div class="trtop"><span>Step ${at} of ${LAST}</span><div class="trbar" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= at ? 'on' : ''}"></i>`).join('')}</div></div><h2 id="trhead" tabindex="-1">${q}</h2><p>${about}</p>
   <div class="trkept">${PADLOCK}<p>${KEPT[at]} <button type="button" class="quiet" data-a="where">Read more</button></p></div>
   ${body()}
@@ -149,12 +156,12 @@ function begin() { const s = F.finish(d); navigator.storage?.persist?.().catch((
    other children, adding a backup would mix two families, so it can only replace them. */
 let back = null; // the backup waiting for an answer: {j, b, say, how}
 function putBack(b) { const was = demo.trial(), mine = was && store.get('lock'), kept = Object.entries(localStorage).filter(([k]) => k === 'hubdemo' || k.startsWith('demo:')); navigator.storage?.persist?.().catch(() => {});
-  try { demo.start(b.setup, mine ? [...b.docs, ['lock', {k: 'lock', d: mine, u: Date.now()}]] : b.docs, {to: was ? was.to : to}); } catch { for (const [k, v] of kept) localStorage.setItem(k, v); return 'This browser has no room for that backup. Nothing was changed.'; }
-  if (was) { const f = JSON.parse(localStorage.getItem('hubdemo')); f.trial.ask = was.ask; localStorage.setItem('hubdemo', JSON.stringify(f)); } // a backup does not restart the 14 days
+  const from = joined(was, b.trial) || (!was && (selling() || trying()) ? {hub: newHub(), early: true, ask: b.ask} : null); /* a backup without a hub number is from an early family */ try { demo.start(b.setup, mine ? [...b.docs, ['lock', {k: 'lock', d: mine, u: Date.now()}]] : b.docs, {to: was ? was.to : to, from}); } catch { for (const [k, v] of kept) localStorage.setItem(k, v); return 'This browser has no room for that backup. Nothing was changed.'; }
+  if (!from) { const f = JSON.parse(localStorage.getItem('hubdemo')); f.trial.ask = was ? was.ask : b.ask; localStorage.setItem('hubdemo', JSON.stringify(f)); } // a backup does not restart the 14 days
   try { sessionStorage.removeItem(KEY); } catch {} reload('#restored'); return ''; }
 const NOT = 'That file is not a FridgeFort backup. Look in your downloads for a name that starts with fridgefort-backup or family-hub-backup.';
 async function open(e) { try { const j = JSON.parse(await e.files[0].text()); return {j, b: F.fromBackup(j)}; } catch { return null; } finally { e.value = ''; } }
-const add = () => { const n = F.addBackup(back.j); return n ? `Backup restored. ${n} ${n === 1 ? 'item was' : 'items were'} new or changed. Allergy alerts are never in a backup, so check the red alert box on the helper sheet here.` : 'Everything in that backup is already here.'; };
+const add = () => { const n = F.addBackup(back.j), t = back.b.trial; if (t?.key && demo.trial() && !demo.paid() && demo.join(t)) reload('#opened'); return n ? `Backup restored. ${n} ${n === 1 ? 'item was' : 'items were'} new or changed. Allergy alerts are never in a backup, so check the red alert box on the helper sheet here.` : 'Everything in that backup is already here.'; };
 /* Parents' private notes stay behind a PIN when they move. If this hub has none, a grown-up chooses one before the notes are saved
    here, or leaves the notes out. A family that never used a PIN (pin: false) is not asked. Older files do not say, so they are. */
 const finishBack = how => { const out = how === 'all' ? putBack(back.b) : add(), say = back.say; back = null; say(out); };
@@ -170,27 +177,64 @@ export async function restore(e, say) { if (!e.files[0]) return; back = await op
     : `<div class="stackf"><h2>This backup has other children</h2><p>It is for ${l(theirs)}. This hub has ${l(here)}. Adding it would mix the two families, on every device that is signed in.</p><div class="quick"><button class="btn" data-a="close">Cancel</button>${button('add', 'Add it anyway', 1)}</div></div>`); }
 const when = t => new Date(t).toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'}), over = t => Date.now() >= t.ask;
 /* Children see this bar too, so it has no days left to count down and nothing that erases. */
-export function bar() { const t = demo.trial(); return t ? `<div class="wrap"><p><b>Trial</b> ${over(t) ? '<span class="trover">The 14 days are up. A grown-up can say what is next.</span>' : '<span>Saved in this browser only</span>'}</p><div><button data-a="trsay">Send feedback</button><button data-a="grown" data-t="trial">Your trial</button></div></div>` : ''; }
+export function bar() { const t = demo.trial(); return t && !t.key && !demo.shut ? `<div class="wrap"><p><b>Trial</b> ${over(t) ? '<span class="trover">The 14 days are up. A grown-up can say what is next.</span>' : '<span>Saved in this browser only</span>'}</p><div><button data-a="trsay">Send feedback</button><button data-a="grown" data-t="trial">Your trial</button></div></div>` : ''; }
 const SALE = 'FridgeFort is not on sale yet, so there is nothing to pay.';
-export function manage() { const t = demo.trial(); if (!t) return ''; return `<div class="set"><h2>${over(t) ? 'Would you keep using FridgeFort?' : 'Your trial'}</h2>${note ? `<p class="saved" role="status">${note}</p>` : ''}
-  ${over(t) ? `<p>Your 14 days are up, and nothing has been erased. ${SALE} Your answer opens a short message you can add to before you send it.</p><div class="quick" id="trwould">${['Yes', 'Maybe', 'No'].map(v => `<button class="btn" data-a="trsay" data-v="${v}">${v}</button>`).join('')}</div>
+/* ---------- unlocking ---------- */
+const lastDay = t => when(t.end - 1), KEEPS = 'Chores, points, badges, scores and photos stay on this device';
+const buy = () => shop.buy ? `<div><a class="btn alt" href="${H.esc(shop.buy)}" target="_blank" rel="noopener noreferrer">Buy a code${shop.price ? `, ${H.esc(shop.price)}` : ''}</a></div><p class="none">This opens the payment page, which asks for your email and card. The hub sends it nothing about your family.</p>` : '';
+const codeForm = (n, v = '') => `<form class="stackf trcode" data-f="trcode"><label>Unlock code<input id="t-code" value="${v}" placeholder="FF-XXXX-XXXX-XXXX" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><p class="err" role="alert"></p><div><button class="btn">${n}</button></div></form><p class="none">You need the internet once, to get your code and check it here. Nothing private is sent to check it, only the code and a random hub number.</p>`;
+/* What a child sees while the hub is paused: no price, nothing to buy and nothing to press but the grown-ups' button. */
+export const paused = () => `<div class="trwelcome">${SCENE()}<h2 id="trhead" tabindex="-1">FridgeFort is paused</h2><p>Ask a grown-up.</p><div><button class="btn alt" data-a="shutgrown">I am a grown-up</button></div>${demo.testing() ? '<div><button class="quiet" data-a="shutstop">Stop the test</button></div>' : ''}</div>`;
+/* ---------- trying the payment step ----------
+   A parent starts this. The hub pauses as it would after a trial, a pretend checkout gives a practice code, and the code opens the
+   hub again. Stopping needs nothing from the internet, and the pause ends by itself after a day. */
+let got = ''; const STOP = '<button type="button" class="btn alt" data-a="trstop">Stop the test</button>';
+const tryIt = t => `<h2>${t.tried ? 'Thank you for trying the payment step' : 'Try the payment step'}</h2><p>This is a test. It shows how FridgeFort would pause and unlock after a trial. Nothing is erased, nothing is charged, and you can stop at any time.</p><p class="none">The hub pauses for everyone on this device until you finish or stop. It also stops by itself after a day. You need the internet to finish it.</p><div><button class="btn alt" data-a="trtest">${t.tried ? 'Try it again' : 'Try the payment step'}</button></div>`;
+const testPage = said => `<div class="set trshut"><h2 id="trhead" tabindex="-1">This is a test</h2><p>After a real trial, this page would say that the 14 days are up. Nothing is erased and nothing is charged.</p><div class="quick">${STOP}</div>
+  <h2>1. Get a code</h2><p>This opens a practice checkout. No card is needed.</p><div><button class="btn" data-a="trbuy">Buy a code${shop.price ? `, ${H.esc(shop.price)}` : ''} (practice)</button></div>
+  <h2>2. Enter it here</h2>${codeForm('Open FridgeFort', got)}
+  <h2>Keep a copy</h2><p>A backup works here too, as it would after a trial.</p><div><button class="btn alt" data-a="backup">Save a backup</button></div><p id="bmsg" role="status">${H.esc(said)}</p>
+  <div><button class="quiet" data-a="shutdone">Back to the paused page</button></div></div>`;
+const checkout = () => H.open(`<div class="stackf"><h2>Practice checkout</h2><p><b>FridgeFort${shop.price ? `, ${H.esc(shop.price)}` : ''}</b><br>One payment, with no subscription</p><p>A real checkout would ask for your email and card here. This one asks for neither, and nothing is charged.</p><p>You go online to get your code. Nothing private is sent.</p><p class="err" role="alert"></p><div class="quick"><button class="btn" data-a="trpay">Finish practice payment</button><button class="btn alt" data-a="close">Cancel</button></div></div>`);
+const paidFor = () => H.open(`<div class="stackf"><h2>Your practice code</h2><p class="trgot"><b>${got}</b></p><p>After a real payment, your code would be shown here and sent to your email. This one is only for the test and opens nothing for good.</p><div class="quick"><button class="btn" data-a="truse">Use this code</button></div></div>`);
+const TRIED = () => `<div class="trwelcome">${SCENE()}<h2 id="trhead" tabindex="-1">The code worked</h2><p>The test is over, and everything is as you left it. Nothing was charged. You can keep using your trial as before.</p><h2>Was anything unclear?</h2><p>Your answer helps before anyone is asked to pay.</p><div class="quick"><button class="btn" data-a="trsay">Tell us</button><button class="btn alt" data-a="trhome">Open the hub</button></div></div>`;
+export const stop = () => { demo.test(false); reload(''); };
+export const closed = said => demo.testing() ? testPage(said) : `<div class="set trshut"><h2 id="trhead" tabindex="-1">Your 14 days are up</h2><p>Nothing is erased. ${KEEPS} and come back when you enter a code. The hub then stays open for good, with no subscription.</p>${buy()}${codeForm('Open FridgeFort')}
+  <h2>Keep a copy</h2><p>Your family's information is yours, with or without a code.</p><div class="quick"><button class="btn alt" data-a="backup">Save a backup</button><label class="btn alt">Open a backup<input type="file" id="restore" data-c="restore" accept=".json,application/json" class="sr"></label></div><p class="none">A backup from a hub you already unlocked opens this one too. Or copy that hub over your home Wi-Fi.</p><div><a class="btn alt" href="nearby/#scan">Copy from another device</a></div><p id="bmsg" role="status">${H.esc(said)}</p>
+  <h2>Tell us how it went</h2><div><button class="btn alt" data-a="trsay">Send feedback</button></div>
+  <h2>Erase it</h2><p>This removes names, chores, messages and game progress from this browser.</p><div class="quick"><button class="btn alt" data-a="trask" data-k="erase">Erase this trial</button></div>
+  <div><button class="quiet" data-a="shutdone">Back to the paused page</button></div></div>`;
+const OPENED = () => `<div class="trwelcome">${SCENE()}<h2 id="trhead" tabindex="-1">FridgeFort is open for good</h2><p>Everything is as you left it. The hub works without internet and will not ask for a code again.</p><p>Save a backup now. It carries the unlock with it, so it also opens FridgeFort on another device. On your home Wi-Fi, <b>Sync devices</b> under Parents does the same without a file.</p><div class="quick"><button class="btn" data-a="trhome">Open the hub</button><button class="btn alt" data-a="grown" data-t="setup">Go to backups</button></div></div>`;
+/* From day 10, on the Parents tab only. Children never see days running out. */
+export const ending = () => { const t = demo.trial(); return demo.ending() ? `<div class="trnote trending"><p><b>Your trial runs through ${lastDay(t)}.</b> Then the hub pauses until you enter a code. Nothing is erased. Save a backup before then.</p><div class="quick"><button class="btn alt" data-a="grown" data-t="setup">Go to backups</button><button class="btn alt" data-a="grown" data-t="trial">Enter a code</button></div></div>` : ''; };
+export function manage() { const t = demo.trial(); if (!t) return ''; const own = !!t.key, sold = selling(), runs = sold && !own && !t.early, it = own ? 'hub' : 'trial'; return `<div class="set"><h2>${own ? 'Your FridgeFort' : over(t) && !runs ? 'Would you keep using FridgeFort?' : 'Your trial'}</h2>${note ? `<p class="saved" role="status">${note}</p>` : ''}
+  ${own ? '<p>This hub is open for good. It works without internet and never asks for a code again.</p><div class="quick"><button class="btn" data-a="trsay">Send feedback</button></div>' : runs ? `<p>Your trial runs through <b>${lastDay(t)}</b>. The hub pauses that night and nothing is erased. A code opens it for good.</p>${buy()}${codeForm('Unlock FridgeFort')}<div class="quick"><button class="btn alt" data-a="trsay">Send feedback</button></div>` : over(t) ? `<p>Your 14 days are up, and nothing has been erased. ${sold ? 'You started before FridgeFort was sold, so your hub never pauses.' : SALE} Your answer opens a short message you can add to before you send it.</p><div class="quick" id="trwould">${['Yes', 'Maybe', 'No'].map(v => `<button class="btn" data-a="trsay" data-v="${v}">${v}</button>`).join('')}</div>
   <h2>Keep going</h2><p>You can keep using this trial for as long as you like. The hub asks again every 14 days.</p><div><button class="btn alt" data-a="trkeep">Keep going</button></div>`
-    : `<p>The hub asks how it went on <b>${when(t.ask)}</b>. Nothing is erased that day, and you can keep using the trial for as long as you like. ${SALE}</p>
-  <div class="quick"><button class="btn" data-a="trsay">Send feedback</button></div>`}
-  ${steps.on() ? '' : steps.again()}
-  <h2>Pass it on</h2><p>Know a family who might like this? They can set up their own free trial. Nothing from yours goes with it.</p><div><button class="btn alt" data-a="tab" data-t="share">Share a free trial</button></div>
-  <h2>Keep a copy</h2><p>The trial lives in this browser only, and clearing the browser erases it. A backup file keeps your setup and progress.</p><div><button class="btn alt" data-a="tab" data-t="setup">Go to backups</button></div>
-  <h2>Start over or erase</h2><p>Both remove everything in the trial from this browser, including names, chores and game progress.</p><div class="quick"><button class="btn alt" data-a="trask" data-k="over">Start over</button><button class="btn alt" data-a="trask" data-k="erase">Erase this trial</button></div></div>`; }
+    : `<p>The hub asks how it went on <b>${when(t.ask)}</b>. Nothing is erased that day, and you can keep using the trial for as long as you like. ${sold ? 'You started before FridgeFort was sold, so your hub never pauses.' : SALE}</p>
+  <div class="quick"><button class="btn" data-a="trsay">Send feedback</button></div>`}${sold && t.early && !own ? `<h2>Have a code?</h2>${codeForm('Unlock FridgeFort')}` : ''}
+  ${trying() ? tryIt(t) : ''}${steps.on() ? '' : steps.again()}<h2>Pass it on</h2><p>Know a family who might like this? They can set up their own free trial. Nothing from yours goes with it.</p><div><button class="btn alt" data-a="tab" data-t="share">Share a free trial</button></div>
+  <h2>Keep a copy</h2><p>${own ? 'Your hub' : 'The trial'} lives in this browser only, and clearing the browser erases it. A backup file keeps your setup and progress${own ? ', and the unlock' : ''}.</p><div><button class="btn alt" data-a="tab" data-t="setup">Go to backups</button></div>
+  <h2>Start over or erase</h2><p>Both remove everything in the ${it} from this browser, including names, chores and game progress.${own ? ' Starting over keeps the unlock. Erasing removes it too.' : ''}</p><div class="quick"><button class="btn alt" data-a="trask" data-k="over">Start over</button><button class="btn alt" data-a="trask" data-k="erase">Erase this ${it}</button></div></div>`; }
+
+/* ---------- syncing ----------
+   The work is done on its own page, nearby/. Only an unlocked hub gets here. */
+export const matched = () => { const t = +local.get('fam:synced'); return t ? `Last synced ${new Date(t).toLocaleString('en-US', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'})}` : ''; };
+export const syncedOn = () => { const t = +local.get('fam:synced'); return t ? `Synced ${new Date(t).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}` : ''; };
+export const match = () => `<div class="set"><h2>Sync devices</h2><p>Phones, tablets and computers on the same home Wi-Fi copy your hub straight to each other. It does not pass through a website, account or online database.</p>${matched() ? `<p><b>${matched()}.</b></p>` : ''}
+  <div class="quick"><a class="btn" href="nearby/#show">Show code</a><a class="btn alt" href="nearby/#scan">Scan</a></div>
+  <ol class="trsteps"><li>On this device, choose <b>Show code</b>.</li><li>On the other device, open <b>Sync devices</b> and choose <b>Scan</b>. On a new device, open FridgeFort and choose <b>Copy from another device</b>.</li><li>Each device scans the other one's code. Then both are up to date.</li></ol>
+  <p class="none">The devices match only while you do this, so sync again when you want them to match. Children's names, chores, messages, photos and progress are copied. The parents' PIN is not, so each device has its own. The red alert box, such as an allergy, is not copied either. Type it on each device that prints helper sheets.</p>
+  <p class="none">No shared Wi-Fi? Use a backup file under <b>Links and backup</b>.</p></div>`;
 
 /* ---------- feedback ---------- */
 const WOULD = ['Choose one', 'Yes', 'Maybe', 'No', 'Too early to say'], mail = () => demo.trial()?.to.includes('@');
 function feedback(keep) { const c = contact(demo.trial()?.to); H.open(`<form class="stackf trsay" data-f="trsay"><h2>Send feedback</h2><p>${c ? `This opens ${mail() ? 'an email' : 'a text message'} to <b>${H.esc(c)}</b>. You can read and change it there, and nothing goes until you send it.` : 'This writes a message for you to send to whoever gave you the link. Nothing is sent by itself.'}</p>
   <label>What worked well?<textarea id="trs-good" rows="2" maxlength="600"></textarea></label><label>What was confusing or got in the way?<textarea id="trs-bad" rows="3" maxlength="600"></textarea></label><label>Would you keep using FridgeFort?<select id="trs-keep">${WOULD.map(w => `<option ${w === keep ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
   <p class="none">It holds only your answers and your screen size.</p><p class="saved" role="status"></p><div class="quick">${c || navigator.share ? `<button class="btn">${c ? mail() ? 'Open my email' : 'Open my messages' : 'Share it'}</button>` : ''}<button type="button" class="btn alt" data-a="trcopy">Copy it</button><button type="button" class="btn alt" data-a="close">Close</button></div></form>`); }
-export const message = (good, bad, keep, size) => `FridgeFort trial feedback\n\nWorked well: ${good.trim() || '-'}\n\nConfusing or in the way: ${bad.trim() || '-'}\n\nWould we keep using it: ${keep}\n\nScreen: ${size}`;
+export const message = (good, bad, keep, size) => `FridgeFort feedback\n\nWorked well: ${good.trim() || '-'}\n\nConfusing or in the way: ${bad.trim() || '-'}\n\nWould we keep using it: ${keep}\n\nScreen: ${size}`;
 const words = () => message($('#trs-good').value, $('#trs-bad').value, $('#trs-keep').selectedIndex ? $('#trs-keep').value : '-', `${innerWidth} x ${innerHeight}`);
 const said = t => { const e = $('dialog .saved'); if (e) e.textContent = t; };
-export const address = (c, body) => c.includes('@') ? `mailto:${c}?subject=${encodeURIComponent('FridgeFort trial feedback')}&body=${encodeURIComponent(body)}` : `sms:${c}?&body=${encodeURIComponent(body)}`; // "?&" works on both iPhone and Android
+export const address = (c, body) => c.includes('@') ? `mailto:${c}?subject=${encodeURIComponent('FridgeFort feedback')}&body=${encodeURIComponent(body)}` : `sms:${c}?&body=${encodeURIComponent(body)}`; // "?&" works on both iPhone and Android
 async function copy(text, field) { try { await navigator.clipboard.writeText(text); return true; } catch { field?.select(); return false; } }
 
 /* ---------- sharing a trial ---------- */
@@ -214,14 +258,18 @@ export const ACT = {
   trput: x => { H.close(); if (back) settle(x.k); },
   trnotes: () => { H.close(); if (!back) return; const j = store.withoutPrivate(back.j); back = {...back, j, b: F.fromBackup(j)}; finishBack(back.how); },
   trkeep: () => { demo.goOn(); note = 'Good to have you. Everything stays as it is.'; H.render(); note = ''; },
-  trask: x => { const e = x.k === 'erase'; H.open(`<div class="stackf"><h2>${e ? 'Erase this trial?' : 'Start over?'}</h2><p>Names, chores, messages and game progress are removed from this browser. This cannot be undone.</p><div class="quick"><button class="btn" data-a="trend" data-k="${x.k}">${e ? 'Erase it' : 'Start over'}</button><button class="btn alt" data-a="close">Cancel</button></div></div>`); },
+  trask: x => { const e = x.k === 'erase', own = demo.paid(); H.open(`<div class="stackf"><h2>${e ? `Erase this ${own ? 'hub' : 'trial'}?` : 'Start over?'}</h2><p>Names, chores, messages and game progress are removed from this browser. This cannot be undone.</p>${!own ? '' : e ? '<p>The unlock goes too. Your code opens three hubs in all, so you may need another one if you come back.</p>' : '<p>The unlock stays, and opens the next hub you set up here.</p>'}<div class="quick"><button class="btn" data-a="trend" data-k="${x.k}">${e ? 'Erase it' : 'Start over'}</button><button class="btn alt" data-a="close">Cancel</button></div></div>`); },
   // Start over keeps where feedback goes. Erasing on a family's own device goes back to their hub.
-  trend: x => { const c = demo.trial()?.to || ''; demo.end(); reload(x.k === 'erase' && demo.home() ? '' : x.k === 'erase' ? '#trial' : c ? '#trial=' + pack(c) : '#trial'); },
+  trend: x => { const c = demo.trial()?.to || ''; if (x.k === 'over') demo.spare(); demo.end(); reload(x.k === 'erase' && demo.home() ? '' : x.k === 'erase' ? '#trial' : c ? '#trial=' + pack(c) : '#trial'); },
+  trbuy: checkout, truse: () => { H.close(); const i = $('#t-code'); if (i) { i.value = got; i.focus(); } }, trstop: () => stop(),
+  trpay: async () => { const b = $('dialog [data-a=trpay]'), e = $('dialog .err'); b.disabled = true; e.textContent = ''; try { got = await practiceCode(); if (b.isConnected) paidFor(); } catch (x) { e.textContent = x.message; b.disabled = false; } },
   trsay: x => feedback(x.v), trcopy: async () => said(await copy(words()) ? 'Copied. Paste it into a message to them.' : 'This browser did not allow copying.'),
   trlink: async () => { const ok = await copy($('#trurl').value, $('#trurl')); $('#trshared').textContent = ok ? 'Copied.' : 'Press Ctrl+C, or hold the link to copy it.'; },
   trshare: () => navigator.share({title: 'FridgeFort trial', url: $('#trurl').value}).catch(() => {}),
 };
 export const FORM = {
+  trcode: async f => { const b = f.querySelector('.btn'), e = f.querySelector('.err'), t = demo.trial(); b.disabled = true; e.textContent = '';
+    try { if (demo.testing()) { await redeem($('#t-code').value, t.hub, true); demo.test(false, true); return reload('#tried'); } demo.open(await redeem($('#t-code').value, t.hub)); navigator.storage?.persist?.().catch(() => {}); reload('#opened'); } catch (x) { e.textContent = x.message; b.disabled = false; } },
   trpin: async f => { const lock = await import('../shared/lock.js'), pin = $('#tr-pin').value.trim(), no = t => { f.querySelector('.err').textContent = t; $('#tr-pin').focus(); }; if (!/^\d{4}$/.test(pin)) return no('Type 4 digits.'); if (lock.weak(pin)) return no('That one is too easy to guess. Choose another.');
     if (!back || back.busy) return; back.busy = true; const d = await lock.make('pin', pin); if (!back) return; H.close(); // the recovery code is shown the first time this PIN opens the Parents tab
     if (back.how === 'all') back.b.docs.push(['lock', {k: 'lock', d, u: Date.now()}]); else { store.set('lock', 'lock', d); lock.openUp(); } finishBack(back.how); },

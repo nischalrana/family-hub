@@ -1,6 +1,7 @@
 // Checks matching two devices: the newer copy wins, nothing is lost or repeated, and damaged data is refused.
-import {index, news, take, good, pieces, joiner} from '../nearby/match.js';
+import {index, news, take, good, same as family, pieces, joiner} from '../nearby/match.js';
 import {pack, unpack} from '../nearby/link.js';
+import {device, kinds, apart, span, words} from '../nearby/report.js';
 let bad = 0; const ok = (m, v, ...x) => { if (!v) { bad++; console.log('FAIL', m, ...x); } }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const dev = o => { const raw = new Map(Object.entries(o)); return {_raw: raw, told: 0, _put(id, r) { raw.set(id, r); }, kept: () => true, _tell() { this.told++; }}; };
 const doc = (u, t, x) => ({k: 'todo', d: t ? {t} : {}, u, ...(x ? {x: 1} : {})}), sort = s => [...s._raw].sort(([a], [b]) => a < b ? -1 : 1);
@@ -11,6 +12,9 @@ ok('both devices end the same', same(sort(a), sort(b)), sort(a), sort(b)); ok('n
 ok('each device\'s progress is kept', a._raw.has('prog.math.kid1.devB') && b._raw.has('prog.math.kid1.devA')); ok('a visitor\'s code stays put', !b._raw.has('g') && !('g' in ia));
 ok('a second time sends nothing', !news(a._raw, index(b._raw)).length && !news(b._raw, index(a._raw)).length); { const t = b.told; take(b, toB, 100); ok('and repeats change nothing', b.told === t); }
 ok('unusual ids are not mistaken for ones already there', news(new Map([['constructor', doc(1, 'x')], ['toString', doc(1, 'y')]]), {}).length === 2);
+{ const lock = {k: 'lock', d: {hash: 'x'}, u: 5}, s = dev({lock}); ok('the parents\' PIN stays on its own device', !index(s._raw).lock && !('lock' in index(s._raw)) && !news(s._raw, {}).length && take(s, [{id: 'lock', ...lock, u: 9}], 100).bad === 1 && s._raw.get('lock').u === 5); }
+{ const me = {fam: 'f1', hub: 'h1', kids: [['kid1', 'Ann']]}; ok('devices matched before are the same family, also after a child is renamed', family(me, {fam: 'f1', hub: 'h2', kids: []})); ok('so is one filled from a backup', family({...me, fam: null}, {...me, fam: 'f9'}));
+  for (const o of [{...me, fam: 'f2', hub: 'h2'}, {...me, fam: 'f2', kids: [['kid1', 'Bob']]}, {...me, fam: 'f2', kids: 'Ann'}, {fam: 'f2', kids: me.kids}]) ok('a different family is not: ' + JSON.stringify(o), !family(me, o)); ok('nothing known is not a match', !family({kids: []}, {kids: []})); }
 const good1 = {id: 'x', ...doc(5, 'x')}; ok('a normal item passes', good(good1, 100));
 for (const r of [null, 'x', {}, {...good1, id: ''}, {...good1, id: 5}, {...good1, k: 'x'.repeat(20)}, {...good1, k: 'glock'}, {...good1, d: 'text'}, {...good1, d: null}, {...good1, u: '5'}, {...good1, u: NaN}, {...good1, u: 100 + 9e7}, {...good1, d: {t: 'x'.repeat(1e5)}}]) ok('refused: ' + JSON.stringify(r)?.slice(0, 50), !good(r, 100));
 { const s = dev({}), n = take(s, [good1, null, {...good1, id: 'y', u: -1}], 100); ok('good items are saved beside bad ones', n.saved === 1 && n.bad === 2 && s._raw.size === 1); ok('not a list', take(s, {length: 5}, 100).saved === 0); }
@@ -21,4 +25,7 @@ const code = pack('offer', sdp(loop, hidden, wifi, other)), back = unpack(code);
 ok('a code is short enough to scan', code.length < 230, code.length); ok('and holds what is needed', back.type === 'offer' && ['ice-ufrag:aB+/', 'ice-pwd:abcdefghijklmnopqrstuv+/', '192.168.1.20 50123', '.local 50124', '00:07:0E'].every(x => back.sdp.includes(x)) && !/127\.0\.0\.1 4000|tcp/.test(back.sdp)); ok('the answer is told apart', unpack(pack('answer', sdp(wifi))).type === 'answer');
 ok('no network is explained', (() => { try { pack('offer', sdp(loop)); } catch (e) { return /not on a network/.test(e.message); } })());
 for (const c of ['', 'https://example.com', 'FHN1|A', code.replace('FHN1', 'FHN2'), code.replace('|A|', '|C|'), code.replace('50123', '99999'), code.replace('192.168.1.20', '1.1.1.1\r\na=x'), code.replace('aB+/', 'a\r\nb=1'), code.slice(0, 60)]) ok('refused code: ' + JSON.stringify(c).slice(0, 40), unpack(c) === null);
+{ const ua = (userAgent, maxTouchPoints = 0) => device({userAgent, maxTouchPoints}), mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15';
+  ok('an iPad is not called a Mac', ua(mac, 5) === 'iPad, Safari 26.1' && ua(mac) === 'Mac, Safari 26.1'); ok('phones and Chromebooks are named', ua('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36') === 'Android phone, Chrome 140' && ua('Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36') === 'Chromebook, Chrome 140');
+  const w = words({result: 'connected', role: 'first', me: 'iPad', mine: kinds(code), took: 1840, clock: apart(1e6, 1e6 + 42e4)}); ok('the report gives kinds of address, never the address', /1 plain, 1 hidden/.test(w) && !/192|\.local|50123/.test(w)); ok('and the times', /Connecting: 1\.8 s/.test(w) && /Clocks apart: 7 minutes/.test(w)); ok('an unreadable clock is left out', apart('x') === null && span(3 * 864e5) === '3 days'); }
 console.log(bad ? `${bad} problems` : 'Matching two devices: all fine'); process.exit(bad ? 1 : 0);

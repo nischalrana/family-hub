@@ -37,7 +37,7 @@ export function link(on) {
   return {
     async first() { use(pc.createDataChannel('hub')); await pc.setLocalDescription(await pc.createOffer()); return here(); },
     async second(offer) { pc.ondatachannel = e => use(e.channel); await pc.setRemoteDescription(offer); await pc.setLocalDescription(await pc.createAnswer()); const code = await here(); wait(3 * 6e4); return code; },
-    async finish(answer) { await pc.setRemoteDescription(answer); wait(25e3); },
+    async finish(answer) { await pc.setRemoteDescription(answer); wait(15e3); },
     send(o) { out.push(...pieces(o)); pump(); },
     sent: () => !out.length && !ch?.bufferedAmount,
     end() { over = true; clearTimeout(slow); try { ch?.close(); } catch {} pc.close(); },
