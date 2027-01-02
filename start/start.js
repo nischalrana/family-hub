@@ -3,11 +3,13 @@
    Real accounts can use the same screens later: only begin() decides where the finished family is saved. */
 import {demo, settings, saveSettings, store, kids, names, named, MOST_GROWN} from '../shared/store.js';
 import {cloud} from '../shared/cloud.js';
+import {firebaseConfig} from '../shared/config.js';
 import * as F from '../family/family.js';
 import {GAMES} from '../shared/games.js';
 import {THEMES, scene} from '../chores/themes.js';
 import {setOf} from '../chores/logic.js';
 import * as steps from './steps.js';
+import * as icon from './icon.js';
 import * as offline from './offline.js';
 import {mark} from '../prints/file.js';
 
@@ -28,7 +30,8 @@ const pack = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/,
 export const linkTo = c => `${location.origin}${location.pathname.replace(/index\.html$/, '')}#trial${contact(c) ? '=' + pack(contact(c)) : ''}`;
 
 export function route(hash) {
-  if (hash === '#ready' || hash === '#restored') { history.replaceState(null, '', location.pathname); copied = hash === '#restored'; at = 'ready'; return !!demo.trial(); } // shown once
+  if (icon.waiting()) { at = 'ready'; return true; }
+  if (['#ready', '#restored', '#moved'].includes(hash)) { history.replaceState(null, '', location.pathname); copied = hash === '#restored'; moved = hash === '#moved'; at = 'ready'; return !!demo.trial(); } // shown once
   // "Open my hub" on the website: a device with a saved family, trial or demo opens it, and any other goes to the setup, not to the sample children.
   const o = /^#open(?:=([\w-]*))?$/.exec(hash); if (o) { const mine = demo.on || demo.home(); history.replaceState(null, '', location.pathname + (mine ? '' : '#trial')); if (mine) return false; if (o[1]) to = contact(unpack(o[1])); recall(); save(); at = 0; err = ''; return true; }
   const m = /^#trial(?:-([1-5]))?(?:=([\w-]*))?$/.exec(hash); // a screen, where feedback goes, or both: #trial-1=...
@@ -67,6 +70,7 @@ const WELCOME = () => `<div class="trwelcome"><div class="trscene" aria-hidden="
   ${demo.home() ? '<p class="trnote"><b>This device already has a FridgeFort.</b> A trial covers it until you erase the trial. Your own family\'s data is not opened or changed.</p>' : ''}
   <div class="quick"><button class="btn" data-a="trgo" data-n="1">${d?.help.length ? 'Carry on' : 'Set up our hub'}</button>${d?.help.length ? '<button class="btn alt" data-a="trclear">Start over</button>' : ''}<label class="btn alt">I have a backup<input type="file" id="trback" data-c="trback" accept=".json,application/json" class="sr"></label></div>${err ? `<p class="err" role="alert">${H.esc(err)}</p>` : ''}
   <p class="none">Already set up on another device? Save a backup there under <b>Parents</b>, then <b>Links and backup</b>, and open that file here. There is no need to answer the questions again.</p>
+  ${icon.opened && firebaseConfig ? '<p class="none">Does your family already sign in with an email? <button class="quiet" data-a="trhome">Go to the hub to sign in</button></p>' : ''}
   <p class="none">An iPhone or iPad may clear a trial after about a week without a visit. Private windows forget it when they close. <button class="quiet" data-a="where">Where is our information kept?</button></p></div>`;
 
 /* Their own activities. What is typed waits in mine until "Add your own", Enter or Next adds it. */
@@ -121,13 +125,15 @@ function suggest() { if (at === 4) d.kids.forEach(k => { k.jobs ||= F.suggested(
 // The first thing to fix on this screen, as [the field, what to say], or ''.
 function check() { if (at === 1 && !d.help.length) return ['tr-help-evenings', 'Choose at least one to go on.']; if (at === 2) { const i = d.kids.findIndex(k => !k.age); if (i >= 0) return ['tr-age-' + i, `Choose a grade for ${F.kidName(d, i)}.`]; const w = wrong(d.g); return w && ['tr-g-0', w]; } if (at === 3) for (const [i, k] of d.kids.entries()) for (const [n, a] of k.acts.entries()) if (!a[1]) return [`tr-day-${i}-${n}-1`, `Pick at least one day for ${F.kidName(d, i)}'s ${a[0] === 'own' ? a[2] : F.activity(a)[0].toLowerCase()}, or tap it again to remove it.`]; return ''; }
 
-let copied = false; // the hub came from a backup file, not from the five screens
+let copied = false, moved = false; // the hub came from a backup file, or from the page a Home Screen icon was added from, not from the five screens
 /* A backup never holds the red alert box, and nothing in the file says whether there was one. So every family is told, whether they use it or not. */
 const redBox = () => `<div class="trnote trstack"><p><b>Allergy alerts are never in a backup.</b> If you typed one in the red alert box on a helper sheet, type it again here before you print that sheet.</p><button class="btn alt" data-a="grown" data-t="care">Open the helper sheet</button></div>`;
 const and = l => new Intl.ListFormat('en-US').format(l), restored = () => `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Your hub is restored</h2><p><b>${H.esc(and(kids().map(k => k.name)))}</b> and what was in the backup are now in this browser.</p>${redBox()}<p class="none">This is a copy. What you change here does not appear on your other device. To bring changes across, save a new backup there and restore it here.</p><div><button class="btn" data-a="trhome">Open the hub</button></div></div>`;
 /* The end of the setup: good news and one button. What to do next is shown inside the hub, by steps.js. */
 let cheered = false;
-function ready() { if (copied) return restored(); const ks = kids(), t = F.pageName(settings().title), them = H.esc(and(ks.map(k => k.name)));
+function ready() { if (icon.waiting()) return `<div class="trwelcome"><h2 id="trhead" tabindex="-1">Choose a PIN for parents</h2><p>Your setup is ready to move into this app. Your PIN does not come along, so choose one here. It keeps children out of the Parents tab and your private notes.</p><form class="stackf" data-f="icpin"><label>4-digit PIN<input id="tr-pin" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="tr-pinerr"></label><p class="err" id="tr-pinerr" role="alert"></p><p class="none">It can be the same one. You can change it later, or use a pattern.</p><div class="quick"><button class="btn">Set PIN and go on</button><button type="button" class="btn alt" data-a="icnotes">Leave the private notes out</button></div></form></div>`;
+  if (copied) return restored(); const ks = kids(), t = F.pageName(settings().title), them = H.esc(and(ks.map(k => k.name)));
+  if (moved) return `<div class="trwelcome trready"><h2 id="trhead" tabindex="-1">${t === 'FridgeFort' ? 'Your FridgeFort' : H.esc(t)} is now an app!</h2><p><b>${them}</b> and your setup came along.</p><p>From now on, always open FridgeFort from this icon. The page in your browser is a separate copy.</p><div class="quick"><button class="btn big" data-a="trin">Open our hub</button></div><p class="none">${store.get('lock') ? 'If you had typed' : 'If you had set a PIN for the Parents tab, or typed'} an allergy in the red alert box on the helper sheet, add it again here.</p>${offline.line()}</div>`;
   if (!cheered) { cheered = true; steps.begin(); steps.party(); }
   return `<div class="trwelcome trready"><div class="trcast" aria-hidden="true">${ks.map(k => { const id = THEMES[setOf(k.id).theme] ? setOf(k.id).theme : 'race'; return `<span class="chthumb">${scene(id)}<span class="${THEMES[id].tall ? 'tall' : ''}">${THEMES[id].move}</span></span>`; }).join('')}</div>
   <h2 id="trhead" tabindex="-1">Hooray! ${t === 'FridgeFort' ? 'Your FridgeFort' : H.esc(t)} is ready!</h2><p>Everything you picked for <b>${them}</b> is waiting inside. We'll show you around, one step at a time.</p>
@@ -155,6 +161,8 @@ function putBack(b) { const was = demo.trial(), mine = was && store.get('lock'),
 const NOT = 'That file is not a FridgeFort backup. Look in your downloads for a name that starts with fridgefort-backup or family-hub-backup.';
 async function open(e) { try { const j = JSON.parse(await e.files[0].text()); return {j, b: F.fromBackup(j)}; } catch { return null; } finally { e.value = ''; } }
 const add = () => { const n = F.addBackup(back.j); return n ? `Backup restored. ${n} ${n === 1 ? 'item was' : 'items were'} new or changed. Allergy alerts are never in a backup, so check the red alert box on the helper sheet here.` : 'Everything in that backup is already here.'; };
+// The PIN typed in a form, ready to save, or nothing when it won't do.
+async function newPin(f) { const lock = await import('../shared/lock.js'), pin = $('#tr-pin').value.trim(), no = t => { f.querySelector('.err').textContent = t; $('#tr-pin').focus(); }; if (!/^\d{4}$/.test(pin)) return no('Type 4 digits.'); if (lock.weak(pin)) return no('That one is too easy to guess. Choose another.'); return lock.make('pin', pin); }
 /* Parents' private notes stay behind a PIN when they move. If this hub has none, a grown-up chooses one before the notes are saved
    here, or leaves the notes out. A family that never used a PIN (pin: false) is not asked. Older files do not say, so they are. */
 const finishBack = how => { const out = how === 'all' ? putBack(back.b) : add(), say = back.say; back = null; say(out); };
@@ -212,9 +220,10 @@ export const ACT = {
   trhome: () => { history.replaceState(null, '', location.pathname); H.page('home'); scrollTo(0, 0); },
   trin: () => { history.replaceState(null, '', location.pathname); H.tab('parents'); $('#sthead')?.focus({preventScroll: true}); },
   trput: x => { H.close(); if (back) settle(x.k); },
+  icnotes: () => icon.finish(),
   trnotes: () => { H.close(); if (!back) return; const j = store.withoutPrivate(back.j); back = {...back, j, b: F.fromBackup(j)}; finishBack(back.how); },
   trkeep: () => { demo.goOn(); note = 'Good to have you. Everything stays as it is.'; H.render(); note = ''; },
-  trask: x => { const e = x.k === 'erase'; H.open(`<div class="stackf"><h2>${e ? 'Erase this trial?' : 'Start over?'}</h2><p>Names, chores, messages and game progress are removed from this browser. This cannot be undone.</p><div class="quick"><button class="btn" data-a="trend" data-k="${x.k}">${e ? 'Erase it' : 'Start over'}</button><button class="btn alt" data-a="close">Cancel</button></div></div>`); },
+  trask: x => { const e = x.k === 'erase'; H.open(`<div class="stackf"><h2>${e ? 'Erase this trial?' : 'Start over?'}</h2><p>Names, chores, messages and game progress are removed from this browser. This cannot be undone.</p>${icon.opened ? '<p>The icon on your Home Screen still holds your setup from the day you added it. To remove that too, delete the icon.</p>' : ''}<div class="quick"><button class="btn" data-a="trend" data-k="${x.k}">${e ? 'Erase it' : 'Start over'}</button><button class="btn alt" data-a="close">Cancel</button></div></div>`); },
   // Start over keeps where feedback goes. Erasing on a family's own device goes back to their hub.
   trend: x => { const c = demo.trial()?.to || ''; demo.end(); reload(x.k === 'erase' && demo.home() ? '' : x.k === 'erase' ? '#trial' : c ? '#trial=' + pack(c) : '#trial'); },
   trsay: x => feedback(x.v), trcopy: async () => said(await copy(words()) ? 'Copied. Paste it into a message to them.' : 'This browser did not allow copying.'),
@@ -222,6 +231,7 @@ export const ACT = {
   trshare: () => navigator.share({title: 'FridgeFort trial', url: $('#trurl').value}).catch(() => {}),
 };
 export const FORM = {
+  icpin: async f => { const d = await newPin(f); if (d && icon.waiting()) icon.finish(d); },
   trpin: async f => { const lock = await import('../shared/lock.js'), pin = $('#tr-pin').value.trim(), no = t => { f.querySelector('.err').textContent = t; $('#tr-pin').focus(); }; if (!/^\d{4}$/.test(pin)) return no('Type 4 digits.'); if (lock.weak(pin)) return no('That one is too easy to guess. Choose another.');
     if (!back || back.busy) return; back.busy = true; const d = await lock.make('pin', pin); if (!back) return; H.close(); // the recovery code is shown the first time this PIN opens the Parents tab
     if (back.how === 'all') back.b.docs.push(['lock', {k: 'lock', d, u: Date.now()}]); else { store.set('lock', 'lock', d); lock.openUp(); } finishBack(back.how); },

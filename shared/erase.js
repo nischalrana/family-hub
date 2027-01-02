@@ -27,8 +27,9 @@ export function eraseKid(kid) {
 }
 
 /* ---------- this device ----------
-   Other apps can share this web address, so only the hub's and Key Steps' own items go. Nothing can be saved again until the page reloads. */
+   Other apps can share this web address, so only the hub's and Key Steps' own items go. Nothing can be saved again until the page reloads.
+   fam:icon holds no names. It stops a Home Screen icon from bringing back the trial it was added with. */
 export function eraseDevice() {
-  seal(); for (const k of keys()) if (/^(fam:|keysteps|hubdemo|demo:)/.test(k)) localStorage.removeItem(k);
+  seal(); for (const k of keys()) if (/^(fam:|keysteps|hubdemo|demo:)/.test(k) && k !== 'fam:icon') localStorage.removeItem(k);
   try { for (const k of Object.keys(sessionStorage)) if (k.startsWith('fam:')) sessionStorage.removeItem(k); } catch {}
 }
