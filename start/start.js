@@ -10,6 +10,7 @@ import {GAMES} from '../shared/games.js';
 import {THEMES, scene} from '../chores/themes.js';
 import {setOf} from '../chores/logic.js';
 import * as steps from './steps.js';
+import * as offline from './offline.js';
 import {mark} from '../prints/file.js';
 
 let H, at = 0, d = null, to = '', err = '', bad = '', more = {}, note = ''; // bad: the field err is about; at: 0 welcome, 1 to 5 the screens, 'ready' the last page; d: the answers; to: where feedback goes
@@ -68,7 +69,7 @@ const cost = () => shop.price ? `one payment of ${H.esc(shop.price)}` : 'one cod
 const TERMS = () => demo.kept() ? '<li><b>Your unlock is kept.</b> The hub you set up now stays open for good.</li>' : selling() ? `<li><b>Free for 14 days.</b> Then the hub pauses, and nothing is erased. To open it again takes ${cost()}, with no subscription.</li>` : '<li><b>Free for 14 days.</b> Then you choose: keep going, start over or erase it.</li>';
 const WELCOME = () => `<div class="trwelcome">${SCENE()}<h2 id="trhead" tabindex="-1">One place for your family's week</h2>
   <p>Chore charts, a family week, sheets for the fridge and ${GAMES.length} learning games. Answer five short screens and the hub is set up for your children.</p>
-  <ul class="trpoints"><li><b>Works without internet</b> once it's set up on this device.</li>${TERMS()}<li><b>No account.</b> Nicknames are fine, and we never ask for a diagnosis.</li><li><b>It stays in this browser.</b> The hub does not send what you type to anyone. Use the device your children will use${selling() ? '. Once it is unlocked, your other devices can sync with it over your home Wi-Fi' : ', because other devices will not see it'}.</li></ul>
+  <ul class="trpoints"><li><b>Works without internet</b> once it's saved on this device.</li>${TERMS()}<li><b>No account.</b> Nicknames are fine, and we never ask for a diagnosis.</li><li><b>It stays in this browser.</b> The hub does not send what you type to anyone. Use the device your children will use${selling() ? '. Once it is unlocked, your other devices can sync with it over your home Wi-Fi' : ', because other devices will not see it'}.</li></ul>
   ${demo.home() ? '<p class="trnote"><b>This device already has a FridgeFort.</b> A trial covers it until you erase the trial. Your own family\'s data is not opened or changed.</p>' : ''}
   <div class="quick"><button class="btn" data-a="trgo" data-n="1">${d?.help.length ? 'Carry on' : 'Set up our hub'}</button>${d?.help.length ? '<button class="btn alt" data-a="trclear">Start over</button>' : ''}<label class="btn alt">I have a backup<input type="file" id="trback" data-c="trback" accept=".json,application/json" class="sr"></label></div>${err ? `<p class="err" role="alert">${H.esc(err)}</p>` : ''}
   ${selling() ? `<p class="none">Already unlocked on another device? Copy it here over your home Wi-Fi.</p><div><a class="btn alt" href="nearby/#scan">Copy from another device</a></div>` : ''}
@@ -137,7 +138,7 @@ function ready() { if (copied) return restored(); const ks = kids(), t = F.pageN
   if (!cheered) { cheered = true; steps.begin(); steps.party(); }
   return `<div class="trwelcome trready"><div class="trcast" aria-hidden="true">${ks.map(k => { const id = THEMES[setOf(k.id).theme] ? setOf(k.id).theme : 'race'; return `<span class="chthumb">${scene(id)}<span class="${THEMES[id].tall ? 'tall' : ''}">${THEMES[id].move}</span></span>`; }).join('')}</div>
   <h2 id="trhead" tabindex="-1">Hooray! ${t === 'FridgeFort' ? 'Your FridgeFort' : H.esc(t)} is ready!</h2><p>Everything you picked for <b>${them}</b> is waiting inside. We'll show you around, one step at a time.</p>
-  <div class="quick"><button class="btn big" data-a="trin">Open our hub</button></div><p class="none">From now on it works on this device without internet.</p></div>`; }
+  <div class="quick"><button class="btn big" data-a="trin">Open our hub</button></div>${offline.line()}</div>`; }
 
 export function view() { if (at === 'ready') return ready(); if (at === 'opened') return OPENED(); if (at === 'tried') return TRIED(); if (!at) return WELCOME(); suggest(); const [q, about, body] = STEP[at];
   return `<form class="trform" data-f="trnext"><div class="trtop"><span>Step ${at} of ${LAST}</span><div class="trbar" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= at ? 'on' : ''}"></i>`).join('')}</div></div><h2 id="trhead" tabindex="-1">${q}</h2><p>${about}</p>
