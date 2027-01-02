@@ -38,7 +38,7 @@ ok('a game left out stays out', L.games('kid1', 'chess').hide && L.games('kid2',
 ok('games wait for chores', !L.games('kid2').open); ok('a single child starts with no placeholder', (() => { for (const [id, r] of F.family(F.finish({...answers, kids: [answers.kids[0]]}), at)) store._put(id, r); return kids().length === 1; })());
 
 { const {listFor} = await import('../start/steps.js'), of = (help, acts = [['dance', '24']]) => listFor(F.finish({...answers, help, kids: [{...answers.kids[0], acts}]}));
-  ok('first steps follow the goals', same(of(['evenings', 'chores', 'learning']), ['week', 'chores', 'levels', 'print', 'lock']), of(['evenings', 'chores', 'learning'])); ok('every family gets its week, a printed chart and a PIN', Object.keys(F.HELP).every(h => ['week', 'print', 'lock'].every(x => of([h]).includes(x))));
+  ok('first steps follow the goals', same(of(['evenings', 'chores', 'learning']), ['week', 'chores', 'levels', 'print', 'lock', 'backup']), of(['evenings', 'chores', 'learning'])); ok('every family gets its week, a printed chart, a PIN and a backup', Object.keys(F.HELP).every(h => ['week', 'print', 'lock', 'backup'].every(x => of([h]).includes(x))));
   ok('with no activities the first step is to add something', of(['together'], [])[0] === 'fill' && !of(['together'], []).includes('week')); }
 // Chores the family typed on the fourth screen.
 { const own = [['Feed the fish', 'day'], ['  Practice   trumpet ', 'school'], ['Wash the car', 'week'], ['Rake', 'constructor'], ['', 'day'], 'x', null, [5, 'day']], t = F.finish({...answers, kids: [{...F.newKid(1), acts: [], jobs: [], own}, {...F.newKid(2), jobs: ['Make my bed'], own: undefined}]});
