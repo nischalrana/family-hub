@@ -21,7 +21,7 @@ export async function unpack(t) { try { const [body, m] = t.split('.'); if (body
   const {j, setup, trial, steps} = JSON.parse(new TextDecoder().decode(b)), f = F.fromBackup(j); return {j, docs: f.docs, setup: F.clean(setup), trial, steps}; } catch { return null; } }
 
 /* Keeps the packed trial ready while a trial runs in Safari. True when it fits. */
-export async function ready() { if (!apple || opened || self !== top || !demo.trial()) return false; const t = await pack().catch(() => ''); t ? local.set(KEY, t) : local.del(KEY); globalThis.iconManifest?.(); return !!t; }
+export async function ready() { if (!apple || opened || self !== top || !demo.trial()) return false; const t = await pack().catch(() => ''); try { if (!t) throw 0; localStorage.setItem('demo:' + KEY, t); } catch { local.del(KEY); return false; } finally { globalThis.iconManifest?.(); } return true; } // written directly, because a copy that does not fit is no reason to warn about lost changes
 export const fits = () => !!local.get(KEY);
 
 /* A family that kept its Parents tab behind a PIN picks a new one before private notes for parents are saved here, as with a backup.
