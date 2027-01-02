@@ -6,6 +6,7 @@
 import {demo, local, store} from '../shared/store.js';
 import * as E from '../plan/events.js';
 import {clean} from '../family/family.js';
+import * as offline from './offline.js';
 
 let H; export const setUp = h => { H = h; };
 const $ = s => document.querySelector(s), KEY = 'fam:steps';
@@ -20,11 +21,12 @@ const STEPS = {
   games: {page: 'chores', n: 'Check when games open', about: 'Any time or after chores, for each child.', tip: 'Choose when games show on the Kids tab. The names at the top switch child.', did: 'Game times are set.', ok: 'Looks good', at: () => [['#chgames', '']]},
   levels: {page: 'players', n: 'Check the starting levels', about: 'They start near each child\'s grade.', tip: 'Change a level that looks too easy or too hard. The games adjust after that.', did: 'Starting levels are set.', ok: 'Looks good', at: () => [['select[id^="s-"]', '']]},
   print: {page: 'sheets', tab: 'prints', n: 'Print the first chore chart', about: 'For the fridge or an 8 x 10 frame.', tip: 'Tap Print to make a sheet for the fridge. No printer here? Leave it for later.', did: 'One for the fridge.', at: () => [['#shprint', ''], ['#prc-day', 'Tap to open']]},
+  backup: {page: 'setup', n: 'Save a backup', about: 'Your way back if this browser is ever cleared.', tip: 'Tap Save a backup, then check that the file is in your downloads.', did: 'Check your downloads for the file, and save a new one now and then.', at: () => [['.set [data-a=backup]', 'Tap to save']]},
   lock: {page: 'lock', n: 'Set a PIN for grown-ups', about: 'It keeps children out of the Parents tab.', tip: 'Choose a PIN or a pattern, then enter it twice. Write down the recovery code it gives you.', did: 'The Parents tab is locked to children.', at: () => [['.lock .kinds', '']]},
 };
 const FOR = {evenings: 'week', chores: 'chores', learning: 'levels', screens: 'games', together: 'week'};
-/* The steps for one family: one for each goal, then the three that suit everyone. */
-export function listFor(setup) { const s = clean(setup), acts = s.kids.some(k => k.acts.some(a => a[0])), l = [...s.help.map(h => FOR[h]), 'week', 'print', 'lock'];
+/* The steps for one family: one for each goal, then the four that suit everyone. */
+export function listFor(setup) { const s = clean(setup), acts = s.kids.some(k => k.acts.some(a => a[0])), l = [...s.help.map(h => FOR[h]), 'week', 'print', 'lock', 'backup'];
   return [...new Set(l)].map(id => id === 'week' && !acts ? 'fill' : id); }
 
 const read = () => { let s; try { s = JSON.parse(local.get(KEY)); } catch {} return s && typeof s === 'object' ? {done: {}, now: '', ...s} : null; };
@@ -41,7 +43,8 @@ const DID = {week: () => since('event'), fill: () => since('event'), chores: () 
 function notice() { const s = read(), fresh = list().filter(id => !s.done[id] && DID[id]?.()); if (fresh.length) finish(fresh); }
 function finish(ids) { const s = read(), now = Date.now(); for (const id of ids) s.done[id] = now; save({done: s.done}); const n = left().length;
   $('#live').textContent = `${ids.map(id => STEPS[id].n).join(', ')}: done. ${n ? `${n} to go.` : 'That was the last one.'}`; if (!n) party(); }
-export const printed = () => { if (on() && !read().done.print) { finish(['print']); H.soon(); } };
+const did = id => { if (on() && !read().done[id]) { finish([id]); H.soon(); } };
+export const printed = () => did('print'), backedUp = () => did('backup');
 
 /* ---------- a burst of paper, once ---------- */
 export function party() { if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; $('#stparty')?.remove(); const b = document.createElement('div'), R = Math.random; b.id = 'stparty'; b.setAttribute('aria-hidden', 'true');
@@ -56,12 +59,12 @@ const dots = s => `<span class="stbar" aria-hidden="true">${list().map(id => `<i
 export function panel() { if (!on()) return ''; notice(); const s = read(), [n, all] = count(s), next = left(s)[0];
   if (!next) return `<section class="stpanel stfin" aria-labelledby="sthead"><h2 id="sthead" tabindex="-1">You did it. Your hub is all set!</h2>${dots(s)}<p>Hand the device over and let the children explore.</p><div class="quick"><button class="btn" data-a="stkids">Show the Kids tab</button><button class="btn alt" data-a="sthide">Close this</button></div></section>`;
   return `<section class="stpanel" aria-labelledby="sthead"><div class="sttop"><h2 id="sthead" tabindex="-1">${n ? 'Your first steps' : 'Welcome! Let\'s take your first steps'}</h2><span class="stcount">${dots(s)}${n} of ${all} done</span></div>
-  <ol>${list().map((id, i) => { const S = STEPS[id], done = !!s.done[id]; return `<li class="${done ? 'done' : id === next ? 'next' : ''}"><button id="st-go-${id}" data-a="stgo" data-id="${id}"><span class="stnum" aria-hidden="true">${done ? TICK : i + 1}</span><span><b>${S.n}</b>${done ? 'Done' : S.about}</span>${id === next ? `<em>${n ? 'Next' : 'Start'}</em>` : '<i aria-hidden="true">›</i>'}</button></li>`; }).join('')}</ol>
+  <ol>${list().map((id, i) => { const S = STEPS[id], done = !!s.done[id]; return `<li class="${done ? 'done' : id === next ? 'next' : ''}"><button id="st-go-${id}" data-a="stgo" data-id="${id}"><span class="stnum" aria-hidden="true">${done ? TICK : i + 1}</span><span><b>${S.n}</b>${done ? 'Done' : S.about}</span>${id === next ? `<em>${n ? 'Next' : 'Start'}</em>` : '<i aria-hidden="true">›</i>'}</button></li>`; }).join('')}</ol>${offline.note()}
   <button class="quiet" data-a="sthide">Close for now. It stays under Your trial.</button></section>`; }
 /* One line on the Kids tab. Children see it too, so it asks nothing of them. */
 export function line() { if (!on()) return ''; notice(); const s = read(), [n, all] = count(s); return n === all ? '' : `<div class="addrow stline"><p><b>For grown-ups:</b> first steps, ${n} of ${all} done.</p><button class="btn alt" data-a="stlist">${n ? 'Carry on' : 'Show me'}</button></div>`; }
 /* On the Your trial page, for a guide that was closed, finished or never started. */
-export const again = () => `<h2>First steps</h2><p>A short guide to setting up your week, chart and PIN.</p><div><button class="btn alt" data-a="stlist">Show first steps</button></div>`;
+export const again = () => `<h2>First steps</h2><p>A short guide to setting up your week, chart, PIN and backup.</p><div><button class="btn alt" data-a="stlist">Show first steps</button></div>`;
 
 /* ---------- the bar and the ring, on the pages behind the Parents tab ---------- */
 let bar, ring, spot = null, drawn = '';

@@ -70,9 +70,10 @@ export function nextRating(rate, {right, ms, seen = 99, streak = 0, target = .8,
   return Math.max(1, +(rate - down).toFixed(3));
 }
 // Mostly the quest's skill, with older skills mixed back in.
-export function pickSkill(focus, ratings, lastAt, rnd = Math.random) {
+/* About 7 in 10 questions are from the path a child chose, and the rest are review. first: a round opens with what it is named after. */
+export function pickSkill(focus, ratings, lastAt, first = false, rnd = Math.random) {
   const open = Object.keys(ratings);
-  if (focus !== 'mix' && ratings[focus] && rnd() < .7) return focus;
+  if (focus !== 'mix' && ratings[focus] && (first || rnd() < .7)) return focus;
   const review = open.filter(k => finished(k, ratings)), going = open.filter(k => k !== focus && !review.includes(k)), old = review.length && (!going.length || rnd() < .12);
   const others = (old ? review : going).sort((a, b) => (lastAt[a] || 0) - (lastAt[b] || 0));
   return others[Math.floor(rnd() * Math.min(3, others.length))] || open[0];
