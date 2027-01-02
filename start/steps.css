@@ -5,6 +5,8 @@
 @keyframes sthop{from{transform:translateY(50px) scale(.6);opacity:0}}
 #stparty{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:40}#stparty i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:stfall 3s ease-in both}
 @keyframes stfall{to{transform:translate(var(--x),108vh) rotate(var(--r))}}
+/* How far saving for use without internet is. */
+.offl .btn{margin:8px 0 0}.offl span{display:block}.offl[hidden]{display:none}
 
 .stpanel{border:2px solid var(--main);border-radius:16px;padding:16px 18px 8px;margin-bottom:28px;display:grid;gap:8px}.stpanel h2{margin:0;outline:0}.sttop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 20px}.stcount{display:flex;align-items:center;gap:12px;color:var(--soft)}
 .stbar{display:flex;gap:5px}.stbar i{width:26px;height:8px;border-radius:5px;background:#dde6ee}.stbar i.on{background:#27a35a}

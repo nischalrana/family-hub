@@ -2,7 +2,8 @@
    cloud.js then keeps these documents matched across the family's devices.
    Each document: {k: kind, d: data, u: time of last change, x: deleted?, n: still needs sending?} */
 const PRE0 = 'fam:doc:', mem = new Map(), subs = new Set();
-const disk = {get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem(k); } catch {} }};
+let full = false; // the last save failed because this browser has no room left
+const disk = {get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { full = false; try { localStorage.setItem(k, v); return true; } catch (e) { full = /quota/i.test(e?.name) || e?.code === 22 || e?.code === 1014; return false; } }, del(k) { try { localStorage.removeItem(k); } catch {} }};
 
 /* ---------- demo families ----------
    A demo is a made-up family on this device only. While one is running, every page reads and writes keys that
@@ -61,15 +62,25 @@ export const demo = {
 };
 // A page left over from before a demo started or ended may not save into it. In a demo, every key gets the "demo:" start.
 let sealed = false; export const seal = () => { sealed = true; }; // after erasing everything, this page may not save again
-const key = k => mine ? DEMO + k : k, ls = {get: k => disk.get(key(k)), set: (k, v) => !sealed && !(mine && moved()) && disk.set(key(k), v), del: k => disk.del(key(k))};
-const PRE = key(PRE0);
+const key = k => mine ? DEMO + k : k, PRE = key(PRE0);
+/* When the browser has no room left, what could not be saved waits here, as [full key, text]. The page goes on using it, says so
+   with room.js, and tries again every few seconds and whenever something is deleted. It is lost when the page closes. */
+const waiting = new Map();
+const warn = () => { if (!globalThis.document) return; import('./room.js').then(m => m.show(waiting.size > 0), () => {}); dispatchEvent(new Event('fam:room')); };
+const since = t => { try { return JSON.parse(t).u || 0; } catch { return 0; } };
+function again() { if (!waiting.size) return; if (sealed || (mine && moved())) waiting.clear();
+  for (const [k, v] of [...waiting].sort((a, b) => a[1].length - b[1].length)) if ((k.startsWith(PRE) && since(disk.get(k)) > since(v)) || disk.set(k, v)) waiting.delete(k); // another page may have saved something newer
+  if (!waiting.size) warn(); }
+if (globalThis.document) setInterval(again, 5e3);
+const ls = {get: k => waiting.get(key(k)) ?? disk.get(key(k)), del: k => { waiting.delete(key(k)); disk.del(key(k)); again(); },
+  set(k, v) { k = key(k); if (sealed || (mine && moved())) return false; if (disk.set(k, v)) { if (waiting.delete(k) && !waiting.size) warn(); else again(); return true; } if (full) { waiting.set(k, v); warn(); } return false; }};
 try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) try { keep(k.slice(PRE.length), JSON.parse(localStorage.getItem(k))); } catch {} } } catch {}
 const tell = why => subs.forEach(f => f(why));
 /* The Back button can bring an old page back just as it was left. Safari never tells that page what other pages saved in the
    meantime, so it would save its old numbers over newer ones. It reads everything again before anything else can happen. */
 function reread() {
   const now = new Map(); try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE)) now.set(k.slice(PRE.length), localStorage.getItem(k)); } } catch { return; }
-  for (const id of [...mem.keys()]) if (!now.has(id)) mem.delete(id); // removed by another page
+  for (const id of [...mem.keys()]) if (!now.has(id) && !waiting.has(PRE + id)) mem.delete(id); // removed by another page
   for (const [id, t] of now) try { const r = JSON.parse(t); if (!(mem.get(id)?.u > r.u)) keep(id, r); } catch {}
   device = ls.get('fam:device') || device; tell('tab');
 }
@@ -92,7 +103,7 @@ export const here = {
   get(kid) { try { return JSON.parse(ls.get(HERE + kid)) || {}; } catch { return {}; } },
   set(kid, p) { const d = {...here.get(kid), ...p}; d.alert || d.alertdo ? ls.set(HERE + kid, JSON.stringify(d)) : here.del(kid); tell('here'); },
   del(kid) { ls.del(HERE + kid); },
-  wipe() { const l = []; try { for (let i = 0; i < localStorage.length; i++) l.push(localStorage.key(i)); } catch {} l.filter(k => k.startsWith(key(HERE))).forEach(disk.del); },
+  wipe() { const l = []; try { for (let i = 0; i < localStorage.length; i++) l.push(localStorage.key(i)); } catch {} [...l, ...waiting.keys()].filter(k => k.startsWith(key(HERE))).forEach(k => { waiting.delete(k); disk.del(k); }); },
 };
 
 export const store = {
@@ -100,7 +111,8 @@ export const store = {
   all(kind) { const o = []; for (const [id, r] of mem) if (r.k === kind && !r.x) o.push({id, u: r.u, ...r.d}); return o; },
   set(id, k, d) { this._put(id, {k, d, u: Math.max(Date.now(), (mem.get(id)?.u || 0) + 1), n: 1}); tell('local'); },
   del(id) { const r = mem.get(id); if (r) { this._put(id, {k: r.k, d: {}, u: Math.max(Date.now(), r.u + 1), x: 1, n: 1}); tell('local'); } },
-  kept(id) { const r = mem.get(id); return !!r && ls.get(PRE0 + id) === JSON.stringify(r); }, // false when this browser has run out of room
+  kept(id) { const r = mem.get(id); return !!r && disk.get(PRE + id) === JSON.stringify(r); }, // false when this browser has run out of room
+  full: () => waiting.size > 0, retry: again,
   on(f) { subs.add(f); return () => subs.delete(f); },
   // used by cloud.js
   _put(id, r) { if (r.x && id.startsWith('kid.')) here.del(id.slice(4)); keep(id, r); if (mem.has(id)) ls.set(PRE0 + id, JSON.stringify(mem.get(id))); },
@@ -124,7 +136,7 @@ export const store = {
   },
 };
 // Another tab on this device changed something.
-addEventListener('storage', e => { if (e.key === key('fam:device') && e.newValue) device = e.newValue; if (!e.key?.startsWith(PRE)) return; const id = e.key.slice(PRE.length); if (e.newValue) try { keep(id, JSON.parse(e.newValue)); } catch { return; } else mem.delete(id); tell('tab'); });
+addEventListener('storage', e => { if (e.key === key('fam:device') && e.newValue) device = e.newValue; if (!e.key?.startsWith(PRE)) return; const id = e.key.slice(PRE.length); if (waiting.has(e.key)) { if (e.newValue && since(e.newValue) < since(waiting.get(e.key))) return; waiting.delete(e.key); if (!waiting.size) warn(); } if (e.newValue) try { keep(id, JSON.parse(e.newValue)); } catch { return; } else mem.delete(id); tell('tab'); });
 
 /* ---------- family data ---------- */
 const DEF_KIDS = [{id: 'kid1', name: 'Big Explorer', start: 'first', ord: 1}, {id: 'kid2', name: 'Little Explorer', start: 'early', ord: 2}];

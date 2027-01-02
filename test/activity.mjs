@@ -43,4 +43,8 @@ ok('sheets get harder as math does', at('k1').math === 5 && at('k1').lv > 2 && a
 const rd = S.slice('reading', 'k1'); rd.map = {'2-1': 1, '2-2': 1, '2-3': 2}; S.saveSlice('reading', 'k1', rd); ok('words from stories that were read', at('k1').words.includes('shell') && at('k1').stories === 3);
 const c = S.slice('chess', 'k1'); c.best = {'lv.1-1': 3, 'lv.1-7': 1}; S.saveSlice('chess', 'k1', c); ok('only chess pieces met so far', at('k1').pieces.join('') === 'RN' && at('k1').can.includes('chess'));
 S.store.set('chset.k1', 'chset', {off: ['chess', 'reading']}); ok('a game the child does not see stays off the sheets', !at('k1').can.includes('chess') && !at('k1').words.length);
+/* ---------- the number that ties a sheet to its answers ---------- */
+{ A.setUp({esc: String, pic: () => '', render() {}}); A.open('k2'); const codes = () => [...new Set(A.screen().match(/Sheet [A-Z0-9]{4}-[A-Z0-9]{4}/g))], set = (n, value, checked) => A.CHG.activity({value: String(value), checked, dataset: {n}}), a = codes()[0];
+  set('kind', 'math', true); const b = codes()[0]; ok('new contents, new number', a && b && a !== b, a, b); set('ans', '', true); set('copies', 2); const c = codes(); ok('an answer page or more copies keep it', c.length === 2 && c[0] === b, b, c);
+  set('ease', 1); const d = codes(); ok('another level, new numbers for every sheet', d.length === 2 && !d.some(x => c.includes(x)), c, d); set('ans', '', false); ok('and it stays when nothing on it changes', codes()[0] === d[0]); }
 console.log(bad ? `${bad} problems` : 'Activity sheets are fine.'); process.exit(bad ? 1 : 0);
